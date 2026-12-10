@@ -30,7 +30,7 @@ Each role also carries an **Entitlement** (ADR-0008): `max_nodes` and `evals_per
 
 ### `GET /api/health`
 
-No auth. Returns `{ "status": "healthy", "version": "1.0.0" }`. The frontend pings this (5 s timeout) to decide whether to enable the Propagate button.
+No auth. Returns `{ "status": "healthy", "version": "1.1.0" }`. The frontend pings this (5 s timeout) to decide whether to enable the Propagate button.
 
 ### `GET /metrics`
 

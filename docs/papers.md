@@ -9,14 +9,17 @@ of record live with their publishers.
 
 ## Which version of the code
 
-All three papers describe release
-[**v1.0.0**](https://github.com/cascade-platform-org/CASCADE/releases/tag/v1.0.0)
-of this repository (the `main` branch at the time of release). It contains the
+Check out the release a paper cites to reproduce what you read
+(`git checkout <tag>`):
+
+| Paper | Release |
+|---|---|
+| IJDRR (CASCADE platform and Palmanova case study) | [**v1.1.0**](https://github.com/cascade-platform-org/CASCADE/releases/tag/v1.1.0), whose Operativity Score is rescaled to 0–100% and which holds the scenario and figure scripts |
+| The other two | [**v1.0.0**](https://github.com/cascade-platform-org/CASCADE/releases/tag/v1.0.0) |
+
+Each release contains the
 engine, the importers, the case-study and sample models, and the experiment
-scripts the paper sections below point to. Later development (for example the
-Temporal Simulation, planned for v1.1) happens on other branches and is not part
-of the version the papers describe, so check out the `v1.0.0` tag to reproduce
-what you read: `git checkout v1.0.0`.
+scripts the paper sections below point to.
 
 ---
 
@@ -188,6 +191,26 @@ models of §4.3 (`Flood_Propagated_after_improvement`,
 `electric_propagated_prioritized`). The minimal five-node network of the "Anatomy of
 a CASCADE analysis" figure is
 [`CASCADE-app/samples/public/IJDRR_example.json`](../CASCADE-app/samples/public/IJDRR_example.json).
+
+**IJDRR revision (2026-12).** The Operativity Score now rescales Functionality
+to 0–1 before averaging (requirements §12.6), so every $\hat{\phi}_i$ is exactly
+1.5× its earlier value at $N = 3$ while ranks and Spearman $\rho$ are unchanged;
+`experiments/shapley_vs_centrality.json` was regenerated with the same command
+(seed 0, 1297 engine calls). The scenario figures quoted in §4.2–4.3 — Table 1's
+vulnerabilities, the scenario summary table (direct / propagated / backup counts and
+$\Omega$ under the three weightings, including the flood after a 48-hour Temporal
+Jump) — come from a second harness that fires each Event through the app's own
+event application and the live engine:
+
+```bash
+# engine running as above, then from CASCADE-app/
+SCENARIOS_STATES=/tmp/ijdrr-states SCENARIOS_OUT=/tmp/ijdrr-scenarios.json npm run harness:ijdrr-scenarios
+# scenario and ranking figures, through the running app (prerequisites in the file header)
+node scripts/ijdrr-figures.mjs
+```
+
+It gives identical results against the v1.0.0 engine. The parameter table of
+Appendix B is generated from `Palmanova_Complete.json`.
 
 The propagation engine behind every scenario is the same one measured by the first
 two papers: [`CASCADE-backend/engine/`](../CASCADE-backend/engine/), contract in

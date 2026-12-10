@@ -97,9 +97,17 @@ describe("scoreOutcome", () => {
     expect(scoreOutcome(baseline, outcome, N, "constant")).toBe(uniform);
   });
 
-  it("scores a failed Element at the worst level, inside the denominator", () => {
-    // Vitality fails an Element (a Coalition of one): it stays in the score at 1.
+  it("scores 0% when every Element is at the worst level and 100% when all are operational", () => {
+    // The 1..N scale is rescaled to 0..1, so the score has no floor at 100/N.
     const baseline = snap([node("a", 5), node("b", 5)]);
-    expect(scoreOutcome(baseline, { changed: { a: 1 } }, N, "constant")).toBe(60);
+    expect(scoreOutcome(baseline, { changed: { a: 1, b: 1 } }, N, "constant")).toBe(0);
+    expect(scoreOutcome(baseline, { changed: {} }, N, "constant")).toBe(100);
+  });
+
+  it("scores a failed Element at the worst level, inside the denominator", () => {
+    // Vitality fails an Element (a Coalition of one): it stays in the score at 1,
+    // which the 0..1 rescaling counts as 0, so one failed Element of two is 50%.
+    const baseline = snap([node("a", 5), node("b", 5)]);
+    expect(scoreOutcome(baseline, { changed: { a: 1 } }, N, "constant")).toBe(50);
   });
 });

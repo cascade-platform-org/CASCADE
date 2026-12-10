@@ -23,7 +23,10 @@ function isPropagationEntry(e: ScorecardEntry): e is PropagationScorecardEntry {
 /**
  * Compute the Operativity Score for a snapshot.
  *
- * Formula: Σ(w_i × functionality_i) / (Σ(w_i) × N) × 100
+ * Formula: Σ(w_i × (functionality_i − 1)) / (Σ(w_i) × (N − 1)) × 100
+ * Functionality 1..N is rescaled to 0..1 first, so a system with every node
+ * at the worst level scores 0% and a fully operational one 100% (with f/N the
+ * floor would be 100/N, e.g. 33% on a three-level scale).
  * `weightAttr` names the node attribute used as w_i:
  *   - "constant" → uniform weight (unweighted mean)
  *   - any other string → reads that numeric field from the node or its `properties` bag;
@@ -32,12 +35,12 @@ function isPropagationEntry(e: ScorecardEntry): e is PropagationScorecardEntry {
  */
 export function computeOperativityScore(snapshot: GraphSnapshot, n: number, weightAttr = "constant"): number {
   const nodes = Object.values(snapshot.nodes);
-  if (nodes.length === 0) return 100;
+  if (nodes.length === 0 || n <= 1) return 100;
+  // Functionality 1..n → 0..1; an unset Functionality counts as fully operational.
+  const unit = (nd: { functionality?: number | null }): number => ((nd.functionality ?? n) - 1) / (n - 1);
+  const uniform = (): number => (nodes.reduce((a, nd) => a + unit(nd), 0) / nodes.length) * 100;
 
-  if (weightAttr === "constant") {
-    const sumFunc = nodes.reduce((a, nd) => a + (nd.functionality ?? n), 0);
-    return (sumFunc / (nodes.length * n)) * 100;
-  }
+  if (weightAttr === "constant") return uniform();
 
   const getWeight = (nd: Record<string, unknown>): number => {
     const v = nd[weightAttr];
@@ -51,16 +54,10 @@ export function computeOperativityScore(snapshot: GraphSnapshot, n: number, weig
   };
 
   const sumWeight = nodes.reduce((a, nd) => a + getWeight(nd as Record<string, unknown>), 0);
-  if (sumWeight === 0) {
-    // All weights absent or zero — fall back to uniform
-    const sumFunc = nodes.reduce((a, nd) => a + (nd.functionality ?? n), 0);
-    return (sumFunc / (nodes.length * n)) * 100;
-  }
-  const sumWF = nodes.reduce(
-    (a, nd) => a + getWeight(nd as Record<string, unknown>) * (nd.functionality ?? n),
-    0,
-  );
-  return (sumWF / (sumWeight * n)) * 100;
+  // All weights absent or zero — fall back to uniform
+  if (sumWeight === 0) return uniform();
+  const sumWU = nodes.reduce((a, nd) => a + getWeight(nd as Record<string, unknown>) * unit(nd), 0);
+  return (sumWU / sumWeight) * 100;
 }
 
 /**

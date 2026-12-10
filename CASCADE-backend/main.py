@@ -97,7 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # Application
 # ---------------------------------------------------------------------------
 
-_API_VERSION = "1.0.0"
+_API_VERSION = "1.1.0"
 
 
 def create_app() -> FastAPI:

@@ -16,7 +16,7 @@ to the published version will be added here.
 ## Code version
 
 The manuscript describes release
-[v1.0.0](https://github.com/cascade-platform-org/CASCADE/releases/tag/v1.0.0)
+[v1.1.0](https://github.com/cascade-platform-org/CASCADE/releases/tag/v1.1.0)
 of the CASCADE repository. Check out that tag to reproduce the case study.
 
 ## Build

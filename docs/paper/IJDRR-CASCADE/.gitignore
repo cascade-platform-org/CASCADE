@@ -15,3 +15,7 @@
 submission/
 submission.zip
 arxiv*
+# Reviewer reports are confidential and this repository is public.
+responses/
+# Personal Zotero export (holds local file paths); the paper uses cas-refs.bib.
+CASCADE.bib

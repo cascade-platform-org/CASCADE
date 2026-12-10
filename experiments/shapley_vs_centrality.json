@@ -11,12 +11,12 @@
   },
   "spearman": {
     "shapley_vs_eigenvector": {
-      "rho": -0.32528229652735363,
-      "p": 0.04331935699688341
+      "rho": -0.32644796969887,
+      "p": 0.042531415601824905
     },
     "shapley_vs_betweenness": {
-      "rho": 0.7523571683062957,
-      "p": 3.335056997567199e-08
+      "rho": 0.7500529139373936,
+      "p": 3.8740516405903814e-08
     },
     "eigenvector_vs_betweenness": {
       "rho": -0.0365282356341484,
@@ -27,7 +27,7 @@
     {
       "id": "node_1762946740143",
       "label": "water Operator",
-      "shapley": 0.006559829059829056,
+      "shapley": 0.009839743589743571,
       "eigenvector": 5.459441547188821e-10,
       "betweenness": 0.016002844950213372,
       "shapley_rank": 5,
@@ -37,7 +37,7 @@
     {
       "id": "node_1762946753934",
       "label": "electric Operator",
-      "shapley": 0.010555555555555535,
+      "shapley": 0.015833333333333314,
       "eigenvector": 5.459441547188821e-10,
       "betweenness": 0.02418207681365576,
       "shapley_rank": 2,
@@ -47,7 +47,7 @@
     {
       "id": "node_1769766555762",
       "label": "transport Operator",
-      "shapley": 0.001111111111111112,
+      "shapley": 0.0016666666666666663,
       "eigenvector": 5.459441547188821e-10,
       "betweenness": 0.0,
       "shapley_rank": 34,
@@ -57,7 +57,7 @@
     {
       "id": "node_1764754067370",
       "label": "Palmanova electric",
-      "shapley": 0.0020940170940170937,
+      "shapley": 0.0031410256410256436,
       "eigenvector": 5.906926198976261e-10,
       "betweenness": 0.030583214793741112,
       "shapley_rank": 17,
@@ -67,7 +67,7 @@
     {
       "id": "node_1764756406852",
       "label": "Sottoselva electric",
-      "shapley": 0.0023717948717948733,
+      "shapley": 0.0035576923076923116,
       "eigenvector": 4.989639718940399e-10,
       "betweenness": 0.023470839260312945,
       "shapley_rank": 13,
@@ -77,7 +77,7 @@
     {
       "id": "node_1764756534931",
       "label": "Joint est electric",
-      "shapley": 0.003643162393162398,
+      "shapley": 0.005464743589743588,
       "eigenvector": 8.636646972570671e-10,
       "betweenness": 0.023470839260312945,
       "shapley_rank": 7,
@@ -87,7 +87,7 @@
     {
       "id": "node_1764756677081",
       "label": "San Marco electric",
-      "shapley": 0.0017948717948717949,
+      "shapley": 0.002692307692307688,
       "eigenvector": 3.023844645038256e-10,
       "betweenness": 0.004978662873399715,
       "shapley_rank": 23,
@@ -97,7 +97,7 @@
     {
       "id": "node_1764756777009",
       "label": "Industrial electric",
-      "shapley": 0.002051282051282052,
+      "shapley": 0.0030769230769230817,
       "eigenvector": 3.023844645038256e-10,
       "betweenness": 0.005689900426742532,
       "shapley_rank": 19,
@@ -107,7 +107,7 @@
     {
       "id": "node_1764760715521",
       "label": "Sottoselva",
-      "shapley": 0.0010042735042735062,
+      "shapley": 0.0015064102564102586,
       "eigenvector": 0.1044367826329865,
       "betweenness": 0.0,
       "shapley_rank": 38,
@@ -117,7 +117,7 @@
     {
       "id": "node_1764760763435",
       "label": "Hospital",
-      "shapley": 0.0013675213675213688,
+      "shapley": 0.0020512820512820482,
       "eigenvector": 0.038786962295340344,
       "betweenness": 0.0,
       "shapley_rank": 27,
@@ -127,7 +127,7 @@
     {
       "id": "node_1764760818917",
       "label": "civil protection Operator",
-      "shapley": 0.002628205128205128,
+      "shapley": 0.003942307692307693,
       "eigenvector": 9.45603014068348e-10,
       "betweenness": 0.030938833570412518,
       "shapley_rank": 10,
@@ -137,7 +137,7 @@
     {
       "id": "node_1764760856861",
       "label": "San Marco",
-      "shapley": 0.0009294871794871809,
+      "shapley": 0.0013942307692307698,
       "eigenvector": 0.06377589583715436,
       "betweenness": 0.0,
       "shapley_rank": 39,
@@ -147,7 +147,7 @@
     {
       "id": "node_1764760888903",
       "label": "Palmanova",
-      "shapley": 0.0010470085470085484,
+      "shapley": 0.0015705128205128207,
       "eigenvector": 0.09577514087348152,
       "betweenness": 0.0,
       "shapley_rank": 37,
@@ -157,7 +157,7 @@
     {
       "id": "node_1764760948153",
       "label": "Jalmicco",
-      "shapley": 0.0012606837606837617,
+      "shapley": 0.0018910256410256412,
       "eigenvector": 0.038786949830359824,
       "betweenness": 0.0,
       "shapley_rank": 30,
@@ -167,7 +167,7 @@
     {
       "id": "node_1764761676929",
       "label": "Industrial",
-      "shapley": 0.0010576923076923105,
+      "shapley": 0.001586538461538462,
       "eigenvector": 0.016332976522406662,
       "betweenness": 0.0,
       "shapley_rank": 36,
@@ -177,7 +177,7 @@
     {
       "id": "node_1764762932932",
       "label": "Jalmicco electric",
-      "shapley": 0.0010790598290598317,
+      "shapley": 0.0016185897435897448,
       "eigenvector": 3.933751569569714e-10,
       "betweenness": 0.004978662873399715,
       "shapley_rank": 35,
@@ -187,7 +187,7 @@
     {
       "id": "node_1764763540852",
       "label": "Sud electric",
-      "shapley": 0.005950854700854697,
+      "shapley": 0.00892628205128204,
       "eigenvector": 5.233448544556106e-10,
       "betweenness": 0.05796586059743955,
       "shapley_rank": 6,
@@ -197,7 +197,7 @@
     {
       "id": "node_1764763781720",
       "label": "Est electric",
-      "shapley": 0.002841880341880342,
+      "shapley": 0.004262820512820516,
       "eigenvector": 6.809453568003352e-10,
       "betweenness": 0.010668563300142249,
       "shapley_rank": 9,
@@ -207,7 +207,7 @@
     {
       "id": "node_1764763952810",
       "label": "Electric Source",
-      "shapley": 0.01714743589743587,
+      "shapley": 0.025721153846153862,
       "eigenvector": 3.152010046894494e-10,
       "betweenness": 0.034495021337126605,
       "shapley_rank": 1,
@@ -217,7 +217,7 @@
     {
       "id": "node_1764754067370_1",
       "label": "Palmanova transport",
-      "shapley": 0.0018055555555555574,
+      "shapley": 0.0027083333333333304,
       "eigenvector": 0.353656770155544,
       "betweenness": 0.007112375533428165,
       "shapley_rank": 20,
@@ -227,7 +227,7 @@
     {
       "id": "node_1764755425117",
       "label": "Cividale Access",
-      "shapley": 0.0023611111111111124,
+      "shapley": 0.003541666666666661,
       "eigenvector": 0.4358377851382621,
       "betweenness": 0.006993835941204363,
       "shapley_rank": 14,
@@ -237,7 +237,7 @@
     {
       "id": "node_1764755438669",
       "label": "Udine Access",
-      "shapley": 0.002222222222222222,
+      "shapley": 0.0033333333333333283,
       "eigenvector": 0.40384183864409146,
       "betweenness": 0.009009009009009009,
       "shapley_rank": 15,
@@ -247,7 +247,7 @@
     {
       "id": "node_1764755443188",
       "label": "Aquileia access",
-      "shapley": 0.001805555555555557,
+      "shapley": 0.0027083333333333304,
       "eigenvector": 0.466224722649731,
       "betweenness": 0.031175912754860126,
       "shapley_rank": 21,
@@ -257,7 +257,7 @@
     {
       "id": "node_1764756406852_1",
       "label": "Sottoselva transport",
-      "shapley": 0.002083333333333334,
+      "shapley": 0.003124999999999993,
       "eigenvector": 0.3856406208627433,
       "betweenness": 0.05523944997629208,
       "shapley_rank": 18,
@@ -267,7 +267,7 @@
     {
       "id": "node_1764756451988",
       "label": "Jalmicco transport",
-      "shapley": 0.0012927350427350437,
+      "shapley": 0.001939102564102564,
       "eigenvector": 0.14322369665846413,
       "betweenness": 0.007112375533428165,
       "shapley_rank": 28,
@@ -277,7 +277,7 @@
     {
       "id": "node_1764756534931_1",
       "label": "joint est transport",
-      "shapley": 0.002158119658119658,
+      "shapley": 0.0032371794871794875,
       "eigenvector": 0.14322369665846413,
       "betweenness": 0.01422475106685633,
       "shapley_rank": 16,
@@ -287,7 +287,7 @@
     {
       "id": "node_1764756677081_1",
       "label": "San Marco transport",
-      "shapley": 0.0016239316239316248,
+      "shapley": 0.002435897435897432,
       "eigenvector": 0.23549722522284477,
       "betweenness": 0.028212422949265053,
       "shapley_rank": 24,
@@ -297,7 +297,7 @@
     {
       "id": "node_1764756777009_1",
       "label": "Industrial transport",
-      "shapley": 0.0025641025641025654,
+      "shapley": 0.003846153846153846,
       "eigenvector": 0.060310705505712436,
       "betweenness": 0.009720246562351825,
       "shapley_rank": 11,
@@ -307,7 +307,7 @@
     {
       "id": "node_1764758863910",
       "label": "Underpass San Marco",
-      "shapley": 0.0012820512820512842,
+      "shapley": 0.0019230769230769223,
       "eigenvector": 0.08010883648279106,
       "betweenness": 0.009246088193456613,
       "shapley_rank": 29,
@@ -317,7 +317,7 @@
     {
       "id": "node_1764754067370_2",
       "label": "Palmanova Porta Ud",
-      "shapley": 0.0017948717948717966,
+      "shapley": 0.0026923076923076896,
       "eigenvector": 4.7184822270706725e-08,
       "betweenness": 0.011735419630156473,
       "shapley_rank": 22,
@@ -327,7 +327,7 @@
     {
       "id": "node_1764756534931_2",
       "label": "Joint est water",
-      "shapley": 0.0035897435897435962,
+      "shapley": 0.005384615384615387,
       "eigenvector": 4.7184822270706725e-08,
       "betweenness": 0.03911806543385491,
       "shapley_rank": 8,
@@ -337,7 +337,7 @@
     {
       "id": "node_1764756777009_2",
       "label": "Industrial water",
-      "shapley": 0.001410256410256413,
+      "shapley": 0.0021153846153846145,
       "eigenvector": 2.3695447027629826e-08,
       "betweenness": 0.005689900426742532,
       "shapley_rank": 26,
@@ -347,7 +347,7 @@
     {
       "id": "node_1764758643809_1",
       "label": "Local water Source",
-      "shapley": 0.002425213675213674,
+      "shapley": 0.003637820512820508,
       "eigenvector": 4.8996552445165153e-26,
       "betweenness": 0.0,
       "shapley_rank": 12,
@@ -357,7 +357,7 @@
     {
       "id": "node_1764758863910_1",
       "label": "San Marco water",
-      "shapley": 0.008354700854700844,
+      "shapley": 0.012532051282051268,
       "eigenvector": 4.744594204647914e-08,
       "betweenness": 0.0686344238975818,
       "shapley_rank": 3,
@@ -367,7 +367,7 @@
     {
       "id": "node_1764762932932_1",
       "label": "Jalmicco water",
-      "shapley": 0.0012179487179487197,
+      "shapley": 0.0018269230769230754,
       "eigenvector": 2.3544607723185547e-08,
       "betweenness": 0.006401137980085349,
       "shapley_rank": 33,
@@ -377,7 +377,7 @@
     {
       "id": "node_1765797139110",
       "label": "Fauglis water Source",
-      "shapley": 0.007959401709401698,
+      "shapley": 0.01193910256410256,
       "eigenvector": 6.17585469193275e-10,
       "betweenness": 0.05618776671408251,
       "shapley_rank": 4,
@@ -387,7 +387,7 @@
     {
       "id": "node_1772615442881",
       "label": "Civil Protection",
-      "shapley": 0.0012606837606837617,
+      "shapley": 0.001891025641025641,
       "eigenvector": 0.038786962447909336,
       "betweenness": 0.0,
       "shapley_rank": 31,
@@ -397,7 +397,7 @@
     {
       "id": "node-iCpmpWuA",
       "label": "Sud-Ovest Joint",
-      "shapley": 0.0012606837606837617,
+      "shapley": 0.0018910256410256392,
       "eigenvector": 0.14259300037933564,
       "betweenness": 0.013276434329065907,
       "shapley_rank": 32,
@@ -407,7 +407,7 @@
     {
       "id": "node-h6xb3ZFP",
       "label": "Palmanova Porta Cividale",
-      "shapley": 0.0014209401709401716,
+      "shapley": 0.002131410256410257,
       "eigenvector": 4.7089215446371135e-08,
       "betweenness": 0.007823613086770981,
       "shapley_rank": 25,

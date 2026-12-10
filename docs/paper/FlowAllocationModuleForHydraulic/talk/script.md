@@ -28,7 +28,7 @@ I want to start with a question that sounds trivial. **A district is still conne
 its reservoir. Is it getting water?**
 
 Topology says yes. The physics often says no. [pause] This talk is about that gap, and
-about a light way to close it.
+about a data light way to close it.
 
 ## 2 · Two extremes (1:05 · total 1:35)
 
@@ -67,7 +67,7 @@ district behind the narrow pipe gets less. That is a question of *how much*.
 
 *Hook: attributes choose the algorithm; best-of, worst-of; plug-in; repeat.*
 
-So how do we put both questions into one model?
+So how do we resolve both questions into one model?
 
 We start from an ordinary directed network. Services are represented as nodes. The oriented edges represent depedencies. Every node carries a  functionality status: operational, warning or critical.
 
@@ -92,10 +92,6 @@ loop ever stop?
 It does, and the reason is simple. Both mechanisms speak the same language:
 operational, warning, critical. And **a status can only stay or get worse. It never
 recovers within a run.**
-
-A finite number of elements, each with a finite number of steps down: the iteration has
-to stop. At most twice the number of nodes plus edges, plus one rounds, and in
-practice much sooner. *(skip if late)*
 
 [pause] That gives us termination.
 
@@ -125,7 +121,7 @@ against physics.
 
 *Hook: same break twice; same ratio-to-status logic; reachability; eight, four, 939.*
 
-So: **does the flow module find hydraulic disservice well enough to be useful?**
+So: **does the flow module emulates hydraulic disservice well enough to be useful?**
 
 We took eight water networks: the three classic WNTR examples, three real Italian
 aqueducts, Modena and C-Town.
@@ -183,9 +179,6 @@ That is the pattern across the board. In every family, the module finds between 
 is 73 percent on average, lowest for source and tank failures. **The module is cautious: it
 over-warns.**
 
-We tried the obvious fixes on capacity, and none of them removed the false alarms.
-*(skip if late)*
-
 So here is the honest reading. **The module is good for screening:** it finds the
 junctions at risk and flags some extra. For exact hydraulics, you still run the simulator.
 
@@ -197,7 +190,9 @@ Let me be precise about what we have shown.
 
 Shown by validation: the flow module approximates WNTR under the failures we tested.
 Shown by construction: the logical and flow algorithms are integrated, because both
-output the same thing, the functionality status of each node. And the intended use: places where a simulator or physical data is missing, or hard to connect to other systems.
+output the same thing, the functionality status of each node. 
+And the intended use: places where a simulator or physical data is missing, or hard to connect to other systems. 
+Or when a more high-level strategical decisions are needed, for example in emergency scenarious.
 
 Three limitations remain. There is no time axis, so no repair and no recovery. There is
 no overload cascade: a pipe at capacity simply carries no more. And power, transport and
@@ -214,5 +209,4 @@ To close, back to our district: connected, and still without water.
 Everything is open: the code, the data and the results. The QR code takes you to the
 platform.
 
-Thank you. I am happy to take questions, especially on the assumptions, the validation,
-and other domains.
+Thank you. I am happy to take questions.

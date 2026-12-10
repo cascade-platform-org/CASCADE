@@ -49,6 +49,7 @@ describe("canvas clusters", () => {
 
   it("summarises a canvas by the Operativity of its nodes", () => {
     const mixed = { ...nodes, b2: node("b2", 2) };
-    expect(clusterSummary(canvases[1], mixed, 4, "constant")).toEqual({ operativity: 75, count: 2 });
+    // Levels 4 and 2 on a 1..4 scale rescale to 1 and 1/3: mean 2/3 → 67%.
+    expect(clusterSummary(canvases[1], mixed, 4, "constant")).toEqual({ operativity: 67, count: 2 });
   });
 });

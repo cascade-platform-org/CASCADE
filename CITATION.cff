@@ -7,8 +7,8 @@ abstract: >-
   purely logical interdependencies share one discrete functionality scale and
   converge through a single monotonic update rule.
 type: software
-version: 1.0.0
-date-released: 2026-10-12
+version: 1.1.0
+date-released: 2026-12-10
 authors:
   - family-names: Curaba
     given-names: Cristian

@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "harness:shapley": "vitest run --config vitest.harness.config.mts scripts/shapley-export.harness.ts",
+    "harness:ijdrr-scenarios": "vitest run --config vitest.harness.config.mts scripts/ijdrr-scenarios.harness.ts",
     "harness:expectations": "vitest run --config vitest.harness.config.mts scripts/expectations.harness.ts",
     "docs:manual": "node scripts/build-user-manual.mjs"
   },

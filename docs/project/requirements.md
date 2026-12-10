@@ -783,10 +783,10 @@ The Scorecard UI shows all three snapshots side by side, with derived metrics fo
 ### 12.6 Operativity Score Formula
 
 ```
-O = Σ(w_i × functionality_i) / (Σ(w_i) × N) × 100   [%]
+O = Σ(w_i × (functionality_i − 1)) / (Σ(w_i) × (N − 1)) × 100   [%]
 ```
 
-`w_i` is the node attribute the user selects as the weight — uniform, `importance`, `cost_of_disservice_per_day`, or any numeric attribute discovered in the data (`lib/oi-weight-attrs.ts`). Falls back to the unweighted mean `Σ(functionality_i) / (nodeCount × N) × 100` when the attribute is absent or every weight is 0.
+`w_i` is the node attribute the user selects as the weight — uniform, `importance`, `cost_of_disservice_per_day`, or any numeric attribute discovered in the data (`lib/oi-weight-attrs.ts`). Falls back to the unweighted mean `Σ(functionality_i − 1) / (nodeCount × (N − 1)) × 100` when the attribute is absent or every weight is 0. Functionality `1..N` is rescaled to `0..1` before averaging, so every node at the worst level scores 0 % and every node fully operational 100 % (until 2026-12 the formula divided `functionality_i` by `N`, which left a floor of `100/N`, 33 % at N = 3).
 
 The weighting is a **view parameter**: it is applied when a result is read, never baked into how it was computed. The Scorecard has always worked this way — it stores snapshots and scores them at render time — and a finished model-based Analysis run does too, re-scoring from the evaluation outcomes it retained rather than re-running the engine. See ADR-0018.
 

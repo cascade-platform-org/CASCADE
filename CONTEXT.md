@@ -238,7 +238,7 @@ A discrete integer 1..N on an Element (1 = worst, N = fully operational), on the
 _Avoid_: Status, health, service level, operativity (for a single Element)
 
 **Operativity Score**:
-Weighted average Functionality across a Canvas or the full multi-canvas, computed from any Scenario. Appears in the Scorecard. The weight is a node attribute the user picks (uniform, `importance`, or any numeric attribute in the data) and is a property of how a result is *read*, never of how it was computed — both the Scorecard and a finished model-based Analysis run re-score under a new weighting without recomputing anything. See ADR-0018.
+Weighted average Functionality across a Canvas or the full multi-canvas, computed from any Scenario, with Functionality `1..N` rescaled to `0..1` so the score runs from 0 % (every node at the worst level) to 100 % (requirements §12.6). Appears in the Scorecard. The weight is a node attribute the user picks (uniform, `importance`, or any numeric attribute in the data) and is a property of how a result is *read*, never of how it was computed — both the Scorecard and a finished model-based Analysis run re-score under a new weighting without recomputing anything. See ADR-0018.
 _Avoid_: Operativity index, health score, operativity (without "Score")
 
 **Scorecard**:

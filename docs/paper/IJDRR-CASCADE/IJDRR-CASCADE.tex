@@ -37,6 +37,14 @@
 \let\cascade@oldmakecaption\@makecaption
 \long\def\@makecaption#1#2{{\def\baselinestretch{1}\cascade@oldmakecaption{#1}{#2}}}
 \makeatother
+% --- Revision markup: \add{new text} in red, \del{old text} struck in red.
+% Set \revmarkupfalse for the clean version (additions kept, deletions dropped).
+\usepackage{xcolor}
+\usepackage[normalem]{ulem}
+\newif\ifrevmarkup \revmarkuptrue
+\newcommand{\add}[1]{\ifrevmarkup{\color{red}#1}\else#1\fi}
+\newcommand{\del}[1]{\ifrevmarkup{\color{red}\sout{#1}}\fi}
+\newcommand{\revcolor}{\ifrevmarkup\color{red}\fi}% for whole new tables
 \journal{International Journal of Disaster Risk Reduction}
 
 \begin{document}
@@ -61,7 +69,7 @@
 \begin{abstract}
 Climate-induced hazards increasingly threaten interconnected critical infrastructure systems, where cascading failures can amplify initial impacts and lead to catastrophic service disruptions. Managing such systems effectively requires understanding their behaviour under stress, including the systemic, cross-sector effects that arise from interdependencies. Existing decision support tools for disaster risk reduction often require extensive historical data, computational resources, and specialized expertise, making them inaccessible in resource-constrained contexts.
 This paper introduces CASCADE (Customizable Assessment of System Cascades And Dependency Effects), a compositional framework enabling rapid, collaborative operativity assessment of interdependent essential services. CASCADE addresses key gaps by supporting cross-sector dependency modelling, facilitating stakeholder collaboration through intuitive interfaces, enabling knowledge-based rather than data-intensive analysis, and providing systematic stress-testing for disaster preparedness.
-The framework offers two methodological innovations: (1) a functionality-status propagation engine modelling how operativity degradation cascades through networks, including time-limited backup systems; and (2) a game-theoretic analysis adapting the Shapley value approach to identify neuralgic nodes across combinatorial failure scenarios. Unlike traditional simulation tools, CASCADE employs a compositional, bottom-up paradigm in which subsystems are developed independently by domain experts and integrated into network-of-networks representations.
+The framework offers \del{two methodological innovations: (1) a functionality-status propagation engine modelling how operativity degradation cascades through networks, including time-limited backup systems; and (2) a game-theoretic analysis adapting the Shapley value approach to identify neuralgic nodes across combinatorial failure scenarios.}\add{three contributions: (1) a coupling of models of different types, flow-based and logical, through a shared discrete Functionality scale, so that interventions are compared by their effect on the whole system; (2) a propagation engine in which independently built subsystems cascade into one another, with dependency levels and time-limited backups; and (3) an adapted Shapley value that identifies neuralgic nodes from the cascaded outcome of combined failures.} Unlike traditional simulation tools, CASCADE employs a compositional, bottom-up paradigm in which subsystems are developed independently by domain experts and integrated into network-of-networks representations.
 Through a realistic demonstration of urban critical infrastructure under multi-hazard scenarios, we show how CASCADE generates concrete decision-support outputs for strategic investment and emergency preparedness. Its low data requirements, rapid modelling capability, and explicit handling of all relevant dependencies are intended to make it well suited to accessible disaster risk reduction applications in vulnerable, resource-limited contexts, strengthening the resilience of essential services.
 \end{abstract}
 
@@ -96,7 +104,7 @@ Hazards frequently trigger cascading failures across interdependent critical inf
 \label{subsec:operational_need}
 Despite recent policy advances, a persistent gap separates conceptual insight from practical tools usable by emergency managers, infrastructure operators, and community stakeholders. Here we recognise three core operational needs.
 
-First, \emph{compositional, cross-sector modelling}. Disaster response is inherently intersectoral, yet utilities, communication and digital service providers, and healthcare typically reason over isolated models of their own systems \cite{ouyang_review_2014,UNISDR2015Sendai}. Practice therefore needs a framework that supports bottom-up construction, letting domain experts develop subsystems independently and subsequently link them into a shared representation that establishes common situational awareness across organisations.
+First, \emph{compositional, cross-sector modelling}. Disaster response is inherently intersectoral, yet utilities, communication and digital service providers, and healthcare typically reason over isolated models of their own systems \cite{ouyang_review_2014,UNISDR2015Sendai}. \add{Cooperation across sectors is hard to achieve: interviews with transport, energy and telecommunication actors found clear silo structures, with cross-sector coordination resting largely on dedicated individuals and personal relationships \cite{ryden_sonesson_governance_2021}. The demand for a shared view comes from the actors who bear the cross-sector consequences. Civil protection and local authorities coordinate the response across sectors; multi-utilities operate several interdependent networks under one management; and regulation now requires critical entities to assess their dependencies on other sectors (\href{https://eur-lex.europa.eu/eli/dir/2022/2557/}{EU 2022/2557}). The same modelling applies within a single organisation, whose technical, digital and organisational dependencies cross its internal departments.} Practice therefore needs a framework that supports bottom-up construction, letting domain experts develop subsystems independently and subsequently link them into a shared representation that establishes common situational awareness across organisations.
 
 Second, \emph{low data intensity}. Extensive historical records for calibration and validation are frequently unavailable---particularly in developing or resource-constrained regions---and, where they exist, are often fragmented across public and private entities constrained by security, privacy, and institutional data-sharing barriers \cite{balakrishnan_infrarisk_2022,Barriers_data_sharing,data_sharing_fundamentals}. A usable tool must therefore deliver actionable insight from the knowledge operators already hold, rather than presupposing rich, network-specific datasets.
 
@@ -121,7 +129,7 @@ The remainder of this paper is organised as follows. Section~\ref{sec:litreview}
 
 \section{Review of existing approaches}
 \label{sec:litreview}
-This section examines established approaches for analysing cascading failures in interdependent infrastructures, ranging from quantitative network modelling to participatory governance frameworks. We reflect on the potentialities and limitations of these recognised methodologies to identify the gaps in disaster risk reduction \cite{zio2016challenges, brunner_understanding_2024} that the CASCADE framework seeks to address.
+This section examines established approaches for analysing cascading failures in interdependent infrastructures, ranging from quantitative network modelling to participatory governance frameworks. We reflect on the potentialities and limitations of these recognised methodologies to identify the gaps in disaster risk reduction \cite{zio2016challenges, brunner_understanding_2024} that the CASCADE framework seeks to address. \add{Each subsection closes by locating CASCADE with respect to the strand it reviews.}
 
 \subsection{Cascading failures in interdependent infrastructure networks}
 \label{subsec:cascades}
@@ -129,12 +137,20 @@ Foundational research on interdependent infrastructure systems \cite{Rinaldi2002
 
 More recent literature has sought to refine these classifications to support operational governance better. For instance, Shamsi et al. \cite{shamsi2025interdependency} developed a unified framework that organises dozens of interdependency types across diverse infrastructure sectors. This provides a highly granular vocabulary for describing how essential services rely on one another, fostering shared situational awareness among stakeholders. However, while these taxonomies improve conceptual understanding, translating complex NoN vulnerabilities into actionable intersectoral safety strategies remains a persistent challenge for disaster risk reduction practitioners \cite{Pescaroli2018}.
 
+\add{Ouyang's review \cite{ouyang_review_2014} sorts the models of interdependent infrastructures into six classes: empirical, agent-based, system dynamics, economic theory (input--output), network-based (topological and flow-based), and other approaches. Discrete operating levels appear in a recent multi-state version \cite{clavijo_mesa_dynamic_2025} of the inoperability input--output model, which propagates inoperability through a matrix of interdependency coefficients between sectors \cite{haimes_leontief-based_2001,haimes_inoperability_2005}. The I2Sim simulator extends the Leontief input--output model to infrastructures represented as cells connected by channels \cite{rahman_infrastructure_2011}. Fault trees combine component failures through logical gates, and their dynamic extensions model spare components \cite{ruijters_fault_2015}.}
+
+\add{CASCADE belongs to the network-based class. It shares the network-of-networks view, the discrete operating levels of the multi-state input--output model and the gate-like logic of fault trees, and it makes a flow model and a logical model interact on those levels.}
+
 \subsection{Quantitative resilience assessment via graph modelling}
 \label{subsec:graph}
 
-Graph-theoretic approaches remain a cornerstone of quantitative resilience assessment for critical infrastructures (CIs), providing computationally efficient tools to analyse and prioritise vulnerabilities. A substantial body of research utilises topology-based metrics (improving and specialising standard ones such as betweenness and eigenvalue centrality) to assess the relative importance of components \cite{WANG2021100459, Survey_centrality_hypergraphs}, optionally with labelled nodes/edges. In these models, resilience is often equated with structural connectivity or efficiency; critical nodes are identified as those whose removal causes the most significant fragmentation or hinders an aggregated measure such as average shortest path. While these measures offer rapid, data-parsimonious proxies for vulnerability, they cannot provide essential information about the flow of real CIs and service capacities that govern real-world infrastructure operations \cite{hines_topological_2010,ouyang2013comparisons,bachmann_survey_2020}.
+Graph-theoretic approaches remain a cornerstone of quantitative resilience assessment for critical infrastructures (CIs), providing computationally efficient tools to analyse and prioritise vulnerabilities. A substantial body of research utilises topology-based metrics (improving and specialising standard ones such as betweenness and eigenvalue centrality) to assess the relative importance of components \cite{WANG2021100459, Survey_centrality_hypergraphs}, optionally with labelled nodes/edges. \del{In these models, resilience is often equated with structural connectivity or efficiency; critical nodes are identified as those whose removal causes the most significant fragmentation or hinders an aggregated measure such as average shortest path.}\add{In this topological strand, resilience is equated with structural connectivity or efficiency, and critical nodes are those whose removal most fragments the network or most lengthens its shortest paths.} While these measures offer rapid, data-parsimonious proxies for vulnerability, they cannot provide essential information about the flow of real CIs and service capacities that govern real-world infrastructure operations \cite{hines_topological_2010,ouyang2013comparisons,bachmann_survey_2020}.
 
-Recent scholarship has increasingly pivoted towards performance-based and dynamic graph modelling to address these limitations. De Marco et al. \cite{DeMarco2025} classify purely topological approaches as useful screening tools for structural vulnerability but emphasise that they are insufficient for quantifying resilience. To bridge this gap, modern frameworks integrate graph topology with functional/flow models to capture cascading failures and restoration trajectories. For instance, Ouyang and Wang \cite{OuyangWang2015} quantify resilience as the ratio of realised to target performance over time, utilising optimisation algorithms to schedule restoration in interdependent systems. Such performance-based and optimisation-based models, however, require hazard-specific fragility curves, physical flow solvers (e.g.\ DC power flow, maximum-flow gas models) calibrated per sector, and genetic-algorithm search over simulated damage scenarios to schedule restoration --- a data and compute-intensive pipeline that De Marco et al.'s own SWOT analysis \cite{DeMarco2025} flags as a recurring weakness of both approach families. This calls for lightweight, rule-based approaches that let domain experts encode restoration and redundancy logic directly as qualitative dependency levels and rules, without fitting per-sector physical models or running scenario-search optimisations.
+\del{Recent scholarship has increasingly pivoted towards performance-based and dynamic graph modelling to address these limitations.}\add{A long-standing body of work measures network performance by non-topological quantities, such as the maximum flow or the share of demand met at demand nodes. Network-flow models of interdependent infrastructures schedule restoration \cite{lee_restoration_2007,nurre_restoring_2012} and plan protection against deliberate disruption \cite{ghorbani-renani_protection-interdiction-restoration_2020}.} De Marco et al. \cite{DeMarco2025} classify purely topological approaches as useful screening tools for structural vulnerability but emphasise that they are insufficient for quantifying resilience. To bridge this gap, modern frameworks integrate graph topology with functional/flow models to capture cascading failures and restoration trajectories. For instance, Ouyang and Wang \cite{OuyangWang2015} quantify resilience as the ratio of realised to target performance over time, utilising optimisation algorithms to schedule restoration in interdependent systems. Such performance-based and optimisation-based models, however, require hazard-specific fragility curves, physical flow solvers (e.g.\ DC power flow, maximum-flow gas models) calibrated per sector, and genetic-algorithm search over simulated damage scenarios to schedule restoration --- a data and compute-intensive pipeline that De Marco et al.'s own SWOT analysis \cite{DeMarco2025} flags as a recurring weakness of both approach families. This calls for lightweight, rule-based approaches that let domain experts encode restoration and redundancy logic directly as qualitative dependency levels and rules, without fitting per-sector physical models or running scenario-search optimisations.
+
+\add{Component importance measures carry the same performance view down to single elements. Resilience-based importance measures rank a link by the loss of resilience its disruption causes, and by the gain obtained when it cannot be disrupted \cite{barker_resilience-based_2013}; flow-based measures score a link by its contribution to the maximum flow and its role as a bottleneck \cite{nicholson_flow-based_2016}; Monte Carlo measures add the optimal repair time and the resilience reduction worth of each component \cite{fang_resilience-based_2016}. For communities served by interdependent civil infrastructures, Sobol' indices attribute the variance of a resilience outcome to the vulnerability and recoverability of each component, interactions included \cite{blagojevic_quantifying_2022}. Cooperative game theory has entered the same field: Shapley values have ordered the repair of interdependent water and road networks \cite{mohebbi_decentralized_2021} and selected the nodes to protect against initial failures in interdependent networks \cite{matsui_selecting_2024}. Each of these measures is computed on a simulation or optimisation model of the physical systems, with capacities, failure probabilities or repair times quantified per sector.}
+
+\add{CASCADE shares with performance-based models the quantity of interest, the service delivered at each node, and obtains it from qualitative dependency levels, rules and relative capacities. Its importance measure continues the Shapley line and computes the value of each failure combination on the cascaded outcome.}
 
 \subsection{Decision support systems for disaster management}
 \label{subsec:dss_twins}
@@ -142,26 +158,30 @@ We can distinguish decision support systems (DSS) for disaster management into t
 
 DT technologies sit between these extremes and are increasingly recognised as a potentially transformative paradigm for infrastructure resilience. By coupling real-time sensor streams with simulation models, DTs provide dynamic virtual representations that enable continuous monitoring, forecasting, and the testing of response strategies in a risk-free environment, including ``what-if'' analyses of cascading infrastructure failures \cite{Inyang2024,Kaveh_Alhajj_2025,Afolabi2025,Zhu2025}. Despite this promise, operational adoption remains uneven and is often confined to high-value assets or research pilots, largely due to substantial development and maintenance costs, computational demands, and the technical difficulty of integrating heterogeneous, fragmented data sources \cite{Inyang2024,Karaduman2025}. Interoperability barriers, driven by proprietary formats and siloed governance, further constrain the seamless information flow required for holistic and cross-sector resilience planning \cite{Afolabi2025}. These limitations are motivating a shift towards hybrid DSS architectures that integrate DT-based simulation with explainable AI (XAI) and human-in-the-loop mechanisms within familiar, map-centred interfaces, aiming to balance analytical power with usability, transparency, and user trust \cite{Domfeh2025}. In parallel, recent research advocates federated ``system-of-systems'' approaches that decompose complex infrastructures into modular, communicating twins rather than monolithic models, improving scalability while better reflecting real-world institutional fragmentation. Building on this trajectory, the emerging concept of ``Digital Risk Twins'' focuses explicitly on disaster management, emphasising human-in-the-loop designs that combine automated sensing with expert judgement to cope with the uncertainty and time pressure that characterise emergency response \cite{ghaffarian_rethinking_2025}.
 
+\add{CASCADE is a decision support tool for the preparedness phase. It shares with digital twins the testing of ``what-if'' situations on a model built from separate subsystems, and with GIS-centric tools the transparency and the reliance on expert knowledge.}
 
 
-\subsection{Qualitative approaches and participatory resilience} \label{subsec:qualitative} Parallel to the advancement of quantitative models, a paradigm shift towards qualitative and participatory methodologies has emerged, acknowledging that resilience is also fundamentally a socially constructed and context-dependent phenomenon. While quantitative metrics capture structural capacity, qualitative investigations through semi-structured interviews, focus groups, or grounded theory are essential for elucidating the \textit{human dimensions} of resilience, including risk perception, trust in governance, and informal coping heuristics that dictate actual system behaviour during crises \cite{Aldunce2015_Resilience, BraunClarke2006}. To bridge the gap between technical assessments and local realities, Participatory GIS (PGIS) \cite{McCall2003} and Q-methodology\cite{lundberg2020} have gained prominence as tools to formalise tacit knowledge. These methods allow communities to spatially visualise vulnerabilities and rank resilience priorities, revealing socio-spatial inequalities that aggregate statistical models frequently overlook \cite{Cadag2012_PGIS, Ma2024}. Institutional frameworks have increasingly codified these bottom-up principles to support decentralised governance. The Community-Based Disaster Risk Management (CBDRM) paradigm and the UNDRR's Ten Essentials for Making Cities Resilient'' explicitly position local stakeholders not merely as beneficiaries, but as active co-producers of safety strategies, emphasising the critical role of social capital—bonding, bridging, and linking—in disaster recovery \cite{UNDRR2023Handbook, Shaw2012}. Similarly, the \href{https://www.rockefellerfoundation.org/}{Rockefeller Foundation's 100 Resilient Cities (100RC)} initiative attempted to institutionalise this holistic view through Chief Resilience Officers and multi-stakeholder strategies. However, the operationalisation of these frameworks remains fraught with challenges regarding power dynamics and genuine inclusion \cite{Spaans2017,Hofmann2021}. Furthermore, a persistent methodological divide exists: qualitative insights are rarely integrated into tools for strategic decisions, creating a disconnection between the expert understanding of resilience and the technical governance of essential services.
+
+\subsection{Qualitative approaches and participatory resilience} \label{subsec:qualitative} Parallel to the advancement of quantitative models, a paradigm shift towards qualitative and participatory methodologies has emerged, acknowledging that resilience is also fundamentally a socially constructed and context-dependent phenomenon. While quantitative metrics capture structural capacity, qualitative investigations through semi-structured interviews, focus groups, or grounded theory are essential for elucidating the \textit{human dimensions} of resilience, including risk perception, trust in governance, and informal coping heuristics that dictate actual system behaviour during crises \cite{Aldunce2015_Resilience, BraunClarke2006}. To bridge the gap between technical assessments and local realities, Participatory GIS (PGIS) \cite{McCall2003} and Q-methodology\cite{lundberg2020} have gained prominence as tools to formalise tacit knowledge. These methods allow communities to spatially visualise vulnerabilities and rank resilience priorities, revealing socio-spatial inequalities that aggregate statistical models frequently overlook \cite{Cadag2012_PGIS, Ma2024}. Institutional frameworks have increasingly codified these bottom-up principles to support decentralised governance. The Community-Based Disaster Risk Management (CBDRM) paradigm and the UNDRR's \add{``}Ten Essentials for Making Cities Resilient'' explicitly position local stakeholders not merely as beneficiaries, but as active co-producers of safety strategies, emphasising the critical role of social capital—bonding, bridging, and linking—in disaster recovery \cite{UNDRR2023Handbook, Shaw2012}. Similarly, the \href{https://www.rockefellerfoundation.org/}{Rockefeller Foundation's 100 Resilient Cities (100RC)} initiative attempted to institutionalise this holistic view through Chief Resilience Officers and multi-stakeholder strategies. However, the operationalisation of these frameworks remains fraught with challenges regarding power dynamics and genuine inclusion \cite{Spaans2017,Hofmann2021}. Furthermore, a persistent methodological divide exists: qualitative insights are rarely integrated into tools for strategic decisions, creating a disconnection between the expert understanding of resilience and the technical governance of essential services.
+
+\add{Preliminary Interdependency Analysis (PIA) is the closest attempt to bridge this divide: it starts from a quick qualitative elicitation of interdependencies and refines it, iteratively and with software support, into quantitative models parametrised by field data, sensitivity analysis and expert judgement \cite{bloomfield_preliminary_2017}. CASCADE shares this starting point and keeps a single model throughout: what stakeholders state, in rules they can read and edit, is the model that is run.}
 
 
-\subsection{Synthesis: gaps in current approaches}
+\subsection{\texorpdfstring{Synthesis: gaps in current approaches\add{ and position of CASCADE}}{Synthesis: gaps in current approaches and position of CASCADE}}
 \label{subsec:gaps}
 
 Read against the operational needs of Section~\ref{subsec:operational_need},
 the reviewed strands leave four recurring gaps.
 
 \begin{itemize}
-  \item \textbf{Topology doesn't grasp functional dynamics.} Graph and network-of-networks models
+  \item \del{\textbf{Topology doesn't grasp functional dynamics.} Graph and network-of-networks models
   (Sections~\ref{subsec:cascades},~\ref{subsec:graph}) offer accessible, data-parsimonious
-  common ground, but being largely topological they miss crucial phenomena that govern real operativity.
+  common ground, but being largely topological they miss crucial phenomena that govern real operativity.}\add{\textbf{Topology or calibration.} Topological and network-of-networks models (Sections~\ref{subsec:cascades},~\ref{subsec:graph}) offer accessible, data-parsimonious common ground but miss the flows and service logic that govern operativity. Performance-based models, importance measures and input--output models (Sections~\ref{subsec:cascades},~\ref{subsec:graph}) capture them, at the price of sector-specific capacities, probabilities, coefficients or repair times that are often unavailable.}
 
   \item \textbf{Accessibility versus fidelity.} Full digital twins and physics-based simulations (Section~\ref{subsec:dss_twins}) capture such dynamics but are costly, data-hungry, and expertise-intensive, hence rarely deployable in resource-constrained
   settings.
 
-  \item \textbf{Missing temporal dynamics.} Most methods assess static snapshots, yet
+  \item \textbf{Missing temporal dynamics.} \del{Most methods assess static snapshots, yet}\add{Topological methods assess static snapshots, and restoration and dynamic input--output models follow recovery through calibrated rates; yet}
   backup exhaustion, time-limited redundancy, and recovery sequencing---decisive for whether
   a cascade is contained---are inherently temporal.
 
@@ -175,6 +195,13 @@ operators and emergency managers (Section~\ref{subsec:qualitative}) but is seldo
 a form quantitative tools can use. CASCADE targets this niche: composable cross-sector models
 built from expert knowledge, with explicit temporal and backup dynamics, tractable enough for
 practical use.
+
+\add{Against this background, CASCADE makes three contributions.
+\begin{enumerate}
+  \item \emph{Coupling models of different types.} An optimisation model, which allocates limited resources, and a logical model similar to a multi-state fault tree, which represents requisites, interact through a shared output, the discrete Functionality level; other types of model can be added on the same scale. Interventions of different kinds can thus be compared with a systemic approach, by their effect on the whole system. Capacities and demands enter in relative units, since the engine reads only the share of demand that is served.
+  \item \emph{Cross-sector dependencies with time-limited backups.} Each stakeholder models its own subsystem; the subsystems are then joined through cross-sector edges. Every element states, per category of service, how strongly it depends on that service (dependency level) and whether a backup holds its Functionality for a stated number of hours before the shortfall reaches it.
+  \item \emph{An importance measure computed on the cascade.} The Shapley value of an element is computed over the cascaded outcome of the propagation engine, so it reflects flows, rules, dependency levels and backups.
+\end{enumerate}}
 
 
 
@@ -206,6 +233,8 @@ what redundancies exist, and how long backups last. Our approach turns this
 knowledge into a structured, analysable network which guides the users to
 surface inconsistencies, missing information, and divergent assumptions.
 
+\add{In terms of Ouyang's classes \cite{ouyang_review_2014}, CASCADE is a network-based model: a deterministic, discrete-state simulation that propagates disruptions over a labelled directed graph until a fixed point is reached. Two propagation mechanisms run on the same graph: logical aggregation for requisite dependencies, and a priority-aware max-flow allocation for resources with capacities and demands (Section~\ref{subsec:propagation_engine}). Time enters through discrete jumps that consume the durations of the backups. The user proposes interventions and the engine evaluates them; the Shapley analysis adds Monte Carlo sampling over combinations of failures (Section~\ref{subsec:shapley}).}
+
 Conceptually, CASCADE represents an interdependent system as a directed graph
 of nodes and edges. Nodes represent sources, infrastructures (more generally, an "infrastructure" node can also represent equipment or devices), personnel or services; edges represent the provision of any service/utility from the tail node to the head node, hence modelling the dependency.
 Each node and each edge is associated with a \emph{Functionality} value drawn
@@ -220,15 +249,17 @@ Nodes and edges can be annotated with a rich set of attributes: vulnerability le
 
 To model emergency scenarios, CASCADE supports stress-testing the system against different hazards, external disservices, or more general functionality-degradation scenarios.
 
-A propagation engine updates node/edge Functionality values (also advancing Functionality Time countdowns via explicit temporal jump events) according to a propagation engine, revealing how local disruptions can evolve into complex, multi-step cascades that would be difficult to track mentally. The resulting trajectories and summaries highlight components that are neuralgic for keeping essential services operational. We call a node \emph{neuralgic} when many other services depend on it, so that its degradation propagates widely through the network. Users can then refine the model and immediately explore the impact, for instance, by adding or relocating backups and revising dependencies. Because the underlying model is explicit and editable, users can easily adjust element attributes and immediately explore the implications of proposed policy changes or interventions.
+A propagation engine updates node/edge Functionality values (also advancing Functionality Time countdowns via explicit temporal jump events)\del{ according to a propagation engine}, revealing how local disruptions can evolve into complex, multi-step cascades that would be difficult to track mentally. The resulting trajectories and summaries highlight components that are neuralgic for keeping essential services operational. We call a node \emph{neuralgic} when many other services depend on it, so that its degradation propagates widely through the network. Users can then refine the model and immediately explore the impact, for instance, by adding or relocating backups and revising dependencies. Because the underlying model is explicit and editable, users can easily adjust element attributes and immediately explore the implications of proposed policy changes or interventions.
 
 To summarise the effect of a scenario in a single figure, CASCADE computes an \emph{Operativity Score}: a weighted, normalised average of node Functionalities, expressed as a percentage of the fully operational state,
-\[
-  \Omega(s) \;=\; 100 \times
-  \frac{\sum_{i} w_i\, f_i(s)}{N \sum_{i} w_i}\,,
-\]
+\del{$\Omega(s) = 100 \times \frac{\sum_{i} w_i\, f_i(s)}{N \sum_{i} w_i}$,}
+\begin{equation}
+  \label{eq:operativity}
+  \add{\Omega(s) \;=\; 100 \times
+  \frac{\sum_{i} w_i\, \bigl(f_i(s)-1\bigr)}{(N-1) \sum_{i} w_i}\,,}
+\end{equation}
 where $f_i(s)\in\{1,\ldots,N\}$ is the Functionality of node $i$ in state $s$ and
-$w_i \ge 0$ its weight. The weighting is user-selectable, so the same network can
+$w_i \ge 0$ its weight. \add{Subtracting 1 rescales the Functionality scale to $[0,1]$, so $\Omega=0\%$ when every node is at the worst level and $\Omega=100\%$ when every node is fully operational. An unrescaled ratio $f_i/N$ would leave a floor of $100/N$ (33\% for $N=3$) even when the whole system is critical.} The weighting is user-selectable, so the same network can
 be scored from different governance viewpoints:
 \begin{itemize}
   \item \emph{Equal weight} ($w_i = 1$): every node counts the same---a purely topological reading of how much of the system remains operational;
@@ -272,12 +303,12 @@ the system as an interdependent network-of-networks (labelled nodes and edges, o
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{Figures/anatomy.png}
-  \caption{\textbf{Anatomy of a CASCADE analysis}, shown on a minimal
+  \caption[Anatomy of a CASCADE analysis]{\textbf{Anatomy of a CASCADE analysis} \add{on a minimal interdependent network: input model and scenario (left), propagation engine (centre), propagated state and neuralgic index (right). Section~\ref{subsec:propagation_engine} walks through the figure.}
+  \del{shown on a minimal
   interdependent network (an electric source and its substation, a water pump,
   a hospital and a city, and the human operator that controls the grid).
   CASCADE represents a system as a directed graph and simulates how a
   disruption \emph{propagates} through it.
-  %
   \textbf{Input (left) --- the model and a scenario.}
   Each \emph{node} is a source, infrastructure, service or operator
   (distinguished by shape); the icon(s) inside a node represent the \emph{category}
@@ -290,21 +321,21 @@ the system as an interdependent network-of-networks (labelled nodes and edges, o
   Node's exposure to a hazard is represented by the \texttt{vulnerability\_level}, from unaffected to fully degraded. Finally, \texttt{rules} are user-written \texttt{if--then} statements attached to the element they act on.
  The \emph{scenario} initialises the state: an Earthquake sets the \texttt{Electric Source} to
   \emph{critical} via its \texttt{vulnerability\_level} (direct damage is rendered as a crack).
-  %
   \textbf{Engine (centre).} The propagation engine repeats the following steps for every node until no node changes any more (a fixed point).
   (i)~It forms a \emph{proposal}: the Functionality the node would take given the current status of the nodes that supply it.
   (ii)~It \emph{adjusts} the proposal with the node's own knowledge-based attributes, the so-called \emph{guards}: the \texttt{dependency\_level} softens how much a shortfall affects the node, a \texttt{backup} delays the drop, and user-written \texttt{rules} can override the result.
   (iii)~It \emph{commits} the adjusted proposal, i.e.\ writes it as the node's new Functionality, only if it is worse than the current one. Functionality can therefore only decrease during a run, which guarantees that the iteration terminates.
-  %
   \textbf{Output (right) --- two complementary readings.}
   \emph{(1)~Propagated state}: the cascaded Functionality of every node through the colour code, where an amber ring marks a node currently \emph{holding on
   backup}. Here the blackout criticalises the \texttt{Substation} (the rule
   cracks it representing a physical damage requiring intervention), the \texttt{City} degrades to warning, while the \texttt{Hospital}
   and \texttt{Water Pump} survive on backup; the single-number \emph{Operativity
   Score} $\Omega$ (weighted mean Functionality) summarizes numerically the propagated situation.
-  \emph{(2)~Neuralgic index}: a Shapley-value ranking of how much each node's failure contributes to overall operativity loss (darker $=$ more neuralgic).}
+  \emph{(2)~Neuralgic index}: a Shapley-value ranking of how much each node's failure contributes to overall operativity loss (darker $=$ more neuralgic).}}
   \label{fig:anatomy}
 \end{figure}
+
+\add{Figure~\ref{fig:anatomy} walks through a complete analysis on a minimal interdependent network: an electric source and its substation, a water pump, a hospital, a city, and the human operator who controls the grid. On the input side, each node is a source, infrastructure, service or operator (distinguished by shape), and the icons inside it give the categories of service it provides. A directed edge $a\rightarrow b$ reads ``$a$ supplies or enables $b$'', so $b$ depends on $a$. Each node carries a Functionality (red \emph{critical}, orange \emph{operational\_warning}, green \emph{operational}) and the knowledge-based attributes introduced above: \texttt{supply\_capacity} and \texttt{demand}, a \texttt{dependency\_level} per category, an optional \texttt{backup} with its \texttt{backup\_duration}, a \texttt{vulnerability\_level} per hazard, and user-written \texttt{rules}. The scenario sets the initial state: the earthquake makes the \texttt{Electric Source} critical through its vulnerability level. The engine then repeats three steps for every node until no node changes (a fixed point): it forms a \emph{proposal} from the status of the node's suppliers, \emph{adjusts} it with the node's guards (dependency level, backup, rules), and \emph{commits} it only if it is worse than the current Functionality, so Functionality can only decrease and the iteration terminates. The output has two readings. The propagated state shows that the blackout makes the \texttt{Substation} critical (a rule marks it as physically damaged), the \texttt{City} degrades to warning, and the \texttt{Hospital} and \texttt{Water Pump} hold on backup (amber ring); the Operativity Score summarises this state in one number. The neuralgic index ranks the nodes by their Shapley value, their contribution to operativity loss (Section~\ref{subsec:shapley}).}
 
 CASCADE's propagation engine simulates how service disruptions ripple through the interdependent network. Starting from an initial scenario in which specific components have their Functionality degraded, the engine iteratively propagates these effects until the network settles into a new stable state — a fixed point at which no further degradation occurs.
 During the cascade, a component's Functionality can only deteriorate or remain unchanged, never autonomously recover. This strict downward progression ensures simulation convergence to a final post-scenario state.
@@ -321,8 +352,8 @@ Two category types exist:
 \paragraph{Complementary propagation mechanisms}
 To accurately reflect these differing realities, the engine combines two complementary mechanisms operating over the same network:
 \begin{enumerate}
-  \item \textbf{Universal logical propagation:} In every round, the engine runs a logical aggregation pass over every node (except those that have a category typed \emph{SourceToDemands} and with every parent node of the same category: this case is handled with the Capacity-based propagation). The aggregation follows two nested rules. First, among all incoming nodes that carry the \emph{same} category, the engine proposes the best available status (i.e., a \texttt{best\_of} across co-category suppliers): a single healthy supplier is sufficient to satisfy the need of the service associated with that category. Second, across \emph{different} categories the engine takes the worst result (i.e., a \texttt{worst\_of} across categories): a node that receives both electricity and water must have both adequately supplied, so a failure in any one category degrades the node. The resulting status is the node's \emph{proposal} from this pass. It is then adjusted and finally \emph{committed}, i.e.\ written as the node's new Functionality only if it is worse than the current one (see the heuristic pipeline below), together with the proposal of the capacity-based pass. By running this pass universally, the engine automatically reads the dependency structure from the labelled graph topology itself: a node that happens to receive edges from two different categories is implicitly treated as requiring both, deferring the need for the user to declare an explicit cross-category rule only to change the defaulting behaviour.
-  \item \textbf{Capacity-based propagation:} For nodes with positive demand in a \emph{SourceToDemands} category, the engine additionally runs a priority-aware min-cost max-flow pass (\cite{edmonds1972theoretical,orlin1997polynomial,SciPyProceedings_11}) and maps the served ratio to a Functionality proposal. This module captures quantity-dependent flow dynamics---such as partial supply and priority-driven flows---that purely logical dependency models cannot represent faithfully.
+  \item \textbf{Universal logical propagation:} In every round, the engine runs a logical aggregation pass over every node (except those that have a category typed \emph{SourceToDemands} and with every parent node of the same category: this case is handled with the Capacity-based propagation). The aggregation follows two nested rules. First, among all incoming nodes that carry the \emph{same} category, the engine proposes the best available status (i.e., a \texttt{best\_of} across co-category suppliers): a single healthy supplier is sufficient to satisfy the need of the service associated with that category. Second, across \emph{different} categories the engine takes the worst result (i.e., a \texttt{worst\_of} across categories): a node that receives both electricity and water must have both adequately supplied, so a failure in any one category degrades the node. \add{These two rules play the role of the AND and OR gates of a fault tree \cite{ruijters_fault_2015}, respectively, extended to several Functionality levels and to networks with loops.} The resulting status\add{, adjusted by the node's dependency levels,} is the node's \emph{proposal} from this pass. It is then \del{adjusted}\add{passed through the remaining guards} and finally \emph{committed}, i.e.\ written as the node's new Functionality only if it is worse than the current one (see the heuristic pipeline below), together with the proposal of the capacity-based pass. By running this pass universally, the engine automatically reads the dependency structure from the labelled graph topology itself: a node that happens to receive edges from two different categories is implicitly treated as requiring both, deferring the need for the user to declare an explicit cross-category rule only to change the defaulting behaviour.
+  \item \textbf{Capacity-based propagation:} For nodes with positive demand in a \emph{SourceToDemands} category, the engine additionally runs a priority-aware \del{min-cost }max-flow pass (\cite{edmonds1972theoretical,orlin1997polynomial,SciPyProceedings_11}) and maps the served ratio to a Functionality proposal \add{(thresholds in \ref{app:thresholds})}. \add{Under scarcity, consumers with a higher priority are served first, and consumers with equal priority share the supply equally.} This module captures quantity-dependent flow dynamics---such as partial supply and priority-driven flows---that purely logical dependency models cannot represent faithfully.
 \end{enumerate}
 
 Reconciling these heterogeneous mechanisms onto a common functionality-status representation is what makes the engine extensible: because every mechanism ultimately expresses its result as a Functionality value, more sophisticated domain simulations (e.g.\ detailed hydraulic, power-flow, or traffic models) can, as future extension, be wrapped behind the same interface and integrated as additional propagation mechanisms, and made to interact with one
@@ -331,26 +362,23 @@ another within a single cascade. Importantly, the scope of this engine is not to
 \paragraph{The heuristic pipeline}
 After the propagation mechanisms produce a candidate Functionality proposal for each node, the proposal passes through the following guards and commit logic before it is applied:
 \begin{enumerate}
-  \item \textbf{Dependency and Backup Adjustment:} The proposal is first modulated by the node's specific dependency profile for the relevant category:
-    \begin{itemize}
-      \item \emph{Dependency Levels:} Each node carries, per category, a dependency level on the same integer scale $1\ldots N$ as Functionality. The level sets how strongly a degradation arriving through that category is allowed to pull the node Functionality down: Level~1 neutralises the category's influence entirely (the node never degrades because of it), Level~$N$ passes the degradation through in full, and intermediate levels attenuate it (e.g.\ softening a \texttt{critical} proposal to an \texttt{operational\_warning}). In practice, this lets a modeller state that, say, a hospital depends only weakly on the road network but critically on electricity, without writing an explicit rule for each case.
-
-      \item \emph{Time-Constrained Backups:} If a node possesses a backup and its Functionality would drop due to the current proposal,  the drop is deferred: the node holds its current Functionality and its Functionality Time is set to the backup duration. The deferred drop is noticeable through a  \emph{Temporal Jump} event that advances simulated time.
-    \end{itemize}
+  \item \textbf{Dependency \del{and Backup }Adjustment:} \del{The proposal is first modulated by the}\add{Before the categories are combined, the proposal of each category is modulated by the} node's specific dependency profile for the relevant category:
+    Each node carries, per category, a dependency level on the same integer scale $1\ldots N$ as Functionality. The level sets how strongly a degradation arriving through that category is allowed to pull the node Functionality down: Level~1 neutralises the category's influence entirely (the node never degrades because of it), Level~$N$ passes the degradation through in full, and intermediate levels attenuate it (e.g.\ softening a \texttt{critical} proposal to an \texttt{operational\_warning}). In practice, this lets a modeller state that, say, a hospital depends only weakly on the road network but critically on electricity, without writing an explicit rule for each case. \ifrevmarkup\add{[Time-Constrained Backups moved to step 3]}\fi
   \item \textbf{Specific-Rule Override:} The engine then evaluates user-defined conditional rules that encode policy-level behaviours and workarounds. These take the explicit form:
     \texttt{if} $\langle\text{condition}\rangle$ \texttt{then}
     $\langle\text{target}\rangle$ \texttt{is} $\langle\text{value}\rangle$.
     Conditions are Boolean formulas (\texttt{and}, \texttt{or}, \texttt{not})  evaluating node or edge attributes (generally, Functionality values). If a condition evaluates to true, the rule's consequent value replaces the adjusted proposal, overriding both the dependency attenuation and any
-    backup deferral set in the previous step.
+    backup deferral\del{ set in the previous step}.
+  \item \add{\textbf{Time-Constrained Backups:} If no rule fires and the Functionality would drop through a category for which the node has a backup, the drop is deferred: the node holds its current Functionality and its Functionality Time is set to the backup duration. The deferred drop is noticeable through a  \emph{Temporal Jump} event that advances simulated time.}
   \item \textbf{Monotonic Commit:} Finally, the adjusted proposal is compared against the node's current Functionality using a $\texttt{worst\_of}$ combinator. The system only commits the update if the new value is strictly worse than the current one. This enforces the monotonicity required to guarantee the simulation's mathematical convergence.
 \end{enumerate}
-The engine iterates the logical and capacity-based mechanisms---alongside this pipeline---until a fixed point is reached where no further element can be worsened.
+The engine iterates the logical and capacity-based mechanisms---alongside this pipeline---until a fixed point is reached where no further element can be worsened. \add{\ref{app:precedence} gives the complete order of the mechanisms within a round, with a worked example.}
 
 \subsection{Shapley-based neuralgic node analysis}
 \label{subsec:shapley}
 Having defined the propagation engine for cascading Functionality updates
 %--- FIX 7 ---
-(Section~\ref{subsec:propagation_engine}), we further leverage it to identify \emph{neuralgic elements}---nodes and edges whose failure most severely compromises overall system operativity. To achieve this, we adapt the Shapley value~\cite{shapley1953value} from cooperative game theory, providing a principled method to quantify each component's contribution to the continuity of essential services across the network.
+(Section~\ref{subsec:propagation_engine}), we further leverage it to identify \emph{neuralgic elements}---nodes and edges whose failure most severely compromises overall system operativity. To achieve this, we adapt the Shapley value~\cite{shapley1953value} from cooperative game theory\add{, already used on interdependent infrastructures to order repairs \cite{mohebbi_decentralized_2021} and to select the nodes to protect \cite{matsui_selecting_2024}; here the value of each coalition is computed by the propagation engine}, providing a principled method to quantify each component's contribution to the continuity of essential services across the network.
 
 \subsubsection{Formulating failure as a cooperative game}
 \label{subsubsec:shapley_game}
@@ -365,7 +393,7 @@ In classical terms, a component's Shapley value represents its average marginal 
 Computing exact Shapley values requires evaluating every possible combination of component failures, leading to an exponential computational cost. To make this analysis computationally practical, CASCADE employs a sampling-based approximation strategy governed by three user-configurable constraints:
 \begin{itemize}
   \item \textbf{Monte Carlo permutation sampling:} Rather than evaluating all possible failure sequences, the algorithm samples a subset of $M$ random permutations, drawn uniformly. As $M$ increases, the estimated values converge to the expectation of the truncated game defined below.
-  \item \textbf{Coalition size truncation:} The analysis introduces a user-defined limit ($k_{\max}$) on the maximum number of concurrent failures considered. This restricts the depth of the search space to a computationally manageable size, motivated by the practical observation that the most critical, actionable vulnerabilities typically emerge from relatively small combinations of concurrent failures. Because marginal contributions arising beyond the $k_{\max}$-th failure in a permutation are treated as zero rather than omitted from the average, $\hat{\phi}_i$ is a downward-biased estimate of the untruncated Shapley value and the values do not sum to the total operativity loss unless $k_{\max}=N$. The ranking they induce, which is what the analysis is used for, is unaffected.
+  \item \textbf{Coalition size truncation:} The analysis introduces a user-defined limit ($k_{\max}$) on the maximum number of concurrent failures considered. This restricts the depth of the search space to a computationally manageable size, motivated by the practical observation that the most critical, actionable vulnerabilities typically emerge from relatively small combinations of concurrent failures. Because marginal contributions arising beyond the $k_{\max}$-th failure in a permutation are treated as zero rather than omitted from the average, $\hat{\phi}_i$ is a downward-biased estimate of the untruncated Shapley value and the values do not sum to the total operativity loss unless $k_{\max}$\del{$=N$}\add{reaches the number of elements}. \del{The ranking they induce, which is what the analysis is used for, is unaffected.}\add{The analysis uses the ranking these truncated values induce.}
   \item \textbf{Wall-clock time budget:} A user-specified time limit
     terminates sampling once elapsed computation time exceeds a defined threshold, ensuring responsiveness in interactive sessions even for large networks. Shapley values are reported from however many permutations were completed within the budget.
 \end{itemize}
@@ -392,7 +420,7 @@ Because every sampled failure scenario is evaluated using CASCADE's core propaga
 \label{subsec:case_modelling}
 
 The demonstration network is a synthetic yet realistic multi-layered network representing a medium-sized multi-urban context with electric power, water, transport, and organisational layers.
-The network comprises \textbf{39 nodes} and \textbf{93 directed edges}, distributed across five layers (Electrical, Water, Transport, Managerial, and Service) with inter-layer edges dashed in Figure~\ref{fig:layers_all}. Realistic redundancies, backup buffers, and vulnerability profiles are compiled with a mixture of existing online resources (Openinframap~\cite{openinframap}, Eaglefvg~\cite{eaglefvg}), the author's territorial knowledge, and informed by brief, informal feedback from operators; this feedback was not a structured empirical validation protocol, and the case study should be read as a proof-of-concept demonstration rather than a validated model (see Section~\ref{subsec:limitations}). All network maps in this section follow the legend detailed in Figure~\ref{fig:map_legend}.
+The network comprises \textbf{39 nodes} and \textbf{93 directed edges}, distributed across five layers (Electrical, Water, Transport, Managerial, and Service) with inter-layer edges dashed in Figure~\ref{fig:layers_all}. Realistic redundancies, backup buffers, and vulnerability profiles are compiled with a mixture of existing online resources (Openinframap~\cite{openinframap}, Eaglefvg~\cite{eaglefvg}), the \del{author's}\add{authors'} territorial knowledge, and informed by brief, informal feedback from operators; this feedback was not a structured empirical validation protocol, and the case study should be read as a proof-of-concept demonstration rather than a validated model (see Section~\ref{subsec:limitations}). All network maps in this section follow the legend detailed in Figure~\ref{fig:map_legend}. \add{\ref{app:params} lists the parameters of the model and their basis.}
 
 \paragraph{Electric subsystem}
 A single high-level source (\texttt{Electric Source},
@@ -405,7 +433,7 @@ which in turn supply municipal service and essential-service nodes through
 directed edges.
 The \texttt{power} category is typed \texttt{SourceToDemands}, so when supply
 falls short of aggregate demand the engine allocates available capacity through
-priority-weighted min-cost max-flow.
+\del{priority-weighted min-cost max-flow}\add{a priority-aware max-flow}.
 The Electric Source carries a \texttt{manager} dependency (dependency level~2):
 digital control by the \texttt{electric Operator} is required for safe
 management.
@@ -440,7 +468,7 @@ Distribution is handled by six intermediate junction nodes:
 \texttt{San Marco water}, \texttt{Palmanova Porta Ud}, \texttt{Palmanova Porta Cividale}, \texttt{Joint est water}, \texttt{Jalmicco water}, and
 \texttt{Industrial water}.
 Like the electric subsystem, the \texttt{water} category is typed
-\texttt{SourceToDemands}; the engine applies flow-based allocation where, at first, we assume no prioritisation can be executed by the \texttt{water Operator} (by default, topologically-near demands are fulfilled first). \texttt{Fauglis water Source} carries a power dependency (dependency level~2) because its pumping station relies on electricity.
+\texttt{SourceToDemands}; the engine applies flow-based allocation where, at first, we assume no prioritisation can be executed by the \texttt{water Operator} (by default, \del{topologically-near demands are fulfilled first}\add{all consumers have equal priority and share a scarce supply equally}). \texttt{Fauglis water Source} carries a power dependency (dependency level~2) because its pumping station relies on electricity.
 
 \begin{figure}[H]
   \centering
@@ -520,6 +548,7 @@ Economic relevance is encoded through
   \includegraphics[width=0.9\linewidth, clip]%
       {Figures/all.png}
   \caption{Merged view of all five layers, showing the full interdependency graph with dashed cross-layers.}
+  \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
   \label{fig:layers_all}
 \end{figure}
 
@@ -531,7 +560,7 @@ Vulnerability is encoded as an integer level per node (and per edge):
 0 means no vulnerability (default); 1 implies a minor effect (element degrades to
 \texttt{operational\_warning}); 2 implies significant exposure (element
 degrades to \texttt{critical}).
-The vulnearability assignments are derived from expert knowledge of each system or validated via data-driven hazard simulations when available.
+\del{The vulnearability assignments are derived from expert knowledge of each system or validated via data-driven hazard simulations when available.}\add{In this case study the vulnerability assignments reflect the authors' territorial knowledge; in an application they would come from each system's experts or, where available, from hazard simulations.}
 Table~\ref{tab:vulnerability} summarises the non-zero vulnerability entries.
 
 \begin{table}[H]
@@ -551,10 +580,13 @@ Table~\ref{tab:vulnerability} summarises the non-zero vulnerability entries.
 \texttt{San Marco} (city)            & 1 & -- & -- \\
 \texttt{Palmanova} (city)            & 1 & -- & -- \\
 \texttt{Jalmicco} (city)             & 1 & -- & -- \\
-\texttt{Joint est water}             & -- & 2 & -- \\
+\add{\texttt{Jalmicco transport}}         & \add{2} & -- & -- \\
+\texttt{Joint est water}             & \del{--}\add{2} & 2 & -- \\
 \texttt{San Marco water}             & -- & 1 & -- \\
 \texttt{Underpass San Marco}         & -- & 2 & -- \\
 \texttt{electric Operator}           & -- & -- & 2 \\
+\add{\texttt{water Operator}}             & -- & -- & \add{1} \\
+\add{\texttt{civil protection Operator}}  & -- & -- & \add{1} \\
 \midrule
 Edge: Sottoselva transport$\leftrightarrow$ Jalmicco transport  & -- & 1 & -- \\
 Edge: joint est transport$\leftrightarrow$ Jalmicco transport  & -- & 1 & -- \\
@@ -649,10 +681,10 @@ Section~\ref{subsubsec:case_rules} cannot compensate, and
 The damaged \texttt{Sud electric} station cuts power to \texttt{San Marco} and \texttt{Industrial}: \texttt{San Marco}, with only a partial power dependency, degrades just to \textbf{operational\_warning}, whereas \texttt{Industrial}
 drops to \textbf{critical}.
 \texttt{Local water Source} at critical reduces total water supply from
-55 to 45 (only \texttt{Fauglis} remains), stressing the distribution
-network: \texttt{Civil Protection} and \texttt{Hospital} engage their
-water backups (shown as a yellow ring in Figure~\ref{fig:scenarioA}),
-while \texttt{Jalmicco} is cut off.
+55 to 45 (only \texttt{Fauglis} remains)\add{, and the earthquake also damages the eastern junction \texttt{Joint est water}}\del{, stressing the distribution
+network}: \texttt{Civil Protection} and \texttt{Hospital} engage their
+water backups (shown as \del{a yellow}\add{an amber} ring in Figure~\ref{fig:scenarioA}),
+while \texttt{Jalmicco} is cut off \add{and \texttt{Sottoselva} drops to \textbf{critical}}.
 Despite \texttt{Fauglis water Source} depending on \texttt{Sud electric}, its specific guard rule fires and preserves full functionality.
 
 
@@ -662,8 +694,9 @@ Despite \texttt{Fauglis water Source} depending on \texttt{Sud electric}, its sp
         {Figures/Strong_Earthquake.png}\\[6pt]
     \includegraphics[width=1\linewidth]%
         {Figures/Strong_Earthquake_Propagated.png}
-    \caption{Scenario~A (\texttt{Strong Earthquake}): direct impact (top) and state after first propagation step (bottom).
+    \caption{Scenario~A (\texttt{Strong Earthquake}): direct impact (top) and \del{state after first propagation step}\add{propagated state at the fixed point} (bottom).
     Degradation of two regional access nodes drives the transport cascade; the damaged \texttt{Sud electric} station triggers a localised power outage while the \texttt{Fauglis water Source} guard rule keeps the primary water supply intact.}
+    \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
     \label{fig:scenarioA}
 \end{figure}
 
@@ -681,9 +714,11 @@ vulnerability levels (level~2 $\to$ \textbf{critical}; level~1 $\to$ \textbf{ope
 
 With \texttt{Jalmicco water} at critical and \texttt{Jalmicco transport} at \textbf{operational\_warning}, the Jalmicco nested inter-categorical rule fires: transport redundancy partially compensates for the failed water junction, keeping \texttt{Jalmicco} from reaching critical.
 
-On the transport side, \texttt{San Marco transport} at critical does not cascade further thanks to topological redundancy in the access network.
+On the transport side, \del{\texttt{San Marco transport}}\add{\texttt{Underpass San Marco}} at critical does not cascade further thanks to topological redundancy in the access network.
 However, \texttt{San Marco water} at \textbf{operational\_warning}
 propagates a mild degradation to the \texttt{San Marco} city node.
+
+\add{\noindent\textbf{After the backups expire.} A Temporal Jump of 48~hours exhausts the water reserves of \texttt{Hospital} and \texttt{Civil Protection}, and both drop to \textbf{critical}. The number of degraded nodes grows from 8 to 10, while the Operativity Score weighted by importance falls from 77.8\% to 44.4\% and the one weighted by cost of disservice from 92\% to 48\% (Table~\ref{tab:scenario_summary}). The backups decide the severity of the flood: the propagated state at the onset understates the loss that follows once the intervention window closes.}
 
 \begin{figure}[H]
     \centering
@@ -692,10 +727,11 @@ propagates a mild degradation to the \texttt{San Marco} city node.
     \includegraphics[width=1\linewidth]%
         {Figures/Flood_Propagated.png}
     \caption{Scenario~B (\texttt{Flood}): direct impact (top) and
-    state after first propagation step (bottom).
+    \del{state after first propagation step}\add{propagated state at the fixed point} (bottom).
     The flood disables \texttt{Joint est water}, collapsing the eastern water distribution while transport redundancy
     limits cascading effects.
     The Jalmicco nested rule keeps that municipality from being critical despite the water junction failure; \texttt{Hospital}, \texttt{Civil Protection} absorb the disruption via their water backups.}
+    \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
     \label{fig:scenarioB}
 \end{figure}
 
@@ -705,11 +741,11 @@ propagates a mild degradation to the \texttt{San Marco} city node.
 operator failure}
 \label{subsubsec:scenarioC}
 
-In Scenario~C a digital attack compromises the supervisory control layer, causing loss of SCADA control over the \texttt{electric Operator}.
+\del{In Scenario~C a digital attack compromises the supervisory control layer, causing loss of SCADA control over the \texttt{electric Operator}.
 No physical infrastructure is damaged: degradation originates entirely
-from the loss of remote monitoring and dispatch capability.
+from the loss of remote monitoring and dispatch capability.}
 
-\noindent\textbf{Propagation Engine Description.}
+\del{\noindent\textbf{Propagation Engine Description.}
 With \texttt{electric Operator} unable to exercise dispatch control,
 \texttt{Electric Source} degrades to \textbf{critical}, triggering a
 major blackout across the network.
@@ -720,7 +756,12 @@ electric and water degradation through their backup systems, entering
 Functionality Time while maintaining functionality.
 \texttt{Jalmicco} is the only city to remain \textbf{operational},
 shielded by its inter-categorical nested rule.
-\texttt{San Marco}, owing to its partial service dependencies and social resilience, is not critically impacted by the power loss and continues to receive sufficient water, settling at \textbf{operational\_warning}.
+\texttt{San Marco}, owing to its partial service dependencies and social resilience, is not critically impacted by the power loss and continues to receive sufficient water, settling at \textbf{operational\_warning}.}
+
+\add{In Scenario~C a digital attack compromises the supervisory control layer. It makes the \texttt{electric Operator} \textbf{critical} and degrades the \texttt{water Operator} and the \texttt{civil protection Operator} to \textbf{operational\_warning} (Table~\ref{tab:vulnerability}). No physical infrastructure is damaged: degradation originates entirely from the loss of remote monitoring and dispatch capability.}
+
+\add{\noindent\textbf{Propagation Engine Description.}
+The \texttt{Electric Source} depends on its operator at dependency level~2, so the critical proposal is attenuated by one level and the source drops to \textbf{operational\_warning}. Running at reduced output, it serves every distribution substation below its demand; all eight substations, and with them \texttt{Palmanova}, \texttt{Sottoselva} and \texttt{Industrial}, settle at \textbf{operational\_warning}. \texttt{Hospital} holds its Functionality on its 240-hour power backup. \texttt{Civil Protection} also has a power backup, yet it degrades to \textbf{operational\_warning}: the degradation of its coordinating operator reaches it through a category with no backup, and a backup covers only its own category (Section~\ref{subsec:propagation_engine}). The guard rule of \texttt{Fauglis water Source} does not fire, because both operators are degraded; the source stays operational because its dependency levels absorb the mild degradation of its suppliers. \texttt{Jalmicco}, shielded by its nested rule, and \texttt{San Marco}, with its partial power dependency, remain \textbf{operational}. In total 16 of 39 nodes are degraded, although no single element is physically damaged.}
 
 \begin{figure}[H]
     \centering
@@ -728,15 +769,41 @@ shielded by its inter-categorical nested rule.
         {Figures/Digital_Attack.png}\\[6pt]
     \includegraphics[width=1\linewidth]%
         {Figures/Digital_Attack_Propagated.png}
-    \caption{Scenario~C (\texttt{Digital Attack}): directly affected nodes (top) and state after first propagation step (bottom).
-    The attack leaves all physical infrastructure intact but disables
+    \caption{Scenario~C (\texttt{Digital Attack}): directly affected nodes (top) and \del{state after first propagation step}\add{propagated state at the fixed point} (bottom).
+    \del{The attack leaves all physical infrastructure intact but disables
     remote dispatch, causing a major blackout that propagates from the
     electric source through the water pumping system.
     \texttt{Hospital} and \texttt{Civil Protection} fall back on
-    backup systems; \texttt{Jalmicco} remains operational via its nested rule, while \texttt{San Marco} is only partially impacted.}
+    backup systems; \texttt{Jalmicco} remains operational via its nested rule, while \texttt{San Marco} is only partially impacted.}\add{The attack leaves all physical infrastructure intact but degrades remote dispatch: the \texttt{Electric Source} and every substation drop to warning, \texttt{Hospital} holds on its power backup, and \texttt{Civil Protection} degrades through its coordinating operator. \texttt{Jalmicco} and \texttt{San Marco} remain operational.}}
+    \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
     \label{fig:scenarioC}
 \end{figure}
 
+
+\add{Table~\ref{tab:scenario_summary} summarises the three scenarios and the strategic updates of Section~\ref{subsec:case_strategic}: how many of the 39 nodes each stressor degrades directly, how many are degraded once the cascade has settled, how many hold on a backup, and the Operativity Score (Equation~\ref{eq:operativity}) under the three weightings of Section~\ref{subsec:what_cascade_is}.}
+
+\begin{table}[H]
+\centering
+\caption{\add{Scenario summary (39 nodes). \emph{Direct}: nodes degraded by the stressor itself; \emph{Propagated}: nodes below \texttt{operational} at the fixed point; \emph{Backup}: nodes holding on a time-limited backup. $\Omega$ is given under equal, importance and cost-of-disservice weights. Produced by \texttt{CASCADE-app/scripts/ijdrr-scenarios.harness.ts}.}}
+\label{tab:scenario_summary}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+\add{\textbf{Scenario}} & \add{\textbf{Direct}} & \add{\textbf{Propagated}} & \add{\textbf{Backup}} & \add{$\Omega_{\text{equal}}$} & \add{$\Omega_{\text{importance}}$} & \add{$\Omega_{\text{cost}}$} \\
+\midrule
+\add{A: strong earthquake}                  & \add{10} & \add{15} & \add{2} & \add{66.7\%} & \add{50.0\%} & \add{66.0\%} \\
+\add{B: flood}                              & \add{3}  & \add{8}  & \add{2} & \add{84.6\%} & \add{77.8\%} & \add{92.0\%} \\
+\add{B: flood, after 48\,h}                 & \add{3}  & \add{10} & \add{0} & \add{79.5\%} & \add{44.4\%} & \add{48.0\%} \\
+\add{C: digital attack}                     & \add{3}  & \add{16} & \add{1} & \add{78.2\%} & \add{72.2\%} & \add{74.0\%} \\
+\midrule
+\add{B with hardened junction}              & \add{2}  & \add{5}  & \add{0} & \add{92.3\%} & \add{83.3\%} & \add{78.0\%} \\
+\add{B with hardened junction, after 48\,h} & \add{2}  & \add{5}  & \add{0} & \add{92.3\%} & \add{83.3\%} & \add{78.0\%} \\
+\add{Electric shortage}                     & \add{1}  & \add{12} & \add{2} & \add{84.6\%} & \add{77.8\%} & \add{76.0\%} \\
+\add{Shortage, \texttt{Palmanova} prioritised} & \add{1} & \add{10} & \add{2} & \add{87.2\%} & \add{88.9\%} & \add{96.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 %----------------------------------------------------------------------
 \subsection{Strategic updates and their effects}
@@ -761,8 +828,14 @@ The proposed intervention couples physical hardening with the deployment of a SC
 A key operational outcome is that the existing redundant path through
 \texttt{Palmanova} — connecting \texttt{San Marco water} to
 \texttt{Joint est water} via an alternative route — is now reliably
-exploited even when the direct \texttt{San Marco water} $\leftrightarrow$ \texttt{Joint est water} link is impaired.
-Previously available but not structurally leveraged, this alternative path becomes an effective fallback for maintaining service continuity to the eastern essentials under flood conditions, even though \texttt{Jalmicco water} remains unserved. In the model, this intervention is encoded by removing the \texttt{flood} vulnerability entry from \texttt{Joint est water}.
+exploited\del{ even when the direct \texttt{San Marco water} $\leftrightarrow$ \texttt{Joint est water} link is impaired}.
+Previously available but not structurally leveraged, this alternative path becomes an effective fallback for maintaining service continuity to the eastern essentials under flood conditions\del{, even though \texttt{Jalmicco water} remains unserved}.
+
+In the model, this intervention is encoded by removing the \texttt{flood} vulnerability entry from \texttt{Joint est water}. \add{This is a deliberate simplification: CASCADE represents an intervention through its effect on the model, here the expected outcome that the hardened, remotely supervised junction keeps operating during the flood. The engineering design of the hardening and of the SCADA system lies outside the model; the input is the expert judgement that the combined measures neutralise the junction's flood exposure. An intervention with a partial effect can be encoded the same way, by lowering the vulnerability level or by a rule stating the condition under which the measure works.}
+
+\add{With the junction hardened, \texttt{Hospital} and \texttt{Civil Protection} no longer need their reserves, and \texttt{Sottoselva} and \texttt{Jalmicco water} stay served. The flood, however, also leaves \texttt{San Marco water} at warning, so a reduced volume now reaches more consumers. Sharing it equally, each of the constrained consumers receives about 6.2~units: 77\% of the demand of an eastern junction, which still reads as \texttt{operational} (\ref{app:thresholds}), and 41\% of the larger demand of \texttt{Palmanova}, which drops to \textbf{operational\_warning}.}
+
+\add{Table~\ref{tab:scenario_summary} shows the resulting trade-off. At the onset of the flood the equal-weight and importance-weighted scores improve (84.6\% to 92.3\%, 77.8\% to 83.3\%), while the cost-weighted score falls from 92\% to 78\%, because \texttt{Palmanova} carries a high cost of disservice. After 48~hours the comparison reverses: the expired backups would bring the cost-weighted score down to 48\%, and the intervention holds it at 78\%. The analysis thus reveals the next bottleneck: hardening \texttt{San Marco water} as well serves every water demand in full and raises the three scores to 96.2\%, 100\% and 100\%.}
 
 \begin{figure}[H]
   \centering
@@ -777,8 +850,9 @@ Previously available but not structurally leveraged, this alternative path becom
   and \texttt{Civil Protection} onto backup systems.
   After intervention (bottom), the hardened junction withstands the
   flood and the redundant path through \texttt{Palmanova} sustains
-  continuous service to essential services and \texttt{Sottoselva}.}
-  \label{fig:water_pre_post}
+  continuous service to essential services\del{ and \texttt{Sottoselva}}\add{, \texttt{Sottoselva} and \texttt{Jalmicco water}, while \texttt{Palmanova} drops to warning}.}
+  \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
+    \label{fig:water_pre_post}
 \end{figure}
 
 \subsubsection{Prioritising electricity supply to Palmanova}
@@ -798,7 +872,8 @@ hosting crucial services --- to avoidable degradation under moderate shortage sc
 The proposed intervention formalises a preferential load-shedding agreement with the grid operator, ensuring that the Palmanova feeder is served before lower-criticality consumers whenever the \texttt{Electric Source} operates below full capacity.
 
 In the model, this intervention is encoded by increasing the
-\texttt{priority} field of \texttt{Palmanova electric}'s electricity dependency.
+\texttt{priority} field of \texttt{Palmanova electric}'s electricity dependency \add{(from the default to 6)}.
+\add{Under a shortage that leaves the \texttt{Electric Source} at warning, the prioritised feeder and \texttt{Palmanova} stay operational, and no other node degrades further. The importance-weighted score rises from 77.8\% to 88.9\% and the cost-weighted one from 76\% to 96\% (Table~\ref{tab:scenario_summary}).}
 \begin{figure}[H]
   \centering
     \includegraphics[width=1\linewidth]%
@@ -809,7 +884,8 @@ In the model, this intervention is encoded by increasing the
   Before (top) and after (bottom) prioritisation under a moderate \texttt{Electric Source} shortage.
   Raising \texttt{Palmanova electric}'s \texttt{priority} fully satisfies its demand allowing \texttt{Palmanova} city to remain \texttt{operational}. 
   The reallocation of the remaining supply to lower-priority nodes doesn't cause any additional worsening due to the functionality scale granularity of the model.}
-  \label{fig:electric_pre_post}
+  \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
+    \label{fig:electric_pre_post}
 \end{figure}
 
 %----------------------------------------------------------------------
@@ -913,7 +989,7 @@ Finally, we compare traditional topological metrics with the proposed Shapley-ba
 We computed:
 \begin{itemize}
   \item \textbf{Eigenvector and Betweenness Centrality}, computed with NetworkX (power-iteration eigenvector centrality; shortest-path betweenness) on the directed dependency graph (39 nodes, 93 edges);
-  \item \textbf{Approximate Shapley Values ($\hat{\phi}_i$)} using the sampling procedure described in Section~\ref{subsec:shapley}, on nodes only, with coalition size limited to three ($k_{\max}=3$) and $M=800$ permutations, and a uniform (constant) Operativity Index weight, so that each node contributes equally to the score regardless of assigned importance or cost\footnote{On a mid-range laptop the $\hat{\phi}_i$ estimate required about a minute (1297 propagation-engine evaluations). The values reported here are produced by the same estimator the CASCADE application runs, exported from it, and joined against the NetworkX centralities by the analysis script (\texttt{CASCADE-backend/scripts/paper\_shapley\_vs\_centrality.py} in the CASCADE repository, run on the case-study model \texttt{CASCADE-app/samples/public/Palmanova\_Complete.json}); reproduction instructions are in \texttt{docs/papers.md}.}.
+  \item \textbf{Approximate Shapley Values ($\hat{\phi}_i$)} using the sampling procedure described in Section~\ref{subsec:shapley}, on nodes only, with coalition size limited to three ($k_{\max}=3$) and $M=800$ permutations, and a uniform (constant) Operativity \del{Index}\add{Score} weight, so that each node contributes equally to the score regardless of assigned importance or cost\footnote{On a mid-range laptop the $\hat{\phi}_i$ estimate required about a minute (1297 propagation-engine evaluations). The values reported here are produced by the same estimator the CASCADE application runs, exported from it, and joined against the NetworkX centralities by the analysis script (\texttt{CASCADE-backend/scripts/paper\_shapley\_vs\_centrality.py} in the CASCADE repository, run on the case-study model \texttt{CASCADE-app/samples/public/Palmanova\_Complete.json}); reproduction instructions are in \texttt{docs/papers.md}.}.
 \end{itemize}
 
 \noindent\textbf{Interpretation of results.}
@@ -927,7 +1003,7 @@ bridging (betweenness) regardless of whether those structural positions translat
 To quantify this, we computed Spearman rank correlations between $\hat{\phi}_i$ and each centrality measure across all 39 nodes (Table~\ref{tab:shapley_correlation}). Shapley and eigenvector centrality are weakly \emph{anti}-correlated ($\rho=-0.33$, $p=0.04$): eigenvector centrality is dominated by well-connected transport junctions. Shapley and betweenness centrality are instead moderately \emph{positively} correlated overall ($\rho=0.75$, $p<10^{-7}$): in this network, several genuine flow bottlenecks (distribution substations, water junctions) are simultaneously high-betweenness and high-Shapley.
 Results are summarised in Table~\ref{tab:shapley_correlation}.
 
-A representative contrast: \texttt{Electric Source} scores highest in Shapley value ($\hat{\phi}=0.017$: averaged over the sampled failure orders, 1.7\% of system Operativity is lost at the moment this node fails) because its removal collapses the entire power subsystem, yet it ranks only 36th of 39 in eigenvector centrality and 6th in betweenness --- a peripheral-looking source whose criticality both topological metrics understate.
+A representative contrast: \texttt{Electric Source} scores highest in Shapley value ($\hat{\phi}=\del{0.017}\add{0.026}$: averaged over the sampled failure orders, \del{1.7\%}\add{2.6\%} of system Operativity is lost at the moment this node fails) because its removal collapses the entire power subsystem, yet it ranks only 36th of 39 in eigenvector centrality and 6th in betweenness --- a peripheral-looking source whose criticality both topological metrics understate.
 Conversely, transport bridges such as \texttt{Sottoselva transport} and \texttt{San Marco transport} rank in the top ten of \emph{both} eigenvector and betweenness centrality --- being structurally well-connected junctions --- yet contribute comparatively low marginal Shapley value (18th and 24th respectively), because redundant routing absorbs their failure.
 
 \begin{table}[H]
@@ -939,22 +1015,22 @@ Conversely, transport bridges such as \texttt{Sottoselva transport} and \texttt{
 \toprule
 \textbf{Element} & \textbf{Shapley rank ($\hat{\phi}_i$)} & \textbf{Eigenvector rank} & \textbf{Betweenness rank} \\
 \midrule
-\texttt{Electric Source}        & 1 (0.0171) & 36 & 6 \\
-\texttt{electric Operator}      & 2 (0.0106) & 31 & 11 \\
-\texttt{San Marco water}        & 3 (0.0084) & 19 & 1 \\
-\texttt{Fauglis water Source}   & 4 (0.0080) & 28 & 3 \\
-\texttt{water Operator}         & 5 (0.0066) & 30 & 14 \\
-\texttt{Sud electric}           & 6 (0.0060) & 33 & 2 \\
+\texttt{Electric Source}        & 1 (\del{0.0171}\add{0.0257}) & 36 & 6 \\
+\texttt{electric Operator}      & 2 (\del{0.0106}\add{0.0158}) & 31 & 11 \\
+\texttt{San Marco water}        & 3 (\del{0.0084}\add{0.0125}) & 19 & 1 \\
+\texttt{Fauglis water Source}   & 4 (\del{0.0080}\add{0.0119}) & 28 & 3 \\
+\texttt{water Operator}         & 5 (\del{0.0066}\add{0.0098}) & 30 & 14 \\
+\texttt{Sud electric}           & 6 (\del{0.0060}\add{0.0089}) & 33 & 2 \\
 \midrule
-\texttt{Sottoselva transport}   & 18 (0.0021) & 4 & 4 \\
-\texttt{Aquileia access}        & 21 (0.0018) & 1 & 7 \\
-\texttt{San Marco transport}    & 24 (0.0016) & 6 & 10 \\
+\texttt{Sottoselva transport}   & 18 (\del{0.0021}\add{0.0031}) & 4 & 4 \\
+\texttt{Aquileia access}        & 21 (\del{0.0018}\add{0.0027}) & 1 & 7 \\
+\texttt{San Marco transport}    & 24 (\del{0.0016}\add{0.0024}) & 6 & 10 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{From rankings to decisions}
-Read together, these indices support complementary decisions. The Shapley ranking answers ``where does scarce hardening budget buy the the most continuity in essential service delivery?'': its values are marginal contributions to Operativity loss, so a shortlist of high-$\hat{\phi}_i$ elements pinpoints where reinforcement, redundancy, or backup investment most reduces cascading impact. 
+Read together, these indices support complementary decisions. The Shapley ranking answers ``where does scarce hardening budget buy the\del{ the} most continuity in essential service delivery?'': its values are marginal contributions to Operativity loss, so a shortlist of high-$\hat{\phi}_i$ elements pinpoints where reinforcement, redundancy, or backup investment most reduces cascading impact. 
 Moreover, Shapley values share a common, interpretable unit --- fractional Operativity loss --- so they are directly comparable in magnitude: an element with twice the $\hat{\phi}_i$ contributes twice the marginal operativity loss, enabling straightforward prioritisation against an intervention budget. The nodes where the two views \emph{disagree} are the actionable signal: a structurally central node with comparatively low Shapley value (e.g.\ \texttt{Sottoselva transport}, \texttt{San Marco transport}) reveals effective redundancy where mitigation would be misdirected, whereas a peripheral node with high Shapley value (e.g.\ \texttt{Electric Source}) flags a hidden single point of failure that topological screening overlooks.
 Eigenvector centrality diverges from Shapley value systematically in this network (negative overall correlation). Centrality thus serves as a fast first pass, while the Shapley analysis refines it with operational logic: the elements where the two rankings diverge are exactly those where topology-only screening is most likely to misjudge operational risk. 
 \begin{figure}[htbp]
@@ -963,6 +1039,7 @@ Eigenvector centrality diverges from Shapley value systematically in this networ
         {Figures/Shapley_uniform.png}
     \caption{Operationally relevant ranking using approximate Shapley values (darker colour indicates higher value), nodes only (Section~\ref{subsec:case_centrality_shapley}).
     By accounting for the knowledge-driven propagation engine, the ranking surfaces the \texttt{Electric Source} as the most neuralgic element --- an operationally decisive node that both topological metrics below rank only modestly.}
+    \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
     \label{fig:shapley_ranking}
 \end{figure}
 
@@ -972,6 +1049,7 @@ Eigenvector centrality diverges from Shapley value systematically in this networ
         {Figures/Betweenness.png}
     \caption{Betweenness centrality ranking (darker colour indicates higher value; shortest-path betweenness on unweighted directed graph).
     Overall it agrees moderately with the Shapley ranking ($\rho=0.75$, Table~\ref{tab:shapley_correlation}), as several genuine flow bottlenecks are also topological bridges.}
+    \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
     \label{fig:betweenness}
 \end{figure}
 
@@ -981,6 +1059,7 @@ Eigenvector centrality diverges from Shapley value systematically in this networ
         {Figures/Eigenvector.png}
     \caption{Eigenvector centrality ranking (darker colour indicates higher value; power-iteration eigenvector centrality on the directed, unweighted graph).
             It elevates well-connected transport hubs.}
+    \ifrevmarkup\par{\color{red}\footnotesize[Revised figure: re-exported from the released model.]}\fi
     \label{fig:eigenvector}
 \end{figure}
 
@@ -990,23 +1069,21 @@ Eigenvector centrality diverges from Shapley value systematically in this networ
 
 \subsection{Methodological contributions}
 \label{subsec:methodological_contributions}
-The framework makes three core methodological contributions that directly address the gaps and research questions outlined in Sections~\ref{sec:intro} and~\ref{sec:litreview}.
+\del{The framework makes three core methodological contributions that directly address the gaps and research questions outlined in Sections~\ref{sec:intro} and~\ref{sec:litreview}.}
 
-\paragraph{First, a functionality-status propagation engine grounded in operational knowledge}
-The propagation algorithms model how operativity degrades in interdependent networks through dual mechanisms: a capacity-based max-flow allocation for \emph{SourceToDemands} categories, and a category-aware logical worsening for necessary dependencies. By encoding dependency levels, backup behaviours, and organisational practices as explicit rules and priority values, the framework enables systematic cascade analysis even under severe data scarcity. This directly addresses RQ1 by modelling cross-sector interdependencies through institutional constraints and dispersed operational knowledge.
+\del{\textbf{First, a functionality-status propagation engine grounded in operational knowledge.} The propagation algorithms model how operativity degrades in interdependent networks through dual mechanisms: a capacity-based max-flow allocation for \emph{SourceToDemands} categories, and a category-aware logical worsening for necessary dependencies. By encoding dependency levels, backup behaviours, and organisational practices as explicit rules and priority values, the framework enables systematic cascade analysis even under severe data scarcity. This directly addresses RQ1 by modelling cross-sector interdependencies through institutional constraints and dispersed operational knowledge.}
 
-\paragraph{Second, a tractable Shapley-based approach to neuralgic node identification}
-Building on cooperative game theory, the framework adapts Shapley values to quantify each node's marginal contribution to system-wide operativity loss across multiple failure coalitions. While combinatorial complexity has historically limited Shapley-based methods in infrastructure studies, this approach achieves tractability through user-configurable constraints (e.g., time limits, coalition size caps, and sampling strategies). As illustrated in Section~\ref{subsec:case_centrality_shapley}, this propagation-based approach reveals behaviours and effects that standard topological measures fail to capture.
+\del{\textbf{Second, a tractable Shapley-based approach to neuralgic node identification.} Building on cooperative game theory, the framework adapts Shapley values to quantify each node's marginal contribution to system-wide operativity loss across multiple failure coalitions. While combinatorial complexity has historically limited Shapley-based methods in infrastructure studies, this approach achieves tractability through user-configurable constraints (e.g., time limits, coalition size caps, and sampling strategies). As illustrated in Section~\ref{subsec:case_centrality_shapley}, this propagation-based approach reveals behaviours and effects that standard topological measures fail to capture.}
 
-\paragraph{Third, a compositional network-of-networks modelling paradigm}
-The framework operationalises a compositional approach in which subsystems (e.g., power, water, digital) are modelled independently by their respective stakeholders and subsequently linked via explicit interfaces. The compositional structure supports incremental refinement, rapid strategic update (both structural and organisational), and the aggregation of dispersed expertise. Coupled with an intuitive rule system, it addresses the "siloed versus integrated representation" gap, responding to RQ2 and RQ3 by framing stress-testing as a structured, participatory learning activity.
+\del{\textbf{Third, a compositional network-of-networks modelling paradigm.} The framework operationalises a compositional approach in which subsystems (e.g., power, water, digital) are modelled independently by their respective stakeholders and subsequently linked via explicit interfaces. The compositional structure supports incremental refinement, rapid strategic update (both structural and organisational), and the aggregation of dispersed expertise. Coupled with an intuitive rule system, it addresses the "siloed versus integrated representation" gap, responding to RQ2 and RQ3 by framing stress-testing as a structured, participatory learning activity.}
 
+\add{Section~\ref{subsec:gaps} listed three contributions; here we relate them to the research questions. The coupling of models of different types, with cross-sector dependencies and time-limited backups, answers RQ1: subsystems built separately are joined into one network-of-networks whose cascades cross sectors (Section~\ref{subsec:case_scenarios}). Writing dependencies, backups and rules explicitly answers RQ2: the case study shows how this surfaces redundancies and single points of failure that a view limited to one subsystem leaves implicit (Sections~\ref{subsec:case_strategic} and~\ref{subsec:case_centrality_shapley}). The Shapley value computed on the cascade, together with the quick re-propagation of a modified model, answers RQ3: interventions and joint failures are compared in one unit, the loss of Operativity.}
 
 \subsection{Practical implications for disaster risk reduction}
 \label{subsec:practical_implications}
 The framework's design directly addresses the practical and governance challenges faced by emergency management agencies, infrastructure operators and decision makers.
 
-Rapid modelling capabilities (allowing models to be built in days and updated in hours) make the software ideal for tabletop exercises, preventive action prioritisation, preparedness workshops, and dynamic post-event assessments. Rather than requiring exhaustive historical data, users encode existing operational understanding, which the engine then systematically propagates. 
+\del{Rapid modelling capabilities (allowing models to be built in days and updated in hours) make the software ideal for tabletop exercises,}\add{Because models are assembled from knowledge that stakeholders already hold, building and updating them is expected to be faster than calibrating a physical simulation. This expectation rests on the synthetic case study; measuring the effort in a real deployment is future work (Section~\ref{subsec:limitations}). This makes the software suited to tabletop exercises,} preventive action prioritisation, preparedness workshops, and dynamic post-event assessments. Rather than requiring exhaustive historical data, users encode existing operational understanding, which the engine then systematically propagates. 
 
 Explicit representation of interdependencies provides a structured methodology to uncover cross-sector dependencies that remain implicit or undocumented. By visualizing these links, the framework supports shared situational awareness and strengthens intersectoral safety and governance by paving a shared common understanding. It highlights critical gaps where redundancies and contingency plans are lacking.
 
@@ -1025,10 +1102,10 @@ The system does not simulate detailed physical processes from "scratch," nor doe
 
 
 \paragraph{Need for technical literacy and facilitation}
-Though highly accessible, the software requires users to conceptualise systems via networks and to understand the modelling process. We expect that stakeholders and decision makers may require facilitation.
+Though highly accessible, the software requires users to conceptualise systems via networks and to understand the modelling process. We expect that stakeholders and decision makers may require facilitation. \add{The model is as good as the knowledge put into it: eliciting dependencies, backups and rules takes the time of experts across several organisations, their judgements can be incomplete or biased, and the model must be maintained as the systems it describes change.}
 
 \paragraph{Limited validation}
-The framework is currently validated on synthetic demonstrations (Section~\ref{sec:case}) as proof-of-concept. Empirical validation against observed disaster outcomes, retrospective analyses, and longitudinal field deployments remains necessary.
+The framework is currently validated on synthetic demonstrations (Section~\ref{sec:case}) as proof-of-concept. Empirical validation against observed disaster outcomes, retrospective analyses, and longitudinal field deployments\add{, which would also measure the modelling effort,} remains necessary.
 
 % \paragraph{Undeveloped geographical interdependencies}
 % The current implementation focuses on functional interdependencies, with limited spatial modelling of co-location risks. While the hazard customizable design allows it, comprehensive spatial modelling would require integrating distinct hazard footprints and proximity-based co-failure mechanisms.
@@ -1065,6 +1142,87 @@ Ultimately, CASCADE contributes a complementary paradigm: knowledge modelling al
 
 Preparedness begins with knowing how a system fails and what could be done about it. By turning the knowledge that operators already hold into a shared, testable model, CASCADE lets communities rehearse disruptions before they occur, compare alternative interventions side by side, and direct limited resources towards the elements that matter most. In this way, knowledge becomes a first line of defence, strengthening the capacity of essential services to withstand, adapt to and recover from the next crisis.
 
+\appendix
+
+\section{\texorpdfstring{\add{Propagation details}}{Propagation details}}
+\label{app:engine}
+
+\subsection{\texorpdfstring{\add{From served ratio to Functionality}}{From served ratio to Functionality}}
+\label{app:thresholds}
+\add{For every node with a positive demand in a \emph{SourceToDemands} category, the max-flow pass returns the served ratio $r = \text{delivered}/\text{demand} \in [0,1]$. The pass serves the priority tiers in descending order; within a tier it raises all consumers to the largest equal amount the network can deliver, each up to its demand. The ratio maps to a Functionality proposal through a threshold table configured once per project, so that a level means the same thing in every category. The default table splits $[0,1]$ into $N$ equal intervals,
+\begin{equation}
+  f(r) \;=\; \max\bigl(1, \lceil r\,N \rceil\bigr),
+  \label{eq:served_ratio}
+\end{equation}
+which for $N=3$ reads: $r \le 1/3$ gives \texttt{critical}, $1/3 < r \le 2/3$ gives \texttt{operational\_warning}, and $r > 2/3$ gives \texttt{operational}. A project can replace the default with any ascending list of $N-1$ bounds in $[0,1]$; the case study uses the default.}
+
+\add{In the opposite direction, the Functionality of a supplying element scales the flow it can carry. The top level passes its full capacity, the worst level passes none, and each intermediate level passes the midpoint of its interval, $(f-\tfrac12)/N$ of capacity; for $N=3$ an element at \texttt{operational\_warning} passes 50\%. An edge without a stated capacity takes the largest supply of any source in its category, so that a degraded edge throttles flow even when no capacity was entered.}
+
+\subsection{\texorpdfstring{\add{Order of the mechanisms within a round}}{Order of the mechanisms within a round}}
+\label{app:precedence}
+\add{The engine repeats rounds until no Functionality changes. Within a round each node passes through the same steps in a fixed order, which the modeller cannot rearrange:}
+\begin{enumerate}
+  \item \add{\emph{Per-category candidates.} For each category the node depends on, the engine computes a candidate level: the logical aggregation of the suppliers and, where the node has a demand in a \emph{SourceToDemands} category, the served-ratio mapping above; the worse of the two counts. The intracategorical operator is \texttt{best\_of} unless an intracategorical rule replaces it (as \texttt{average\_of} does for \texttt{Palmanova transport}).}
+  \item \add{\emph{Dependency levels.} Each candidate is attenuated by the dependency level $d$ of its own category: a candidate $c$ becomes $\min(N, c + N - d)$, so $d=N$ passes the drop in full and $d=1$ neutralises it.}
+  \item \add{\emph{Composition.} The attenuated candidates are combined with the intercategorical operator, \texttt{worst\_of} unless an intercategorical rule replaces it (as for \texttt{Jalmicco}).}
+  \item \add{\emph{Specific-rule override.} If an \texttt{if}--\texttt{then} rule on the node fires, its value replaces the composed proposal; when several fire, the worst value wins. An override also cancels any backup deferral, so a rule that forces a node to critical takes effect at once.}
+  \item \add{\emph{Backups.} A drop carried by a category with an active backup is deferred: the node keeps that category's level and its Functionality Time is set to the backup duration (the shortest one, when several backed categories drop). A backup covers only its own category, so a concurrent drop through a category without backup still commits.}
+  \item \add{\emph{Monotone commit.} The result is written only if it is worse than the current Functionality.}
+\end{enumerate}
+
+\add{\textbf{Worked example: \texttt{Jalmicco} in the flood scenario.} The flood leaves \texttt{Jalmicco water} critical (level~1), because its supplying junction fails, and \texttt{Jalmicco transport} at warning (level~2), because two road links are flooded; \texttt{Jalmicco electric} is unaffected (level~3). Step~1 gives the candidates electric~3, water~1, transport~2. Step~2 changes none of them: \texttt{Jalmicco} depends fully on every category ($d=3$). Step~3 applies the node's intercategorical rule in place of the default \texttt{worst\_of}:
+\[
+\texttt{worst\_of}\bigl(\texttt{best\_of}(3,2),\ \texttt{best\_of}(1,2)\bigr) = \texttt{worst\_of}(3,2) = 2 .
+\]
+The default would have given $\texttt{worst\_of}(3,1,2)=1$, critical; the rule encodes that, while transport holds, \texttt{Civil Protection} can mitigate the water failure. No specific rule and no backup apply (steps~4--5), and step~6 commits level~2, \texttt{operational\_warning}, as reported in Section~\ref{subsubsec:scenarioB}.}
+
+\section{\texorpdfstring{\add{Case-study parameters}}{Case-study parameters}}
+\label{app:params}
+\add{Table~\ref{tab:parameters} lists the node parameters of the case-study model \texttt{Palmanova\_Complete.json}; the rules are given in Section~\ref{subsubsec:case_rules} and the vulnerability levels in Table~\ref{tab:vulnerability}. The topology follows public infrastructure maps (OpenInfraMap~\cite{openinframap}, Eaglefvg~\cite{eaglefvg}) and the authors' knowledge of the territory. The remaining values are illustrative, set by the authors to plausible orders of magnitude, and are not calibrated against operator data. Supplies and demands are in relative units chosen so that each resource is nearly balanced in normal operation: the electric source supplies 100 units against 85 demanded, the two water sources 55 against 53, so that the loss of any major source creates a shortage. Dependency levels below~3 mark elements that keep part of their service when a supplier fails (a municipality whose roads are damaged) or, at level~1, operators that exchange information without depending on each other. Backup durations express the autonomy an operator would declare for the facility (for example, the days of generator fuel stored at the hospital); the values used are 12, 48, 128 and 240~hours. In an application each of these values would be elicited from the operator responsible for the element.}
+
+\begin{table}[H]
+\centering
+\revcolor
+\caption{\add{Node parameters of the case-study model. \emph{S}/\emph{D}: supply capacity / demand (relative units); dependency levels are listed only where they differ from the full level~3; nodes whose parameters all keep their default values are omitted; backups in hours; cost of disservice in \euro{}/day. Edges carry no explicit capacity.}}
+\label{tab:parameters}
+\scriptsize
+\renewcommand{\baselinestretch}{1}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lllllr}
+\toprule
+\textbf{Node} & \textbf{S / D} & \textbf{Dep.\ level} & \textbf{Backup (h)} & \textbf{Imp.} & \textbf{Cost} \\
+\midrule
+\texttt{Electric Source} & S power 100 & manager 2 & -- & -- & -- \\
+\texttt{Fauglis water Source} & S water 45; D power 10 & power 2; manager 2 & -- & -- & -- \\
+\texttt{Local water Source} & S water 10 & -- & -- & -- & -- \\
+\texttt{Industrial electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{Jalmicco electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{Joint est electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{Palmanova electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{San Marco electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{Sottoselva electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{Sud electric} & D power 10 & -- & -- & -- & -- \\
+\texttt{Industrial water} & D water 10 & -- & -- & -- & -- \\
+\texttt{Jalmicco water} & D water 8 & -- & -- & -- & -- \\
+\texttt{Joint est water} & D water 8 & -- & -- & -- & -- \\
+\texttt{Palmanova Porta Cividale} & D water 1 & -- & -- & -- & -- \\
+\texttt{Palmanova Porta Ud} & D water 1 & -- & -- & -- & -- \\
+\texttt{San Marco water} & D water 8 & -- & -- & -- & -- \\
+\texttt{civil protection Operator} & -- & manager 1 & -- & -- & -- \\
+\texttt{electric Operator} & -- & manager 1 & -- & -- & -- \\
+\texttt{transport Operator} & -- & manager 1 & -- & -- & -- \\
+\texttt{water Operator} & -- & manager 1 & -- & -- & -- \\
+\texttt{Jalmicco} & -- & -- & -- & 0.5 & 10k \\
+\texttt{Palmanova} & D water 15 & transport 2 & -- & 1 & 100k \\
+\texttt{San Marco} & -- & transport 2; power 2 & -- & 0.5 & 10k \\
+\texttt{Sottoselva} & -- & transport 2 & -- & 0.5 & 10k \\
+\texttt{Civil Protection} & -- & -- & water 48; power 240 & 0.5 & 10k \\
+\texttt{Hospital} & D water 2; D power 5 & -- & transport 128; water 48; power 240 & 1 & 100k \\
+\texttt{Industrial} & -- & -- & water 12 & 0.5 & 10k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section*{Ethics statement}
 This work did not involve a formal human-subjects research protocol. Vulnerability levels and network parameters for the case study (Section~\ref{sec:case}) were informed by publicly available infrastructure data, the authors' territorial knowledge, and brief, informal, non-identifying feedback from infrastructure operators; no personal or identifiable data were collected, and no animal subjects were involved.
 
@@ -1080,7 +1238,7 @@ This work was supported by the International Centre for Mechanical Sciences (CIS
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \section*{Data availability}
-The synthetic case-study data and the CASCADE software (release v1.0.0) are available at\newline \href{https://github.com/cascade-platform-org/CASCADE}{https://github.com/cascade-platform-org/CASCADE}; the platform runs at \url{https://app.cascade-platform.org/}. The case-study model of Section~\ref{sec:case} is \texttt{CASCADE-app/samples/public/Palmanova\_Complete.json} (with \texttt{\_water\_improvement} and \texttt{\_electric\_priority} variants for the strategic updates of Section~\ref{subsec:case_strategic}), and the file \texttt{docs/papers.md} in the repository maps each section and figure of this paper to the source file that implements or reproduces it.
+The synthetic case-study data and the CASCADE software (release \del{v1.0.0}\add{v1.1.0}) are available at\newline \href{https://github.com/cascade-platform-org/CASCADE}{https://github.com/cascade-platform-org/CASCADE}; the platform runs at \url{https://app.cascade-platform.org/}. The case-study model of Section~\ref{sec:case} is \texttt{CASCADE-app/samples/public/Palmanova\_Complete.json} (with \texttt{\_water\_improvement} and \texttt{\_electric\_priority} variants for the strategic updates of Section~\ref{subsec:case_strategic}), and the file \texttt{docs/papers.md} in the repository maps each section and figure of this paper to the source file that implements or reproduces it.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the author(s) used Claude to improve language and readability. After using this tool, the author(s) reviewed and edited the content as needed and take full responsibility for the content of the publication.

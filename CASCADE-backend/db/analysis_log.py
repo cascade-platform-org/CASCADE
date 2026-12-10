@@ -21,7 +21,7 @@ from schemas.results import PropagationRequest
 logger = logging.getLogger(__name__)
 
 # Reported in the Analysis Log so runs can be compared across engine releases.
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 
 
 async def record_run(
