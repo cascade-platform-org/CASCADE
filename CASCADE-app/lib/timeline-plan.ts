@@ -8,6 +8,7 @@
  */
 
 import type { CalendarUnit, Timeline } from "@/lib/schemas/temporal-simulation";
+import { getMessages } from "@/lib/i18n";
 
 interface PlannedPhase {
   index: number;
@@ -143,12 +144,12 @@ export function planTimeline(timeline: Timeline): TimelinePlan {
 
   timeline.steps.forEach((step, stepIndex) => {
     if (step.phases.length === 0) {
-      warnings.push(`Step ${stepIndex + 1} ("${step.label}") has no Phase, so its periods apply only their profile operations.`);
+      warnings.push(getMessages().temporal.problems.noPhase(stepIndex + 1, step.label));
     }
     step.phases.forEach((ph, pi) =>
       ph.events.forEach((e) => {
         if (e.every > step.repeat) {
-          warnings.push(`Step ${stepIndex + 1}, Phase ${pi + 1}: "${e.event}" every ${e.every} periods never fires in a Step of ${step.repeat}.`);
+          warnings.push(getMessages().temporal.problems.neverFires(stepIndex + 1, pi + 1, e.event, e.every, step.repeat));
         }
       }),
     );
@@ -156,7 +157,7 @@ export function planTimeline(timeline: Timeline): TimelinePlan {
     for (let r = 0; r < step.repeat; r++) {
       const label = advanceLabel(step.label, step.unit, r);
       if (label === null) {
-        errors.push(`Step ${stepIndex + 1}: "${step.label}" is not a valid ${step.unit} label.`);
+        errors.push(getMessages().temporal.problems.badLabel(stepIndex + 1, step.label, getMessages().temporal.timeline.units[step.unit]));
         return;
       }
       periods.push({
@@ -177,7 +178,7 @@ export function planTimeline(timeline: Timeline): TimelinePlan {
 
   const seen = new Set<string>();
   for (const p of periods) {
-    if (seen.has(p.label)) errors.push(`Label "${p.label}" appears twice; the profile cannot tell those periods apart.`);
+    if (seen.has(p.label)) errors.push(getMessages().temporal.problems.duplicateLabel(p.label));
     seen.add(p.label);
   }
   const engineCalls = periods.reduce((n, p) => n + p.phases.filter((ph) => ph.propagate).length, 0);

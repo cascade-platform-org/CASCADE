@@ -10,6 +10,8 @@ import { buildScopedGraph } from "@/lib/analysis-utils";
 import { canRun, metricById, metricsForSection } from "@/lib/analysis-metrics";
 import type { ReachabilityMetric } from "@/store/analysis-store";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
+import { metricText } from "@/lib/analysis-metric-text";
 
 const METRICS = metricsForSection("reachability");
 
@@ -49,12 +51,16 @@ export function SectionReachability() {
   }
 
   const currentDef = activeDef;
+  const msgs = useMessages();
+  const an = msgs.analysis;
+  const metrics = METRICS.map((m) => metricText(m, msgs));
+  const currentText = currentDef && metricText(currentDef, msgs);
   const nodeList = Object.entries(allNodes).slice(0, 200);
 
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        {METRICS.map((m) => (
+        {metrics.map((m) => (
           <button
             key={m.id}
             onClick={() => { setActiveMetric(m.id as ReachabilityMetric); setResult(null); }}
@@ -77,13 +83,13 @@ export function SectionReachability() {
 
       {isConeMetric && (
         <div className="space-y-1">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Source node</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.sourceNode}</p>
           <select
             value={reachabilitySourceId ?? ""}
             onChange={(e) => setReachabilitySourceId(e.target.value || null)}
             className="w-full rounded border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-700 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
           >
-            <option value="">— select a node —</option>
+            <option value="">{an.selectNode}</option>
             {nodeList.map(([id, node]) => (
               <option key={id} value={id}>{node.label || id}</option>
             ))}
@@ -97,7 +103,7 @@ export function SectionReachability() {
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
       >
         {computing ? <RefreshCw size={13} className="animate-spin" /> : <Workflow size={13} />}
-        {computing ? "Computing…" : `Compute ${currentDef?.label ?? ""}`}
+        {computing ? an.computing : an.compute(currentText?.label ?? "")}
       </button>
 
       {result && (
@@ -105,7 +111,7 @@ export function SectionReachability() {
           <HeatmapControls
             // Switching metric clears the result (see the selector above), so
             // the active definition always describes what is on screen.
-            title={currentDef?.label ?? result.metric}
+            title={currentText?.label ?? result.metric}
             result={result}
           />
           <ResultsList result={result} />
@@ -115,7 +121,7 @@ export function SectionReachability() {
       {!result && !computing && (
         <div className="py-8 text-center text-xs text-zinc-400">
           <Workflow className="mx-auto mb-2 opacity-30" size={28} />
-          Select a metric and click Compute.
+          {an.selectAndCompute}
         </div>
       )}
     </div>

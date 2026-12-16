@@ -99,7 +99,7 @@ tab with your session, so they see exactly what you see and use your own engine 
 
 Unzip this kit into a folder and open your agent in it (a terminal in that folder).
 
-1. In CASCADE, open **Agent** (Topbar) → **Personal tokens** → **Create**, and copy the token. It is
+1. In CASCADE, open **AI → Agent** (Topbar) → **Personal tokens** → **Create**, and copy the token. It is
    shown once. It lets a program reach your open tab: keep it like a password, and revoke it in the
    same place when you are done.
 2. Add the server to your agent, with the token. Claude Code, from this folder:

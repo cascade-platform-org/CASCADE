@@ -22,6 +22,9 @@
 import { deepEqual } from "@/lib/graph-diff";
 import { encodePointerKey as enc, isPlain as isRecord, readPointer, type PatchOp } from "@/lib/model-text";
 import type { ProjectBundle } from "@/lib/schemas/bundle";
+import { getMessages, type Messages } from "@/lib/i18n";
+
+type SectionNames = Messages["modelText"]["sections"];
 
 export interface Section {
   /** Unique in the tree. */
@@ -57,7 +60,7 @@ function items(pointer: string, list: readonly unknown[], name: (x: Record<strin
 const str = (v: unknown, fallback: string) => (typeof v === "string" && v ? v : fallback);
 
 /** A registry (Nodes or Edges) grouped by the Canvases its Elements are on. */
-function registrySection(bundle: ProjectBundle, registry: "nodes" | "edges", label: string): Section {
+function registrySection(bundle: ProjectBundle, registry: "nodes" | "edges", label: string, t: SectionNames): Section {
   const records = bundle.project[registry] as Record<string, { id: string; label?: string; source?: string; target?: string }>;
   const pointer = `/project/${registry}`;
   const name = (id: string) => {
@@ -73,12 +76,12 @@ function registrySection(bundle: ProjectBundle, registry: "nodes" | "edges", lab
   const byCanvas = bundle.project.canvases.map((c, i) => {
     const ids = (registry === "nodes" ? c.graph.node_ids : c.graph.edge_ids).filter((id) => id in records);
     ids.forEach((id) => placed.add(id));
-    return group(`${pointer}@${c.id}`, `On ${str(c.label, c.id)}`, ids, i);
+    return group(`${pointer}@${c.id}`, t.onCanvas(str(c.label, c.id)), ids, i);
   });
   const loose = Object.keys(records).filter((id) => !placed.has(id));
   return {
     key: pointer, label, count: Object.keys(records).length, pointer, mode: "keys", registry,
-    children: [...byCanvas, ...(loose.length ? [group(`${pointer}@none`, "Not on a Canvas", loose)] : [])],
+    children: [...byCanvas, ...(loose.length ? [group(`${pointer}@none`, t.notOnCanvas, loose)] : [])],
   };
 }
 
@@ -86,40 +89,33 @@ const SHOWN_CONFIG = new Set(["events", "categories", "functionality_scale"]);
 const SHOWN_PROJECT = new Set(["meta", "canvases", "nodes", "edges", "scorecard", "temporal_simulations", "series", "expectations", "update_history", "version"]);
 
 /** What a person calls the other saved fields; an unknown one reads as words ("graph_types" → "Graph types"). */
-const FIELD_LABELS: Record<string, string> = {
-  global_graph_type: "Global graph type",
-  graph_types: "Graph types",
-  level_scale: "Level Scale",
-  node_defaults: "Node defaults",
-  meta: "Configuration info",
-  version: "Format version",
-};
-const fieldLabel = (key: string) => FIELD_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+const fieldLabel = (key: string, t: SectionNames) => t.fields[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
 
-export function sectionTree(bundle: ProjectBundle): Section[] {
+/** `t` is the section names, the editor's language unless given. */
+export function sectionTree(bundle: ProjectBundle, t: SectionNames = getMessages().modelText.sections): Section[] {
   const { project, config } = bundle;
   const sims = project.temporal_simulations ?? [];
   const projectChildren: Section[] = [
-    leaf("/project/meta", "Project info"),
-    ...Object.keys(project).filter((k) => !SHOWN_PROJECT.has(k)).map((k) => leaf(`/project/${enc(k)}`, fieldLabel(k))),
-    { ...leaf("/project/canvases", "Canvases"), count: project.canvases.length, children: items("/project/canvases", project.canvases, (c, i) => str(c.label, str(c.id, `#${i}`))) },
-    registrySection(bundle, "nodes", "Nodes"),
-    registrySection(bundle, "edges", "Edges"),
-    { ...leaf("/project/scorecard", "Scorecard"), count: project.scorecard.length, children: items("/project/scorecard", project.scorecard, (e, i) => str(e.label, `#${i}`)) },
-    { ...leaf("/project/temporal_simulations", "Temporal Simulations"), count: sims.length, children: items("/project/temporal_simulations", sims, (s, i) => str((s.timeline as { name?: string } | undefined)?.name, `#${i}`)) },
-    ...(project.series ? [{ ...leaf("/project/series", "Series"), count: project.series.length, children: items("/project/series", project.series, (x, i) => str(x.name, `#${i}`)) }] : []),
-    ...(project.expectations ? [{ ...leaf("/project/expectations", "Expectations"), count: project.expectations.length, children: items("/project/expectations", project.expectations, (x, i) => str(x.statement, str(x.id, `#${i}`))) }] : []),
+    leaf("/project/meta", t.projectInfo),
+    ...Object.keys(project).filter((k) => !SHOWN_PROJECT.has(k)).map((k) => leaf(`/project/${enc(k)}`, fieldLabel(k, t))),
+    { ...leaf("/project/canvases", t.canvases), count: project.canvases.length, children: items("/project/canvases", project.canvases, (c, i) => str(c.label, str(c.id, `#${i}`))) },
+    registrySection(bundle, "nodes", t.nodes, t),
+    registrySection(bundle, "edges", t.edges, t),
+    { ...leaf("/project/scorecard", t.scorecard), count: project.scorecard.length, children: items("/project/scorecard", project.scorecard, (e, i) => str(e.label, `#${i}`)) },
+    { ...leaf("/project/temporal_simulations", t.temporalSimulations), count: sims.length, children: items("/project/temporal_simulations", sims, (s, i) => str((s.timeline as { name?: string } | undefined)?.name, `#${i}`)) },
+    ...(project.series ? [{ ...leaf("/project/series", t.series), count: project.series.length, children: items("/project/series", project.series, (x, i) => str(x.name, `#${i}`)) }] : []),
+    ...(project.expectations ? [{ ...leaf("/project/expectations", t.expectations), count: project.expectations.length, children: items("/project/expectations", project.expectations, (x, i) => str(x.statement, str(x.id, `#${i}`))) }] : []),
   ];
   const configChildren: Section[] = [
-    { ...leaf("/config/events", "Events"), count: config.events.length, children: items("/config/events", config.events, (e, i) => str(e.label, str(e.id, `#${i}`))) },
-    { ...leaf("/config/categories", "Categories"), count: config.categories.length, children: items("/config/categories", config.categories, (c, i) => str(c.name, `#${i}`)) },
-    leaf("/config/functionality_scale", "Functionality scale"),
-    ...Object.keys(config).filter((k) => !SHOWN_CONFIG.has(k)).map((k) => leaf(`/config/${enc(k)}`, fieldLabel(k))),
+    { ...leaf("/config/events", t.events), count: config.events.length, children: items("/config/events", config.events, (e, i) => str(e.label, str(e.id, `#${i}`))) },
+    { ...leaf("/config/categories", t.categories), count: config.categories.length, children: items("/config/categories", config.categories, (c, i) => str(c.name, `#${i}`)) },
+    leaf("/config/functionality_scale", t.functionalityScale),
+    ...Object.keys(config).filter((k) => !SHOWN_CONFIG.has(k)).map((k) => leaf(`/config/${enc(k)}`, fieldLabel(k, t))),
   ];
   return [
-    { key: "/project", label: "Project", pointer: "/project", mode: "keys", children: projectChildren },
-    { ...leaf("/config", "Configuration"), children: configChildren },
-    { key: BULK_KEY, label: "Bulk operations", pointer: "", mode: "value" },
+    { key: "/project", label: t.project, pointer: "/project", mode: "keys", children: projectChildren },
+    { ...leaf("/config", t.configuration), children: configChildren },
+    { key: BULK_KEY, label: t.bulk, pointer: "", mode: "value" },
   ];
 }
 

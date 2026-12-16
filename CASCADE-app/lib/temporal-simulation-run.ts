@@ -32,6 +32,7 @@ import { CSV_FILE, safeName, saveAs } from "@/lib/file-io";
 import { useScorecardStore } from "@/store/scorecard-store";
 import { useUiStore } from "@/store/ui-store";
 import { nanoid } from "nanoid";
+import { getMessages } from "@/lib/i18n";
 
 let controller: AbortController | null = null;
 let comparing: AbortController | null = null;
@@ -76,8 +77,9 @@ function runOn(
 
 /** A stopped run in words, naming the period when the step operator knows it. */
 function stoppedMessage(e: unknown): string {
-  if (!(e instanceof RunStopped)) return `Stopped: ${e instanceof Error ? e.message : String(e)}`;
-  return `${e.message === "Cancelled" ? "Cancelled" : `Stopped: ${e.message}`} — in period ${e.period}`;
+  const t = getMessages().temporal.problems;
+  if (!(e instanceof RunStopped)) return t.stopped(e instanceof Error ? e.message : String(e));
+  return t.inPeriod(e.message === "Cancelled" ? t.cancelled : t.stopped(e.message), e.period);
 }
 
 /**
@@ -116,7 +118,7 @@ export async function startTemporalSimulationRun(): Promise<void> {
     useTemporalSimulationStore.getState().finishRun(record);
   } catch (e) {
     if (superseded()) return;
-    useTemporalSimulationStore.getState().failRun(`${stoppedMessage(e)}. Nothing was kept; the model is unchanged.`);
+    useTemporalSimulationStore.getState().failRun(getMessages().temporal.problems.nothingKept(stoppedMessage(e)));
   } finally {
     if (controller === mine) controller = null;
   }
@@ -209,8 +211,8 @@ export async function startComparison(requests: readonly CompareRequest[]): Prom
   for (const { id, name, sweep, checked, plan } of prepared) {
     if (mine.signal.aborted) break;
     if (!checked.ok || !plan || plan.errors.length > 0 || plan.periods.length === 0) {
-      const why = !checked.ok ? checked.errors[0] : plan?.errors[0] ?? "its Timeline has no period";
-      runs.push({ id, name, table: null, warnings: [], error: `Not run: ${why}`, sweep });
+      const why = !checked.ok ? checked.errors[0] : plan?.errors[0] ?? getMessages().temporal.problems.noPeriod;
+      runs.push({ id, name, table: null, warnings: [], error: getMessages().temporal.problems.notRun(why), sweep });
       continue;
     }
     const before = done;

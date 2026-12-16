@@ -11,16 +11,21 @@ import Link from "next/link";
 import { downloadMyData } from "@/lib/api-client";
 import { useAuthStore, type AuthMode, type SessionUser } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
+import { useMessages } from "@/lib/i18n";
 
 function effectiveRole(
   mode: AuthMode,
   authEnabled: boolean,
   user: SessionUser | null,
+  m: ReturnType<typeof useMessages>,
 ): string {
-  if (mode === "guest") return "Guest";
-  if (mode === "oidc") return user?.roles?.[0] ?? "viewer";
-  if (!authEnabled) return "Admin (local)";
-  return "Viewer";
+  if (mode === "guest") return m.auth.guest;
+  if (mode === "oidc") {
+    const role = user?.roles?.[0] ?? "viewer";
+    return m.domain.role[role] ?? role;
+  }
+  if (!authEnabled) return m.auth.adminLocal;
+  return m.domain.role.viewer;
 }
 
 export function UserButton() {
@@ -31,6 +36,8 @@ export function UserButton() {
   const deleteAccount = useAuthStore((s) => s.deleteAccount);
   const loginWithOidc = useAuthStore((s) => s.loginWithOidc);
   const hasPermission = useAuthStore((s) => s.hasPermission);
+  const msgs = useMessages();
+  const a = msgs.auth;
 
   const [open, setOpen] = useState(false);
   // One slot for whatever the last menu action reported — sign-in, export and
@@ -48,8 +55,8 @@ export function UserButton() {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const name = mode === "guest" ? "Guest" : user?.displayName ?? "User";
-  const role = effectiveRole(mode, authEnabled, user);
+  const name = mode === "guest" ? a.guest : user?.displayName ?? a.user;
+  const role = effectiveRole(mode, authEnabled, user, msgs);
 
   return (
     <div className="relative" ref={ref}>
@@ -87,7 +94,7 @@ export function UserButton() {
             onClick={() => { setOpen(false); useUiStore.getState().toggleFileIoPanel(); }}
             className="flex w-full items-center gap-2 rounded px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
-            <FolderOpen size={14} /> File &amp; sync
+            <FolderOpen size={14} /> {a.fileAndSync}
           </button>
           {authEnabled && mode !== "oidc" && (
             <button
@@ -103,7 +110,7 @@ export function UserButton() {
               }}
               className="flex w-full items-center gap-2 rounded px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
             >
-              <LogIn size={14} /> Sign in
+              <LogIn size={14} /> {a.signIn}
             </button>
           )}
           {mode === "oidc" && hasPermission("can_manage_users") && (
@@ -112,7 +119,7 @@ export function UserButton() {
               onClick={() => setOpen(false)}
               className="flex w-full items-center gap-2 rounded px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              <Users size={14} /> Manage users
+              <Users size={14} /> {a.manageUsers}
             </Link>
           )}
           <button
@@ -122,7 +129,7 @@ export function UserButton() {
             }}
             className="flex w-full items-center gap-2 rounded px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
-            <LogOut size={14} /> {mode === "guest" ? "Switch account" : "Sign out"}
+            <LogOut size={14} /> {mode === "guest" ? a.switchAccount : a.signOut}
           </button>
           {mode === "oidc" && (
             <>
@@ -145,16 +152,13 @@ export function UserButton() {
                 className="flex w-full items-center gap-2 rounded px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-60 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
                 <Download size={14} />{" "}
-                {exporting ? "Preparing download…" : "Download my data"}
+                {exporting ? a.preparingDownload : a.downloadData}
               </button>
               <button
                 onClick={() => {
                   // GDPR self-service erasure — irreversible, so double-confirm.
                   if (
-                    !window.confirm(
-                      "Delete your account permanently? This removes your login and " +
-                        "server-side records. Projects saved as local files are NOT deleted.",
-                    )
+                    !window.confirm(a.deleteConfirm)
                   )
                     return;
                   void (async () => {
@@ -164,7 +168,7 @@ export function UserButton() {
                 }}
                 className="flex w-full items-center gap-2 rounded px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
               >
-                <Trash2 size={14} /> Delete account
+                <Trash2 size={14} /> {a.deleteAccount}
               </button>
             </>
           )}

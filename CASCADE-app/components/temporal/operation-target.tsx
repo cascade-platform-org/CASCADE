@@ -15,15 +15,17 @@ import { OperationKindSchema, type AttributeOperation } from "@/lib/schemas/attr
 import type { Explanation } from "@/lib/temporal-simulation-explainers";
 import { FilterEditor } from "./filter-editor";
 import { Segmented, inputCls } from "./fields";
+import { useMessages } from "@/lib/i18n";
 
 type Target = Pick<AttributeOperation, "element" | "where">;
 
 /** One Element or a filter; switching resets the target to an empty one of that kind. */
 export function TargetModeToggle({ target, onChange }: { target: Target; onChange: (patch: Target) => void }) {
+  const ft = useMessages().temporal.filter;
   return (
     <Segmented
       value={target.where ? "filter" : "element"}
-      options={[{ id: "element", label: "One Element" }, { id: "filter", label: "Filter" }]}
+      options={[{ id: "element", label: ft.oneElement }, { id: "filter", label: ft.filter }]}
       onChange={(m) => onChange(m === "filter" ? { element: undefined, where: { kind: "node" } } : { where: undefined, element: "" })}
     />
   );
@@ -48,19 +50,20 @@ export function TargetPicker({
   onExplain?: (e: Explanation) => void;
 }) {
   const { nodes, edges } = useCanvasStore(useShallow((s) => ({ nodes: s.nodes, edges: s.edges })));
+  const ft = useMessages().temporal.filter;
   // Built once per model change.
   const elementOptions = useMemo(
     () =>
       [...Object.keys(nodes), ...Object.keys(edges)]
-        .map((id) => ({ id, label: `${filterLabel(id, { nodes, edges })} (${id in nodes ? "node" : "edge"})` }))
+        .map((id) => ({ id, label: ft.elementOption(filterLabel(id, { nodes, edges }), id in nodes ? "node" : "edge") }))
         .sort((a, b) => a.label.localeCompare(b.label))
         .map((o) => <option key={o.id} value={o.id}>{o.label}</option>),
-    [nodes, edges],
+    [nodes, edges, ft],
   );
   if (target.where) return <FilterEditor onExplain={onExplain} value={target.where} onChange={(where) => onChange({ where })} />;
   return (
     <select className={inputCls} value={target.element ?? ""} onChange={(e) => onChange({ element: e.target.value })}>
-      <option value="">— choose an Element —</option>
+      <option value="">{ft.chooseElement}</option>
       {elementOptions}
     </select>
   );

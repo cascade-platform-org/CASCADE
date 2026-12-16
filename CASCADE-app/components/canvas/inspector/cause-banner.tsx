@@ -12,6 +12,7 @@
 import { AlertTriangle } from "lucide-react";
 import { useHistoryStore } from "@/store/history-store";
 import type { AnyUpdateEntry, Node, Edge } from "@/lib/schemas/network";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Helpers (internal to this module)
@@ -32,7 +33,7 @@ function resolveCauseLabel(
     return `${s} → ${t}`;
   }
   const event = events.find((e) => e.id === id);
-  if (event) return `Event: ${event.label}`;
+  if (event) return getMessages().inspector.causeEvent(event.label);
   return id;
 }
 
@@ -92,6 +93,7 @@ export function CauseBanner({
   events: { id: string; label: string }[];
 }) {
   const history = useHistoryStore((s) => s.updateHistory);
+  const ins = useMessages().inspector;
   if ((element.functionality ?? n) >= n) return null;
 
   const share = element.responsibility_share ?? {};
@@ -118,22 +120,22 @@ export function CauseBanner({
     if (direct?.kind === "event") {
       const label = direct.eventId
         ? resolveCauseLabel(direct.eventId, allNodes, allEdges, events)
-        : "an Event";
+        : ins.anEvent;
       body = (
         <div className="text-xs text-amber-900 dark:text-amber-200">
-          Compromised by {label}
+          {ins.compromisedBy(label)}
         </div>
       );
     } else if (direct?.kind === "manual") {
       body = (
         <div className="text-xs text-amber-900 dark:text-amber-200">
-          Compromised by a manual change
+          {ins.compromisedManual}
         </div>
       );
     } else {
       body = (
         <div className="text-xs text-amber-900 dark:text-amber-200">
-          Compromised (cause not recorded)
+          {ins.compromisedUnknown}
         </div>
       );
     }
@@ -142,7 +144,7 @@ export function CauseBanner({
   return (
     <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900/40 dark:bg-amber-950/30">
       <div className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-amber-400">
-        <AlertTriangle size={12} /> Cause
+        <AlertTriangle size={12} /> {ins.cause}
       </div>
       {body}
     </div>

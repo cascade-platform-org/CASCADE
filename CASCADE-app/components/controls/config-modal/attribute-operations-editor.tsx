@@ -25,15 +25,17 @@ import { OpSelect, TargetModeToggle, TargetPicker } from "@/components/temporal/
 import { TextBackedInput, formatPath, parsePath, parseValue } from "@/components/temporal/fields";
 import { useTemporalSimulationStore } from "@/store/temporal-simulation-store";
 import { useProjectDataStore } from "@/store/project-data-store";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 /** Why an operation is invalid, or null. */
 function operationProblem(op: AttributeOperation): string | null {
   const parsed = AttributeOperationSchema.safeParse(op);
   if (parsed.success) return null;
   const issue = parsed.error.issues[0];
-  if (issue?.path[0] === "element") return "choose an Element";
-  if (issue?.path[0] === "path") return "give a field path";
-  return issue?.message ?? "invalid";
+  const t = getMessages().config.operations;
+  if (issue?.path[0] === "element") return t.chooseElement;
+  if (issue?.path[0] === "path") return t.givePath;
+  return issue?.message ?? t.invalid;
 }
 
 /** Every invalid operation in a set of Events, as "Event: #n — problem". */
@@ -41,7 +43,7 @@ export function operationProblems(events: readonly EventDefinition[]): string[] 
   return events.flatMap((ev) =>
     (ev.attribute_operations ?? []).flatMap((op, i) => {
       const problem = operationProblem(op);
-      return problem ? [`${ev.label}: operation ${i + 1} — ${problem}`] : [];
+      return problem ? [getMessages().config.operations.problem(ev.label, i + 1, problem)] : [];
     }),
   );
 }
@@ -52,9 +54,10 @@ export function operationProblems(events: readonly EventDefinition[]): string[] 
  */
 export function handFiringNotes(event: Pick<EventDefinition, "attribute_operations" | "parameter_defaults" | "temporal_simulation_only">): string[] {
   if (event.temporal_simulation_only) return [];
+  const t = getMessages().config.operations;
   return (event.attribute_operations ?? []).flatMap((op, i) => [
-    ...(op.parameter && !Object.hasOwn(event.parameter_defaults ?? {}, op.parameter) ? [`Fired by hand, operation ${i + 1} is refused: Parameter ${op.parameter} has no default here.`] : []),
-    ...(op.series ? [`Fired by hand, operation ${i + 1} is refused: Series ${op.series} is read only inside a Temporal Simulation run.`] : []),
+    ...(op.parameter && !Object.hasOwn(event.parameter_defaults ?? {}, op.parameter) ? [t.handParameter(i + 1, op.parameter)] : []),
+    ...(op.series ? [t.handSeries(i + 1, op.series)] : []),
   ]);
 }
 
@@ -79,6 +82,7 @@ export function AttributeOperationsEditor({
   // The text inputs keep their own text, keyed by row position; a move or a removal
   // shifts positions, so it bumps the epoch and the inputs reload from the operations.
   const [epoch, setEpoch] = useState(0);
+  const t = useMessages().config.operations;
   const restructure = (next: AttributeOperation[]) => { setEpoch((e) => e + 1); onChange(next); };
   const edit = (i: number, patch: Partial<AttributeOperation>) =>
     onChange(operations.map((op, k) => (k === i ? ({ ...op, ...patch } as AttributeOperation) : op)));
@@ -91,9 +95,7 @@ export function AttributeOperationsEditor({
   return (
     <div className="space-y-2">
       <p className="text-[11px] text-zinc-500">
-        Each operation writes <code>op(current value, value)</code> at a field path, after the mutations, in this order.
-        The value is multiplied by each factor given: <em>× of</em> (what the same Element holds at that path just before), <em>× Parameter</em> (a named number) and <em>× Series</em> (project data at the period being run).
-        Arithmetic on an absent value, or a result outside the field&apos;s range, is refused for that Element and reported — never clamped.
+        {t.intro1} {t.intro2} {t.intro3}
       </p>
 
       {operations.map((op, i) => {
@@ -104,25 +106,25 @@ export function AttributeOperationsEditor({
               <TargetModeToggle target={op} onChange={(patch) => edit(i, patch)} />
               <TextBackedInput key={`${epoch}-${i}-path`} initial={formatPath(op.path)} placeholder="supply_capacity, water" onCommit={(t) => edit(i, { path: parsePath(t) })} />
               <OpSelect value={op.op} onChange={(kind) => edit(i, { op: kind })} />
-              <TextBackedInput key={`${epoch}-${i}-value`} initial={String(op.value)} placeholder="value" onCommit={(t) => edit(i, { value: parseValue(t) })} />
+              <TextBackedInput key={`${epoch}-${i}-value`} initial={String(op.value)} placeholder={t.valuePlaceholder} onCommit={(t) => edit(i, { value: parseValue(t) })} />
               <div className="flex gap-1 text-zinc-400">
-                <button type="button" title="Move up" disabled={i === 0} className="hover:text-zinc-700 disabled:opacity-30" onClick={() => move(i, -1)}><ArrowUp size={12} /></button>
-                <button type="button" title="Move down" disabled={i === operations.length - 1} className="hover:text-zinc-700 disabled:opacity-30" onClick={() => move(i, 1)}><ArrowDown size={12} /></button>
-                <button type="button" title="Remove" className="hover:text-red-600" onClick={() => restructure(operations.filter((_, k) => k !== i))}><Trash2 size={12} /></button>
+                <button type="button" title={t.moveUp} disabled={i === 0} className="hover:text-zinc-700 disabled:opacity-30" onClick={() => move(i, -1)}><ArrowUp size={12} /></button>
+                <button type="button" title={t.moveDown} disabled={i === operations.length - 1} className="hover:text-zinc-700 disabled:opacity-30" onClick={() => move(i, 1)}><ArrowDown size={12} /></button>
+                <button type="button" title={t.remove} className="hover:text-red-600" onClick={() => restructure(operations.filter((_, k) => k !== i))}><Trash2 size={12} /></button>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               <label className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                <span className="shrink-0 whitespace-nowrap">× of</span>
-                <TextBackedInput key={`${epoch}-${i}-of`} initial={op.of ? formatPath(op.of) : ""} placeholder="the Element's field (optional)" onCommit={(t) => edit(i, { of: parsePath(t).length ? parsePath(t) : undefined })} />
+                <span className="shrink-0 whitespace-nowrap">{t.factorOf}</span>
+                <TextBackedInput key={`${epoch}-${i}-of`} initial={op.of ? formatPath(op.of) : ""} placeholder={t.ofPlaceholder} onCommit={(t) => edit(i, { of: parsePath(t).length ? parsePath(t) : undefined })} />
               </label>
               <label className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                <span className="shrink-0 whitespace-nowrap">× Parameter</span>
-                <TextBackedInput key={`${epoch}-${i}-parameter`} initial={op.parameter ?? ""} placeholder="name (optional)" list="cascade-parameter-names" onCommit={(t) => edit(i, { parameter: t.trim() || undefined })} />
+                <span className="shrink-0 whitespace-nowrap">{t.factorParameter}</span>
+                <TextBackedInput key={`${epoch}-${i}-parameter`} initial={op.parameter ?? ""} placeholder={t.namePlaceholder} list="cascade-parameter-names" onCommit={(t) => edit(i, { parameter: t.trim() || undefined })} />
               </label>
               <label className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                <span className="shrink-0 whitespace-nowrap">× Series</span>
-                <TextBackedInput key={`${epoch}-${i}-series`} initial={op.series ?? ""} placeholder="name (optional)" list="cascade-series-names" onCommit={(t) => edit(i, { series: t.trim() || undefined })} />
+                <span className="shrink-0 whitespace-nowrap">{t.factorSeries}</span>
+                <TextBackedInput key={`${epoch}-${i}-series`} initial={op.series ?? ""} placeholder={t.namePlaceholder} list="cascade-series-names" onCommit={(t) => edit(i, { series: t.trim() || undefined })} />
               </label>
             </div>
             <TargetPicker target={op} onChange={(patch) => edit(i, patch)} />
@@ -136,14 +138,12 @@ export function AttributeOperationsEditor({
         className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
         onClick={() => onChange([...operations, { element: "", path: ["supply_capacity"], op: "mul", value: 1 }])}
       >
-        <Plus size={12} /> Add operation
+        <Plus size={12} /> {t.add}
       </button>
 
       {used.length > 0 && (
         <div className="rounded border border-zinc-200 p-2 dark:border-zinc-700">
-          <p className="mb-1 text-[11px] text-zinc-500">
-            Parameter defaults: the values used when this Event is fired by hand. Inside a Temporal Simulation run, the Simulation&apos;s value wins.
-          </p>
+          <p className="mb-1 text-[11px] text-zinc-500">{t.defaultsNote}</p>
           <div className="grid grid-cols-[auto_8rem] items-center gap-x-2 gap-y-1">
             {used.map((name) => (
               <label key={name} className="contents text-[11px]">
@@ -151,7 +151,7 @@ export function AttributeOperationsEditor({
                 <TextBackedInput
                   key={`${epoch}-default-${name}`}
                   initial={parameterDefaults?.[name] === undefined ? "" : String(parameterDefaults[name])}
-                  placeholder="no default"
+                  placeholder={t.noDefault}
                   onCommit={(t) => {
                     const value = parseValue(t);
                     const next = { ...(parameterDefaults ?? {}) };

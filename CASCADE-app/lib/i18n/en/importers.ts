@@ -1,0 +1,46 @@
+/** The Import tab: EPANET .inp and FRAM .xfmv importers. */
+export const importers = {
+  importFailed: "Import failed.",
+  serverUnreachable: "Server unreachable — import runs on the backend",
+  converting: "Converting…",
+  replaceConfirm: (name: string) => `Import "${name}"? The current project will be replaced.`,
+  inp: {
+    heading: "Import EPANET .inp",
+    mergeConfirm: (name: string) => `Import "${name}" as a new canvas in the current project?`,
+    skeletonized: (from: number, to: number) => ` (skeletonized ${from} → ${to} nodes)`,
+    imported: (name: string, reduced: string) => `Imported "${name}"${reduced}.`,
+    added: (name: string, reduced: string) => `Added "${name}"${reduced} as a new canvas.`,
+    keptConfig: (names: string) => `Kept existing config for: ${names}.`,
+    signInNeeded: "The .inp conversion runs on the server and requires a signed-in account. Sign in to import water networks.",
+    choose: "Choose a water-network .inp file",
+    modes: { replace: "Replace project", merge: "Add as extra canvas" },
+    forSimulation:
+      "For a Temporal Simulation: tanks become storage, and the file's duration, demand patterns and timed controls become the project's simulation. Level-based controls are listed as skipped.",
+    maxNodes: "Max nodes (skeletonize)",
+    crs: "Coordinate CRS",
+    crsEast: "Gauss-Boaga Est (NE Italy)",
+    crsWest: "Gauss-Boaga Ovest (W Italy)",
+    customCrs: "Custom EPSG code…",
+    demand: "Demand",
+    demandModes: { peak: "Peak (base × max pattern)", avg: "Average", base: "Base only" },
+    scaleSize: "Functionality scale size",
+    scaleKept: (n: number) =>
+      `Functionality scale: ${n} levels (matches the current project — its scale stays as-is, only new categories/events are added).`,
+    capacityMargin: "Capacity margin",
+    capacityMarginHint: "Multiplier on sweep-derived pipe capacity (default 2). Lower = more conservative; higher = more optimistic.",
+    maxVelocity: "Max velocity (m/s, optional)",
+    uncapped: "uncapped",
+    maxVelocityHint: "Physical ceiling so the margin can't imply an unphysically fast pipe (water mains ~2.5–3 m/s). Blank = uncapped.",
+    convertingLong: "Converting… (skeletonization + hydraulics)",
+    importNetwork: "Import network",
+  },
+  xfmv: {
+    heading: "Import FRAM model (.xfmv)",
+    imported: (name: string, functions: number, couplings: number) =>
+      `Imported "${name}": ${functions} functions, ${couplings} couplings.`,
+    signInNeeded: "The FMV conversion runs on the server and requires a signed-in account.",
+    choose: "Choose an FMV model (.xfmv)",
+    note: "The file holds no scenario: add Events (which functions deviate, and how much) and any rule your analysis states in prose after importing.",
+    importModel: "Import FRAM model",
+  },
+};

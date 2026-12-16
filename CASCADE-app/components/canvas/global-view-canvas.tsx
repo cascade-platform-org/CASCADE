@@ -54,6 +54,7 @@ import { clusterNodeId, clusterSummary, drawnEdges, homeCanvases } from "@/lib/c
 import { operativityColor } from "@/lib/scorecard-utils";
 import { useAnalysisStore } from "@/store/analysis-store";
 import { useFloatingPath } from "@/hooks/useFloatingPath";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Group node — coloured background labelled with the canvas name
@@ -67,13 +68,14 @@ interface GroupData {
 
 /** The collapse / expand control on a Canvas region or cluster. */
 function ToggleButton({ collapsed, onToggle, color }: { collapsed: boolean; onToggle: () => void; color: string }) {
+  const g = useMessages().canvas.grouped;
   return (
     <button
       type="button"
       className="nodrag nopan pointer-events-auto rounded px-1 leading-none hover:bg-black/5"
       style={{ color }}
-      title={collapsed ? "Expand this canvas" : "Collapse this canvas into one node"}
-      aria-label={collapsed ? "Expand canvas" : "Collapse canvas"}
+      title={collapsed ? g.expand : g.collapse}
+      aria-label={collapsed ? g.expandAria : g.collapseAria}
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
     >
       {collapsed ? "+" : "−"}
@@ -127,6 +129,7 @@ interface ClusterData extends GroupData {
 const HIDDEN_HANDLE: React.CSSProperties = { opacity: 0, pointerEvents: "none" };
 
 function CanvasClusterNode({ data }: { data: ClusterData }) {
+  const g = useMessages().canvas.grouped;
   return (
     <div
       style={{
@@ -146,7 +149,7 @@ function CanvasClusterNode({ data }: { data: ClusterData }) {
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
         <span style={{ fontSize: 20, fontWeight: 700, color: data.levelColor }}>{data.operativity}%</span>
         <span style={{ fontSize: 10, color: brandColor("neutral", 500) }}>
-          Operativity · {data.count} nodes
+          {g.operativityNodes(data.count)}
         </span>
       </div>
       <Handle type="source" position={Position.Right} style={HIDDEN_HANDLE} />
@@ -220,6 +223,7 @@ function GlobalViewCanvas() {
   const levelPaint = useLevelPaint();
   const canvases = useCanvasStore(useShallow(selectOrderedCanvases));
   const scaleLevels = useConfigStore(useShallow((s) => s.config.functionality_scale));
+  const groupedText = useMessages().canvas.grouped;
   const config = useConfigStore((s) => s.config);
   const weightAttr = useAnalysisStore((s) => s.oiWeightAttr);
   // Collapsed Canvases and dragged positions: session view state in ui-store, so
@@ -438,18 +442,18 @@ function GlobalViewCanvas() {
       {/* Read-only badge, then the collapse controls (top centre is search, top right the Situation window) */}
       <div className="absolute left-3 top-3 flex items-center gap-2">
         <div className="pointer-events-none flex items-center gap-1.5 rounded-md bg-white/80 px-2.5 py-1 text-xs font-medium text-zinc-500 shadow-sm ring-1 ring-zinc-200 backdrop-blur-sm dark:bg-zinc-900/80 dark:ring-zinc-700">
-          Read-only · All canvases
+          {groupedText.readOnlyAll}
         </div>
         {canvases.length > 1 && (
           <div data-export-ignore className="flex items-center gap-0.5 rounded-md bg-white/90 px-1 py-1 text-xs font-medium text-zinc-600 shadow-sm ring-1 ring-zinc-200 backdrop-blur-sm dark:bg-zinc-900/90 dark:text-zinc-300 dark:ring-zinc-700">
             <button type="button" className="rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              title="Draw every Canvas as one node"
-              onClick={() => useUiStore.getState().setGroupedCollapsed(canvases.map((c) => c.id))}>Collapse all</button>
+              title={groupedText.collapseAllTitle}
+              onClick={() => useUiStore.getState().setGroupedCollapsed(canvases.map((c) => c.id))}>{groupedText.collapseAll}</button>
             <button type="button" className="rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              onClick={() => useUiStore.getState().setGroupedCollapsed([])}>Expand all</button>
+              onClick={() => useUiStore.getState().setGroupedCollapsed([])}>{groupedText.expandAll}</button>
             {Object.keys(moved).length > 0 && (
               <button type="button" className="rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                title="Put every Canvas back in a row" onClick={() => useUiStore.getState().clearGroupedMoves()}>Re-arrange</button>
+                title={groupedText.rearrangeTitle} onClick={() => useUiStore.getState().clearGroupedMoves()}>{groupedText.rearrange}</button>
             )}
           </div>
         )}

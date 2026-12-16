@@ -8,8 +8,9 @@ import { useShallow } from "zustand/react/shallow";
 import { cn, NumberInput, ColBtn } from "./primitives";
 import type { Node, CategoryDependencyProfiles, CategoryDependencyProfile } from "@/lib/schemas/network";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
-const NODE_TYPE_OPTIONS = ["Source", "Infrastructure", "Service", "Personnel"];
+const NODE_TYPE_OPTIONS = ["Source", "Infrastructure", "Service", "Personnel"] as const;
 
 export function TabNodeDefaults() {
   const nodeDefaults = useConfigStore(useShallow((s) => s.draft.node_defaults ?? {}));
@@ -21,6 +22,8 @@ export function TabNodeDefaults() {
   const renameNodeDefault = useConfigStore((s) => s.renameNodeDefault);
   const updateNodeDefault = useConfigStore((s) => s.updateNodeDefault);
   const [newName, setNewName] = useState("");
+  const msgs = useMessages();
+  const nd = msgs.config.nodeDefaults;
 
   function handleAdd() {
     const name = newName.trim();
@@ -68,12 +71,10 @@ export function TabNodeDefaults() {
 
   return (
     <div>
-      <p className="mb-3 text-xs text-zinc-500">
-        Named templates pre-fill new nodes at placement time. Pick one by hovering the <strong>+</strong> tool.
-      </p>
+      <p className="mb-3 text-xs text-zinc-500">{nd.intro}</p>
 
       {Object.keys(nodeDefaults).length === 0 && (
-        <p className="mb-3 text-xs text-zinc-400 italic">No templates yet.</p>
+        <p className="mb-3 text-xs text-zinc-400 italic">{nd.none}</p>
       )}
 
       <div className="space-y-3">
@@ -97,23 +98,23 @@ export function TabNodeDefaults() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-0.5 block text-xs text-zinc-400">Node type</label>
+                  <label className="mb-0.5 block text-xs text-zinc-400">{nd.nodeType}</label>
                   <select
                     value={tpl.node_type ?? ""}
                     onChange={(e) => updateNodeDefault(name, { node_type: e.target.value || undefined })}
                     className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                   >
-                    <option value="">— any —</option>
-                    {NODE_TYPE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                    <option value="">{nd.any}</option>
+                    {NODE_TYPE_OPTIONS.map((t) => <option key={t} value={t}>{msgs.domain.nodeType[t.toLowerCase()] ?? t}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-0.5 block text-xs text-zinc-400">Importance</label>
+                  <label className="mb-0.5 block text-xs text-zinc-400">{nd.importance}</label>
                   <NumberInput value={tpl.importance} min={0} className="w-full"
                     onChange={(v) => updateNodeDefault(name, { importance: v })} />
                 </div>
                 <div>
-                  <label className="mb-0.5 block text-xs text-zinc-400">Cost / day (€)</label>
+                  <label className="mb-0.5 block text-xs text-zinc-400">{nd.costPerDay}</label>
                   <NumberInput value={tpl.cost_of_disservice_per_day} min={0} className="w-full"
                     onChange={(v) => updateNodeDefault(name, { cost_of_disservice_per_day: v })} />
                 </div>
@@ -121,7 +122,7 @@ export function TabNodeDefaults() {
 
               {categories.length > 0 && (
                 <div className="mt-3">
-                  <label className="mb-1 block text-xs text-zinc-400">Categories</label>
+                  <label className="mb-1 block text-xs text-zinc-400">{nd.categories}</label>
                   <div className="flex flex-wrap gap-1">
                     {categories.map((cat) => {
                       const active = selectedCats.includes(cat.name);
@@ -145,7 +146,7 @@ export function TabNodeDefaults() {
 
               {selectedCats.length > 0 && (
                 <div className="mt-3 space-y-2">
-                  <label className="block text-xs text-zinc-400">Category dependency profiles</label>
+                  <label className="block text-xs text-zinc-400">{nd.profiles}</label>
                   {selectedCats.map((catName) => {
                     const prof = tpl.category_dependency_profiles?.[catName] ?? { dependency_level: 1 };
                     return (
@@ -153,27 +154,27 @@ export function TabNodeDefaults() {
                         <p className="mb-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">{catName}</p>
                         <div className="grid grid-cols-2 gap-1.5">
                           <div>
-                            <label className="mb-0.5 block text-xs text-zinc-400">Dependency level</label>
+                            <label className="mb-0.5 block text-xs text-zinc-400">{nd.dependencyLevel}</label>
                             <NumberInput value={prof.dependency_level} min={1} max={n} className="w-full"
                               onChange={(v) => updateProfile(name, tpl, catName, { dependency_level: v })} />
                           </div>
                           <div>
-                            <label className="mb-0.5 block text-xs text-zinc-400">Demand</label>
+                            <label className="mb-0.5 block text-xs text-zinc-400">{nd.demand}</label>
                             <NumberInput value={prof.demand} min={0} className="w-full"
                               onChange={(v) => updateProfile(name, tpl, catName, { demand: v })} />
                           </div>
                           <div>
-                            <label className="mb-0.5 block text-xs text-zinc-400">Throughput Capacity</label>
+                            <label className="mb-0.5 block text-xs text-zinc-400">{nd.throughput}</label>
                             <NumberInput value={tpl.throughput_capacity?.[catName]} min={0} className="w-full"
                               onChange={(v) => updateThroughput(name, tpl, catName, v)} />
                           </div>
                           <div>
-                            <label className="mb-0.5 block text-xs text-zinc-400">Priority (1–10)</label>
+                            <label className="mb-0.5 block text-xs text-zinc-400">{nd.priority}</label>
                             <NumberInput value={prof.priority} min={1} max={10} className="w-full"
                               onChange={(v) => updateProfile(name, tpl, catName, { priority: v })} />
                           </div>
                           <div>
-                            <label className="mb-0.5 block text-xs text-zinc-400">Backup duration (h)</label>
+                            <label className="mb-0.5 block text-xs text-zinc-400">{nd.backupDuration}</label>
                             <NumberInput value={prof.backup_duration} min={0} className="w-full"
                               onChange={(v) => updateProfile(name, tpl, catName, { backup_duration: v })} />
                           </div>
@@ -186,7 +187,7 @@ export function TabNodeDefaults() {
                               className="h-3 w-3"
                             />
                             <label htmlFor={`backup-${name}-${catName}`} className="text-xs text-zinc-400">
-                              Has backup
+                              {nd.hasBackup}
                             </label>
                           </div>
                         </div>
@@ -198,7 +199,7 @@ export function TabNodeDefaults() {
 
               {events.length > 0 && (
                 <div className="mt-3">
-                  <label className="mb-1 block text-xs text-zinc-400">Vulnerability levels</label>
+                  <label className="mb-1 block text-xs text-zinc-400">{nd.vulnerabilityLevels}</label>
                   <div className="space-y-1">
                     {events.map((ev) => (
                       <div key={ev.id} className="flex items-center gap-2">
@@ -230,7 +231,7 @@ export function TabNodeDefaults() {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
-          placeholder="template name…"
+          placeholder={nd.namePlaceholder}
           className="flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
         />
         <button
@@ -238,7 +239,7 @@ export function TabNodeDefaults() {
           disabled={!newName.trim() || !!nodeDefaults[newName.trim()]}
           className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700 disabled:opacity-40"
         >
-          <Plus size={12} /> Add
+          <Plus size={12} /> {msgs.common.add}
         </button>
       </div>
     </div>

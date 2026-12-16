@@ -17,6 +17,7 @@ import { useConfigStore } from "@/store/config-store";
 import { useUiStore } from "@/store/ui-store";
 import type { Node } from "@/lib/schemas/network";
 import { levelColor } from "@/lib/colors";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Result row
@@ -77,6 +78,7 @@ export function NodeSearch({ nodes: nodesProp }: NodeSearchProps = {}) {
   const [open, setOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const m = useMessages();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { fitView } = useReactFlow();
@@ -143,7 +145,7 @@ export function NodeSearch({ nodes: nodesProp }: NodeSearchProps = {}) {
       <div className="flex items-center gap-1.5">
         {/* Attribute Scan — to the left of search, same floating-panel styling */}
         <button
-          title="Attribute Scan"
+          title={m.canvas.attributeScan}
           onClick={() => useUiStore.getState().toggleAttributeScanPanel()}
           className={cn(
             "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm transition-colors",
@@ -169,7 +171,7 @@ export function NodeSearch({ nodes: nodesProp }: NodeSearchProps = {}) {
               setTimeout(() => setOpen(false), 120);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Search nodes…"
+            placeholder={m.canvas.searchNodes}
             className="flex-1 bg-transparent text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none dark:text-zinc-200"
           />
           {query && (
@@ -198,7 +200,7 @@ export function NodeSearch({ nodes: nodesProp }: NodeSearchProps = {}) {
                 />
               ))
             ) : (
-              <div className="px-3 py-2 text-xs text-zinc-400">No nodes found</div>
+              <div className="px-3 py-2 text-xs text-zinc-400">{m.canvas.noNodesFound}</div>
             )}
           </div>
         )}

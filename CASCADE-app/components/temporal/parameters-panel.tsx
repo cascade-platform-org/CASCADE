@@ -10,12 +10,13 @@ import { useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useTemporalSimulationStore } from "@/store/temporal-simulation-store";
 import { useConfigStore } from "@/store/config-store";
-import { EXPLAIN_PARAMETERS, explainParameter } from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import { OPERAND_NAME_PATTERN, freshOperandName } from "@/lib/schemas/operand";
 import { parameterReads } from "@/lib/temporal-sweep";
 import { NumberInput } from "@/components/ui/number-input";
 import { cn } from "@/lib/utils";
 import { SmallButton, TextBackedInput, inputCls } from "./fields";
+import { useMessages } from "@/lib/i18n";
 
 export function ParametersPanel() {
   const parameters = useTemporalSimulationStore((s) => s.parameters);
@@ -23,6 +24,7 @@ export function ParametersPanel() {
   const steps = useTemporalSimulationStore((s) => s.timeline.steps);
   const events = useConfigStore((s) => s.config.events);
   const { explain, updateParameters, renameParameter } = useTemporalSimulationStore.getState();
+  const pt = useMessages().temporal.parameters;
 
   // How many operations read each name: this Simulation's profile rows, and the Events its Phases fire.
   const reads = useMemo(() => {
@@ -31,31 +33,31 @@ export function ParametersPanel() {
   }, [parameters, profile, steps, events]);
 
   return (
-    <section className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-700" onFocus={() => explain(EXPLAIN_PARAMETERS)}>
+    <section className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-700" onFocus={() => explain(explainers().EXPLAIN_PARAMETERS)}>
       <div className="mb-2 flex items-center gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Parameters</h3>
-        <span className="text-[11px] text-zinc-400">named numbers its operations read</span>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{pt.title}</h3>
+        <span className="text-[11px] text-zinc-400">{pt.subtitle}</span>
         <span className="flex-1" />
         <SmallButton
           onClick={() => {
             const name = freshOperandName("param", parameters.map((p) => p.name));
             updateParameters((ps) => { ps.push({ name, value: 0 }); });
-            explain(explainParameter(name, 0, 0));
+            explain(explainers().explainParameter(name, 0, 0));
           }}
         >
-          <Plus size={11} /> Parameter
+          <Plus size={11} /> {pt.add}
         </SmallButton>
       </div>
       {parameters.length === 0 ? (
-        <p className="text-[11px] text-zinc-400">None yet. A Parameter keeps a policy&apos;s number (a share, a threshold) in one place, and Compare can sweep it.</p>
+        <p className="text-[11px] text-zinc-400">{pt.none}</p>
       ) : (
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-[10px] uppercase tracking-wider text-zinc-400">
-              <th className="pb-1 pr-2 font-semibold">Name</th>
-              <th className="pb-1 pr-2 font-semibold">Value</th>
-              <th className="pb-1 pr-2 font-semibold">Description</th>
-              <th className="pb-1 pr-2 text-right font-semibold">Read by</th>
+              <th className="pb-1 pr-2 font-semibold">{pt.name}</th>
+              <th className="pb-1 pr-2 font-semibold">{pt.value}</th>
+              <th className="pb-1 pr-2 font-semibold">{pt.description}</th>
+              <th className="pb-1 pr-2 text-right font-semibold">{pt.readBy}</th>
               <th />
             </tr>
           </thead>
@@ -64,7 +66,7 @@ export function ParametersPanel() {
               const valid = OPERAND_NAME_PATTERN.test(p.name);
               const n = reads.get(p.name) ?? 0;
               return (
-                <tr key={i} onFocus={() => explain(explainParameter(p.name, p.value, n))}>
+                <tr key={i} onFocus={() => explain(explainers().explainParameter(p.name, p.value, n))}>
                   <td className="py-0.5 pr-2">
                     <TextBackedInput
                       key={`${i}-${parameters.length}`}
@@ -80,7 +82,7 @@ export function ParametersPanel() {
                     <TextBackedInput
                       key={`${i}-d-${parameters.length}`}
                       initial={p.description ?? ""}
-                      placeholder="what it is, e.g. Art. 8 share of the 1 January balance"
+                      placeholder={pt.descriptionPlaceholder}
                       onCommit={(t) => updateParameters((ps) => {
                         if (t.trim()) ps[i].description = t;
                         else delete ps[i].description;
@@ -89,7 +91,7 @@ export function ParametersPanel() {
                   </td>
                   <td className={cn("py-0.5 pr-2 text-right tabular-nums", n === 0 ? "text-zinc-400" : "text-zinc-700 dark:text-zinc-200")}>{n}</td>
                   <td className="py-0.5">
-                    <button type="button" title="Remove Parameter" className="text-zinc-400 hover:text-red-600" onClick={() => updateParameters((ps) => { ps.splice(i, 1); })}>
+                    <button type="button" title={pt.remove} className="text-zinc-400 hover:text-red-600" onClick={() => updateParameters((ps) => { ps.splice(i, 1); })}>
                       <Trash2 size={12} />
                     </button>
                   </td>

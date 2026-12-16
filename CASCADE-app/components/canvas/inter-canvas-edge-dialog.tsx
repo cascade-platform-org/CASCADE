@@ -19,6 +19,7 @@
 
 import { useState, useMemo } from "react";
 import type { Canvas, Node } from "../../lib/schemas/network";
+import { useMessages } from "@/lib/i18n";
 
 type Step = "target-canvas" | "target-node" | "confirm";
 
@@ -46,20 +47,22 @@ export function InterCanvasEdgeDialog({
   const [step, setStep] = useState<Step>("target-canvas");
   const [targetCanvasId, setTargetCanvasId] = useState<string | null>(null);
   const [targetNodeId, setTargetNodeId] = useState<string | null>(null);
+  const m = useMessages();
+  const ic = m.canvas.interCanvas;
 
   const targetNode = targetNodeId ? nodeRegistry[targetNodeId] : null;
 
   const validationError = useMemo(() => {
     if (!targetNodeId) return null;
-    if (targetNodeId === tailNode.id) return "Cannot connect a node to itself.";
+    if (targetNodeId === tailNode.id) return ic.selfLoop;
     const duplicate = existingEdges.some(
       (e) =>
         (e.source === tailNode.id && e.target === targetNodeId) ||
         (e.source === targetNodeId && e.target === tailNode.id),
     );
-    if (duplicate) return "An edge between these nodes already exists.";
+    if (duplicate) return ic.duplicate;
     return null;
-  }, [targetNodeId, tailNode.id, existingEdges]);
+  }, [targetNodeId, tailNode.id, existingEdges, ic]);
 
   const otherCanvases = allCanvases.filter((c) => c.id !== tailCanvas.id);
 
@@ -79,25 +82,21 @@ export function InterCanvasEdgeDialog({
     else if (step === "confirm") setStep("target-node");
   }
 
-  const stepLabels: Record<Step, string> = {
-    "target-canvas": "1. Pick target canvas",
-    "target-node": "2. Pick target node",
-    "confirm": "3. Confirm",
-  };
+  const stepLabels = ic.steps;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
       <div className="my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
         {/* Header */}
         <h2 className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-          Add inter-canvas edge
+          {ic.title}
         </h2>
         <p className="mb-1 text-sm text-zinc-500">
-          From{" "}
+          {ic.from}{" "}
           <span className="font-medium text-zinc-700 dark:text-zinc-300">
             {tailNode.label ?? tailNode.id}
           </span>{" "}
-          on{" "}
+          {ic.on}{" "}
           <span className="font-medium text-zinc-700 dark:text-zinc-300">
             {tailCanvas.label ?? tailCanvas.id}
           </span>
@@ -133,15 +132,15 @@ export function InterCanvasEdgeDialog({
           {step === "confirm" && (
             <div className="space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">From</span>
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">{ic.from}</span>
                 <span>{tailNode.label ?? tailNode.id}</span>
-                <span className="text-zinc-400">on</span>
+                <span className="text-zinc-400">{ic.on}</span>
                 <span>{tailCanvas.label ?? tailCanvas.id}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">To</span>
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">{ic.to}</span>
                 <span>{targetNode?.label ?? targetNodeId}</span>
-                <span className="text-zinc-400">on</span>
+                <span className="text-zinc-400">{ic.on}</span>
                 <span>{allCanvases.find((c) => c.id === targetCanvasId)?.label ?? targetCanvasId}</span>
               </div>
             </div>
@@ -154,7 +153,7 @@ export function InterCanvasEdgeDialog({
             onClick={onCancel}
             className="text-sm text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
           >
-            Cancel
+            {m.common.cancel}
           </button>
           <div className="flex gap-2">
             {step !== "target-canvas" && (
@@ -162,7 +161,7 @@ export function InterCanvasEdgeDialog({
                 onClick={retreat}
                 className="rounded-lg border px-4 py-2 text-sm dark:border-zinc-700"
               >
-                Back
+                {m.common.back}
               </button>
             )}
             <button
@@ -170,7 +169,7 @@ export function InterCanvasEdgeDialog({
               onClick={advance}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40"
             >
-              {step === "confirm" ? "Add edge" : "Next"}
+              {step === "confirm" ? ic.addEdge : m.common.next}
             </button>
           </div>
         </div>
@@ -192,10 +191,11 @@ function CanvasPicker({
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
+  const ic = useMessages().canvas.interCanvas;
   if (canvases.length === 0) {
     return (
       <p className="text-sm text-zinc-400">
-        No other canvases available. Add a second canvas first.
+        {ic.noOtherCanvases}
       </p>
     );
   }
@@ -231,11 +231,13 @@ function NodePicker({
   onSelect: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const m = useMessages();
+  const ic = m.canvas.interCanvas;
 
   if (nodes.length === 0) {
     return (
       <p className="text-sm text-zinc-400">
-        No nodes on canvas &ldquo;{canvas.label ?? canvas.id}&rdquo;.
+        {ic.noNodesOn(canvas.label ?? canvas.id)}
       </p>
     );
   }
@@ -252,11 +254,11 @@ function NodePicker({
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search nodes…"
+        placeholder={m.canvas.searchNodes}
         className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
       />
       {filtered.length === 0 ? (
-        <p className="text-sm text-zinc-400">No nodes match &ldquo;{query}&rdquo;.</p>
+        <p className="text-sm text-zinc-400">{ic.noMatch(query)}</p>
       ) : (
         <ul className="max-h-40 space-y-1 overflow-y-auto">
           {filtered.map((n) => (

@@ -51,9 +51,10 @@ import { loadBundleFile, loadProjectFile } from "@/lib/file-io";
 import { loadSampleManifest, loadSampleBundle, type SampleManifestEntry } from "@/lib/samples";
 import { openBundle } from "@/lib/project-bundle";
 import { startTour } from "@/lib/tour/start-tour";
-import { TOURS, TOUR_IDS, type TourId } from "@/lib/tour/registry";
+import { TOUR_IDS, type TourId } from "@/lib/tour/registry";
 import { DEFAULT_CONFIG } from "@/store/config-store";
 import { createEmptyProject } from "@/lib/new-project";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -90,6 +91,7 @@ interface NewProjectWizardProps {
 export function NewProjectWizard({ onComplete, onCancel }: NewProjectWizardProps) {
   const [data, setData] = useState<WizardData>(INITIAL_DATA);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const o = useMessages().onboarding;
 
   function patch(partial: Partial<WizardData>) {
     setData((d) => ({ ...d, ...partial }));
@@ -111,7 +113,7 @@ export function NewProjectWizard({ onComplete, onCancel }: NewProjectWizardProps
       onComplete();
       return;
     }
-    setLoadError("Could not load file — make sure it is a valid CASCADE project or bundle JSON.");
+    setLoadError(o.loadFileFailed);
   }
 
   // Load a bundled sample — same effect as loading an uploaded bundle file.
@@ -119,7 +121,7 @@ export function NewProjectWizard({ onComplete, onCancel }: NewProjectWizardProps
     setLoadError(null);
     const bundle = await loadSampleBundle(sample.file);
     if (!bundle) {
-      setLoadError(`Could not load sample "${sample.label}".`);
+      setLoadError(o.loadSampleFailed(sample.label));
       return;
     }
     openBundle(bundle);
@@ -152,15 +154,13 @@ export function NewProjectWizard({ onComplete, onCancel }: NewProjectWizardProps
         <header className="flex items-start justify-between gap-4 border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              Start a project
+              {o.title}
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              Create a new one, follow a walkthrough, or open an existing file.
-            </p>
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{o.subtitle}</p>
           </div>
           <button
             onClick={onCancel}
-            aria-label="Close"
+            aria-label={o.close}
             className="-mr-1.5 shrink-0 rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <X size={16} />
@@ -227,6 +227,7 @@ function StartScreen({
   const [samples, setSamples] = useState<SampleManifestEntry[]>([]);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
   const [describing, setDescribing] = useState(false);
+  const o = useMessages().onboarding;
 
   const named = data.name.trim().length > 0;
 
@@ -243,26 +244,26 @@ function StartScreen({
 
   return (
     <>
-      <Section title="New project">
+      <Section title={o.newProject}>
         {/* Name and Create on one row: one action, one line. Enter does what
             the button does, for anyone who never reaches for the mouse. */}
         <div className="flex gap-2">
           <input
             autoFocus
             type="text"
-            aria-label="Project name"
+            aria-label={o.projectName}
             value={data.name}
             onChange={(e) => onChange({ name: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter" && named) onCreate();
             }}
-            placeholder="Project name — e.g. Palmanova Infrastructure"
+            placeholder={o.namePlaceholder}
             className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
           />
           <button
             onClick={onCreate}
             disabled={!named}
-            title={named ? "Create the project" : "Name the project first"}
+            title={named ? o.createTitle : o.nameFirst}
             className={cn(
               "flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors",
               named
@@ -270,7 +271,7 @@ function StartScreen({
                 : "cursor-not-allowed bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600",
             )}
           >
-            Create
+            {o.create}
             <ArrowRight size={14} />
           </button>
         </div>
@@ -280,10 +281,10 @@ function StartScreen({
             <textarea
               autoFocus
               rows={2}
-              aria-label="Project description"
+              aria-label={o.projectDescription}
               value={data.description}
               onChange={(e) => onChange({ description: e.target.value })}
-              placeholder="What this project covers…"
+              placeholder={o.descriptionPlaceholder}
               className="w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
             <button
@@ -295,7 +296,7 @@ function StartScreen({
               className="flex items-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-600 dark:hover:text-zinc-300"
             >
               <Minus size={11} />
-              Remove description
+              {o.removeDescription}
             </button>
           </div>
         ) : (
@@ -305,12 +306,12 @@ function StartScreen({
             className="flex items-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-600 dark:hover:text-zinc-300"
           >
             <Plus size={11} />
-            Add a description
+            {o.addDescription}
           </button>
         )}
       </Section>
 
-      <Section title="Platform Tutorials">
+      <Section title={o.tutorials}>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {TOUR_IDS.map((id) => (
             <button
@@ -323,14 +324,14 @@ function StartScreen({
                 {TOUR_ICON[id]}
               </span>
               <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                {TOURS[id].label}
+                {o.tours[id].label}
               </span>
             </button>
           ))}
         </div>
       </Section>
 
-      <Section title="Open an existing project">
+      <Section title={o.openExisting}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -349,12 +350,10 @@ function StartScreen({
           <Upload size={16} className="shrink-0 text-zinc-400" />
           <span className="min-w-0">
             <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Drop a project file, or{" "}
-              <span className="text-blue-600 dark:text-blue-400">browse</span>
+              {o.dropFile}{" "}
+              <span className="text-blue-600 dark:text-blue-400">{o.browse}</span>
             </span>
-            <span className="block text-[11px] text-zinc-400">
-              A <code className="font-mono">.json</code> project or bundle — opens straight away.
-            </span>
+            <span className="block text-[11px] text-zinc-400">{o.dropHint}</span>
           </span>
         </div>
 
@@ -366,7 +365,7 @@ function StartScreen({
 
         {samples.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[11px] text-zinc-400">or start from a worked example</p>
+            <p className="text-[11px] text-zinc-400">{o.orExample}</p>
             <div className="max-h-36 space-y-0.5 overflow-y-auto pr-0.5">
               {samples.map((s) => (
                 <button
@@ -384,7 +383,7 @@ function StartScreen({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       {s.label}
-                      {loadingSample === s.id && " — loading…"}
+                      {loadingSample === s.id && o.loadingSuffix}
                     </span>
                     <span className="block truncate text-[11px] text-zinc-400">
                       {s.description} · {s.sizeLabel}

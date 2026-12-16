@@ -10,25 +10,13 @@ import { newPhase, newStep, useTemporalSimulationStore } from "@/store/temporal-
 import { EXAMPLE_LABEL, advanceLabel } from "@/lib/timeline-plan";
 import { isScenarioEvent } from "@/lib/event-application";
 import { CalendarUnitSchema } from "@/lib/schemas/temporal-simulation";
-import {
-  EXPLAIN_ADD_PHASE,
-  EXPLAIN_CREATE_EVENT,
-  EXPLAIN_REMOVE_PHASE,
-  EXPLAIN_REMOVE_STEP,
-  explainAddStep,
-  explainLabel,
-  explainEventEvery,
-  explainAdvanceHours,
-  explainPhaseEvent,
-  explainPropagate,
-  explainRepeat,
-  explainUnit,
-} from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import { NumberInput } from "@/components/ui/number-input";
 import { Field, SmallButton, inputCls, useEventLookup } from "./fields";
 import { TimelineGrid } from "./timeline-grid";
 import { ProfileRowEditor } from "./profile-row-editor";
 import { ParametersPanel } from "./parameters-panel";
+import { useMessages } from "@/lib/i18n";
 
 /** What "Create new Event" adds to Config → Events. */
 const NEW_EVENT: Omit<EventDefinition, "id"> = {
@@ -43,10 +31,11 @@ function EventOptions({ events }: { events: EventDefinition[] }) {
   const only = events.filter((e) => !isScenarioEvent(e));
   const scenario = events.filter(isScenarioEvent);
   const label = (e: EventDefinition) => e.label;
+  const tt = useMessages().temporal.timeline;
   return (
     <>
-      {only.length > 0 && <optgroup label="Temporal Simulation only">{only.map((e) => <option key={e.id} value={e.id}>{label(e)}</option>)}</optgroup>}
-      {scenario.length > 0 && <optgroup label="Scenario Events">{scenario.map((e) => <option key={e.id} value={e.id}>{label(e)}</option>)}</optgroup>}
+      {only.length > 0 && <optgroup label={tt.onlyGroup}>{only.map((e) => <option key={e.id} value={e.id}>{label(e)}</option>)}</optgroup>}
+      {scenario.length > 0 && <optgroup label={tt.scenarioGroup}>{scenario.map((e) => <option key={e.id} value={e.id}>{label(e)}</option>)}</optgroup>}
     </>
   );
 }
@@ -58,6 +47,7 @@ export function TimelineTab() {
   const events = useConfigStore((s) => s.config.events);
   const openConfigModal = useUiStore((s) => s.openConfigModal);
   const { eventLabel } = useEventLookup();
+  const tt = useMessages().temporal.timeline;
   /** The profile row whose target, path and op are being edited. */
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
   // Only the selected row: editing another row does not re-render the Steps below.
@@ -68,25 +58,25 @@ export function TimelineTab() {
     const unit = last?.unit ?? "month";
     const label = (last && advanceLabel(last.label, last.unit, last.repeat)) ?? EXAMPLE_LABEL[unit];
     update((t) => { t.steps.push(newStep(label, unit)); });
-    explain(explainAddStep(label));
+    explain(explainers().explainAddStep(label));
   }
 
   /** Create an Event in Config → Events; on Save it joins Phase `pi` of Step `si`. */
   function createEvent(si: number, pi: number) {
-    explain(EXPLAIN_CREATE_EVENT);
+    explain(explainers().EXPLAIN_CREATE_EVENT);
     openConfigModal("events", {
-      template: NEW_EVENT,
+      template: { ...NEW_EVENT, label: tt.newEvent },
       onSaved: (id) => {
         update((t) => { t.steps[si]?.phases[pi]?.events.push({ event: id, every: 1 }); });
         const ev = useConfigStore.getState().config.events.find((e) => e.id === id);
-        if (ev) explain(explainPhaseEvent(ev.label, true));
+        if (ev) explain(explainers().explainPhaseEvent(ev.label, true));
       },
     });
   }
 
   return (
     <div className="space-y-4">
-      <Field label="Timeline name">
+      <Field label={tt.name}>
         <input className={inputCls} value={timeline.name} onChange={(e) => update((t) => { t.name = e.target.value; })} />
       </Field>
 
@@ -95,7 +85,7 @@ export function TimelineTab() {
       <TimelineGrid selectedRow={row?.id ?? null} onSelectRow={setSelectedRow} />
       {row && <ProfileRowEditor row={row} onClose={() => setSelectedRow(null)} onSelect={setSelectedRow} />}
 
-      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Steps</h3>
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{tt.steps}</h3>
 
       {timeline.steps.map((step, si) => {
         const labelValid = advanceLabel(step.label, step.unit, 0) !== null;
@@ -103,56 +93,56 @@ export function TimelineTab() {
           <div key={si} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-                Step {si + 1}
+                {tt.step(si + 1)}
                 <span className="ml-2 font-normal text-zinc-400">
                   {step.repeat > 1 ? `${step.label} → ${advanceLabel(step.label, step.unit, step.repeat - 1) ?? "?"}` : step.label}
                 </span>
               </span>
               <SmallButton
                 tone="danger"
-                onClick={() => { update((t) => { t.steps.splice(si, 1); }); explain(EXPLAIN_REMOVE_STEP); }}
+                onClick={() => { update((t) => { t.steps.splice(si, 1); }); explain(explainers().EXPLAIN_REMOVE_STEP); }}
               >
-                <Trash2 size={11} /> Remove Step
+                <Trash2 size={11} /> {tt.removeStep}
               </SmallButton>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              <Field label="Label">
+              <Field label={tt.label}>
                 <input
                   className={labelValid ? inputCls : `${inputCls} border-red-400`}
                   value={step.label}
-                  onFocus={() => explain(explainLabel(step.label, step.unit, labelValid))}
+                  onFocus={() => explain(explainers().explainLabel(step.label, step.unit, labelValid))}
                   onChange={(e) => {
                     const v = e.target.value;
                     update((t) => { t.steps[si].label = v; });
-                    explain(explainLabel(v, step.unit, advanceLabel(v, step.unit, 0) !== null));
+                    explain(explainers().explainLabel(v, step.unit, advanceLabel(v, step.unit, 0) !== null));
                   }}
                 />
               </Field>
-              <Field label="Unit">
+              <Field label={tt.unit}>
                 <select
                   className={inputCls}
                   value={step.unit}
-                  onFocus={() => explain(explainUnit(step.unit))}
+                  onFocus={() => explain(explainers().explainUnit(step.unit))}
                   onChange={(e) => {
                     const u = CalendarUnitSchema.parse(e.target.value);
                     update((t) => { t.steps[si].unit = u; });
-                    explain(explainUnit(u));
+                    explain(explainers().explainUnit(u));
                   }}
                 >
-                  {CalendarUnitSchema.options.map((u) => <option key={u} value={u}>{u}</option>)}
+                  {CalendarUnitSchema.options.map((u) => <option key={u} value={u}>{tt.units[u]}</option>)}
                 </select>
               </Field>
-              <Field label="repeat">
+              <Field label={tt.repeat}>
                 <NumberInput
                   min={1}
                   className={inputCls}
                   value={step.repeat}
-                  onFocus={() => explain(explainRepeat(step.repeat))}
+                  onFocus={() => explain(explainers().explainRepeat(step.repeat))}
                   onChange={(v) => {
                     const r = Math.max(1, Math.floor(v));
                     update((t) => { t.steps[si].repeat = r; });
-                    explain(explainRepeat(r));
+                    explain(explainers().explainRepeat(r));
                   }}
                 />
               </Field>
@@ -161,7 +151,7 @@ export function TimelineTab() {
             <div className="mt-3 space-y-2">
               {step.phases.map((phase, pi) => (
                 <div key={pi} className="flex items-center gap-2 rounded-md bg-zinc-50 px-2 py-1.5 dark:bg-zinc-800/60">
-                  <span className="w-14 shrink-0 text-xs font-medium text-zinc-600 dark:text-zinc-300">Phase {pi + 1}</span>
+                  <span className="w-14 shrink-0 text-xs font-medium text-zinc-600 dark:text-zinc-300">{tt.phase(pi + 1)}</span>
                   <label className="flex shrink-0 items-center gap-1 text-xs text-zinc-500">
                     <input
                       type="checkbox"
@@ -169,33 +159,33 @@ export function TimelineTab() {
                       onChange={(e) => {
                         const on = e.target.checked;
                         update((t) => { t.steps[si].phases[pi].propagate = on; });
-                        explain(explainPropagate(on));
+                        explain(explainers().explainPropagate(on));
                       }}
                     />
-                    then Propagate
+                    {tt.thenPropagate}
                   </label>
-                  <label className="flex shrink-0 items-center gap-1 text-xs text-zinc-500" title="Hours that pass at the start of this Phase: backups count down">
+                  <label className="flex shrink-0 items-center gap-1 text-xs text-zinc-500" title={tt.hoursTitle}>
                     <Clock size={11} />
                     <NumberInput
                       min={0}
                       className={cn(inputCls, "w-14")}
                       placeholder="0"
                       value={phase.advance_hours || undefined}
-                      onFocus={() => explain(explainAdvanceHours(phase.advance_hours ?? 0))}
+                      onFocus={() => explain(explainers().explainAdvanceHours(phase.advance_hours ?? 0))}
                       onChange={(v) => {
                         const h = Math.max(0, Math.floor(v));
                         update((t) => { if (h > 0) t.steps[si].phases[pi].advance_hours = h; else delete t.steps[si].phases[pi].advance_hours; });
-                        explain(explainAdvanceHours(h));
+                        explain(explainers().explainAdvanceHours(h));
                       }}
-                      onClear={() => { update((t) => { delete t.steps[si].phases[pi].advance_hours; }); explain(explainAdvanceHours(0)); }}
+                      onClear={() => { update((t) => { delete t.steps[si].phases[pi].advance_hours; }); explain(explainers().explainAdvanceHours(0)); }}
                     />
                     h
                   </label>
                   <button
                     type="button"
-                    title="Remove Phase"
+                    title={tt.removePhase}
                     className="shrink-0 text-zinc-400 hover:text-red-600"
-                    onClick={() => { update((t) => { t.steps[si].phases.splice(pi, 1); }); explain(EXPLAIN_REMOVE_PHASE); }}
+                    onClick={() => { update((t) => { t.steps[si].phases.splice(pi, 1); }); explain(explainers().EXPLAIN_REMOVE_PHASE); }}
                   >
                     <Trash2 size={12} />
                   </button>
@@ -208,17 +198,17 @@ export function TimelineTab() {
                         {eventLabel(pe.event)}
                         {/* Shown whenever it can matter, so an every left above a shrunk repeat can be fixed here. */}
                         {(step.repeat > 1 || pe.every > 1) && (
-                          <label className="flex items-center gap-0.5 text-[10px] text-zinc-400" title="Fires on this Step's periods N, 2N, 3N…">
-                            every
+                          <label className="flex items-center gap-0.5 text-[10px] text-zinc-400" title={tt.everyTitle}>
+                            {tt.every}
                             <NumberInput
                               min={1}
                               max={step.repeat}
                               value={pe.every}
-                              onFocus={() => explain(explainEventEvery(eventLabel(pe.event), pe.every, step.repeat))}
+                              onFocus={() => explain(explainers().explainEventEvery(eventLabel(pe.event), pe.every, step.repeat))}
                               onChange={(v) => {
                                 const n = Math.max(1, Math.floor(v));
                                 update((t) => { t.steps[si].phases[pi].events[ei].every = n; });
-                                explain(explainEventEvery(eventLabel(pe.event), n, step.repeat));
+                                explain(explainers().explainEventEvery(eventLabel(pe.event), n, step.repeat));
                               }}
                               className="w-8 rounded border border-zinc-200 bg-transparent py-0 px-0.5 dark:bg-transparent text-center text-[10px] text-zinc-700 focus:border-blue-400 focus:outline-none dark:border-zinc-600 dark:text-zinc-200"
                             />
@@ -227,7 +217,7 @@ export function TimelineTab() {
                         <button
                           type="button"
                           className="text-zinc-400 hover:text-red-600"
-                          onClick={() => { update((t) => { t.steps[si].phases[pi].events.splice(ei, 1); }); explain(explainPhaseEvent(eventLabel(pe.event), false)); }}
+                          onClick={() => { update((t) => { t.steps[si].phases[pi].events.splice(ei, 1); }); explain(explainers().explainPhaseEvent(eventLabel(pe.event), false)); }}
                         >
                           <X size={10} />
                         </button>
@@ -240,25 +230,25 @@ export function TimelineTab() {
                         const id = e.target.value;
                         if (!id) return;
                         update((t) => { t.steps[si].phases[pi].events.push({ event: id, every: 1 }); });
-                        explain(explainPhaseEvent(eventLabel(id), true));
+                        explain(explainers().explainPhaseEvent(eventLabel(id), true));
                       }}
                     >
-                      <option value="">+ add Event…</option>
+                      <option value="">{tt.addEvent}</option>
                       <EventOptions events={events} />
                     </select>
                     <button
                       type="button"
-                      title="Create a Temporal-Simulation-only Event in Config → Events; it joins this Phase when you save"
+                      title={tt.createEventTitle}
                       className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30"
                       onClick={() => createEvent(si, pi)}
                     >
-                      <CalendarPlus size={11} /> Create new Event
+                      <CalendarPlus size={11} /> {tt.createEvent}
                     </button>
                   </div>
                 </div>
               ))}
-              <SmallButton onClick={() => { update((t) => { t.steps[si].phases.push(newPhase(true)); }); explain(EXPLAIN_ADD_PHASE); }}>
-                <Plus size={11} /> Add Phase
+              <SmallButton onClick={() => { update((t) => { t.steps[si].phases.push(newPhase(true)); }); explain(explainers().EXPLAIN_ADD_PHASE); }}>
+                <Plus size={11} /> {tt.addPhase}
               </SmallButton>
             </div>
           </div>
@@ -266,7 +256,7 @@ export function TimelineTab() {
       })}
 
       <SmallButton tone="accent" onClick={addStep}>
-        <Plus size={11} /> Add Step
+        <Plus size={11} /> {tt.addStep}
       </SmallButton>
 
     </div>

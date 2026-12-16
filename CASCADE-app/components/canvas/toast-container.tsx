@@ -5,6 +5,7 @@ import { X, CheckCircle, AlertTriangle, XCircle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 import type { Toast } from "@/store/ui-store";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Single toast
@@ -30,6 +31,7 @@ const VARIANT_ICONS: Record<NonNullable<Toast["variant"]>, React.ReactNode> = {
 function ToastItem({ toast }: { toast: Toast }) {
   const dismissToast = useUiStore((s) => s.dismissToast);
   const variant = toast.variant ?? "info";
+  const dismissLabel = useMessages().canvas.dismiss;
 
   useEffect(() => {
     if (!toast.durationMs) return;
@@ -58,7 +60,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button
         onClick={() => dismissToast(toast.id)}
         className="ml-1 shrink-0 opacity-70 hover:opacity-100 transition-opacity"
-        aria-label="Dismiss"
+        aria-label={dismissLabel}
       >
         <X size={13} />
       </button>

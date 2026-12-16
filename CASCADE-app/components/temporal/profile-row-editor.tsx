@@ -11,18 +11,20 @@ import { Copy, Trash2, X } from "lucide-react";
 import { nanoid } from "nanoid";
 import { useTemporalSimulationStore } from "@/store/temporal-simulation-store";
 import { useProjectDataStore } from "@/store/project-data-store";
-import { explainProfileWrite } from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import { firesEvery } from "@/lib/timeline-plan";
 import { OPERAND_FACTORS, hasFactors, valueFitsOp } from "@/lib/schemas/attribute-operation";
 import type { ProfileRow } from "@/lib/temporal-simulation-text";
 import { NumberInput } from "@/components/ui/number-input";
 import { OpSelect, TargetModeToggle, TargetPicker } from "./operation-target";
 import { Field, SmallButton, TextBackedInput, describeRow, formatPath, inputCls, parsePath, parseValue, usePlan } from "./fields";
+import { useMessages } from "@/lib/i18n";
 
 export function ProfileRowEditor({ row, onClose, onSelect }: { row: ProfileRow; onClose: () => void; onSelect: (id: string) => void }) {
   const { updateProfile, updateRow } = useTemporalSimulationStore.getState();
   const plan = usePlan();
   const labels = useMemo(() => plan.periods.map((p) => p.label), [plan]);
+  const rt = useMessages().temporal.row;
 
   function edit(patch: Partial<Omit<ProfileRow, "id" | "values">>) {
     updateRow(row.id, (r) => {
@@ -36,12 +38,12 @@ export function ProfileRowEditor({ row, onClose, onSelect }: { row: ProfileRow; 
   return (
     <div className="rounded-lg border border-blue-200 p-3 dark:border-blue-900" onFocus={() => describeRow(row)}>
       <div className="mb-2 flex items-center gap-2">
-        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">Profile row</span>
-        <span className="text-[11px] text-zinc-400">its values are the cells above</span>
+        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">{rt.title}</span>
+        <span className="text-[11px] text-zinc-400">{rt.subtitle}</span>
         <span className="flex-1" />
         <button
           type="button"
-          title="Duplicate"
+          title={rt.duplicate}
           className="text-zinc-400 hover:text-blue-600"
           onClick={() => {
             const copy = { ...row, id: nanoid() };
@@ -53,22 +55,22 @@ export function ProfileRowEditor({ row, onClose, onSelect }: { row: ProfileRow; 
         </button>
         <button
           type="button"
-          title="Remove row"
+          title={rt.remove}
           className="text-zinc-400 hover:text-red-600"
           onClick={() => updateProfile((rows) => { rows.splice(rows.findIndex((r) => r.id === row.id), 1); })}
         >
           <Trash2 size={12} />
         </button>
-        <button type="button" title="Close" className="text-zinc-400 hover:text-zinc-700" onClick={onClose}>
+        <button type="button" title={rt.close} className="text-zinc-400 hover:text-zinc-700" onClick={onClose}>
           <X size={12} />
         </button>
       </div>
 
       <div className="grid grid-cols-[auto_2fr_1fr_2fr] items-end gap-2">
-        <Field label="Applies to">
+        <Field label={rt.appliesTo}>
           <TargetModeToggle target={row} onChange={edit} />
         </Field>
-        <Field label="Path (comma-separated)">
+        <Field label={rt.path}>
           <TextBackedInput
             key={`${row.id}-path`}
             initial={formatPath(row.path)}
@@ -76,10 +78,10 @@ export function ProfileRowEditor({ row, onClose, onSelect }: { row: ProfileRow; 
             onCommit={(t) => edit({ path: parsePath(t) })}
           />
         </Field>
-        <Field label="Op">
+        <Field label={rt.op}>
           <OpSelect value={row.op} onChange={(op) => edit({ op })} />
         </Field>
-        <Field label="× of the Element's (optional)">
+        <Field label={rt.of}>
           <TextBackedInput
             key={`${row.id}-of`}
             initial={row.of ? formatPath(row.of) : ""}
@@ -113,18 +115,19 @@ export function ProfileRowEditor({ row, onClose, onSelect }: { row: ProfileRow; 
 function FactorPickers({ row, onChange }: { row: ProfileRow; onChange: (patch: Partial<Pick<ProfileRow, "parameter" | "series">>) => void }) {
   const parameters = useTemporalSimulationStore((s) => s.parameters);
   const series = useProjectDataStore((s) => s.series);
+  const rt = useMessages().temporal.row;
   const options = (names: string[], current: string | undefined) => (current && !names.includes(current) ? [...names, current] : names);
   return (
     <div className="mt-2 grid grid-cols-2 gap-2">
-      <Field label="× Parameter (optional)">
+      <Field label={rt.parameter}>
         <select className={inputCls} value={row.parameter ?? ""} onChange={(e) => onChange({ parameter: e.target.value || undefined })}>
-          <option value="">none</option>
+          <option value="">{rt.none}</option>
           {options(parameters.map((p) => p.name), row.parameter).map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </Field>
-      <Field label="× Series at the period (optional)">
+      <Field label={rt.series}>
         <select className={inputCls} value={row.series ?? ""} onChange={(e) => onChange({ series: e.target.value || undefined })}>
-          <option value="">none</option>
+          <option value="">{rt.none}</option>
           {options(series.map((x) => x.name), row.series).map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </Field>
@@ -143,6 +146,7 @@ function ValueWriter({ row, labels }: { row: ProfileRow; labels: string[] }) {
   const [chosenFrom, setFrom] = useState(labels[0] ?? "");
   const [chosenTo, setTo] = useState(labels[labels.length - 1] ?? "");
   const [every, setEvery] = useState(1);
+  const rt = useMessages().temporal.row;
 
   // A choice the Timeline no longer has (a renamed or removed Step) falls back to its end,
   // and the selects show what Write will use.
@@ -154,47 +158,47 @@ function ValueWriter({ row, labels }: { row: ProfileRow; labels: string[] }) {
   const span = labels.slice(start, end + 1).filter((_, k) => firesEvery(k, every));
   const parsed = value.trim() === "" ? undefined : parseValue(value);
   const problem =
-    parsed === undefined ? "Type the value first."
-      : !valueFitsOp(row.op, parsed) ? `${row.op} needs a number.`
-        : hasFactors(row) && typeof parsed !== "number" ? "With a factor (× of, × Parameter, × Series), the value is a number."
-        : span.length === 0 ? "The span holds no period." : null;
-  const describe = () => explain(explainProfileWrite(row.op, value, span));
+    parsed === undefined ? rt.typeFirst
+      : !valueFitsOp(row.op, parsed) ? rt.needsNumber(row.op)
+        : hasFactors(row) && typeof parsed !== "number" ? rt.factorNumber
+        : span.length === 0 ? rt.emptySpan : null;
+  const describe = () => explain(explainers().explainProfileWrite(row.op, value, span));
 
   return (
     <div className="mt-2 rounded-md bg-zinc-50 p-2 dark:bg-zinc-800/60" onFocus={(e) => { e.stopPropagation(); describe(); }}>
       <div className="grid grid-cols-[1.2fr_1fr_1fr_0.6fr_auto] items-end gap-2">
-        <Field label={`${hasFactors(row) ? "Factor" : "Value"} (${row.op})`}>
+        <Field label={hasFactors(row) ? rt.factor(row.op) : rt.value(row.op)}>
           <input className={inputCls} value={value} placeholder={row.op === "mul" ? "1.02" : "120"} onChange={(e) => setValue(e.target.value)} />
         </Field>
-        <Field label="From">
+        <Field label={rt.from}>
           <select className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)}>
             {labels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </Field>
-        <Field label="To">
+        <Field label={rt.to}>
           <select className={inputCls} value={to} onChange={(e) => setTo(e.target.value)}>
             {labels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </Field>
-        <Field label="Every">
+        <Field label={rt.every}>
           <NumberInput min={1} className={inputCls} value={every} onChange={(v) => setEvery(Math.max(1, Math.floor(v)))} />
         </Field>
         <div className="flex gap-1 pb-px">
           <SmallButton
             tone="accent"
             disabled={problem !== null}
-            title={problem ?? `Write into ${span.length} cell${span.length === 1 ? "" : "s"}`}
+            title={problem ?? rt.writeTitle(span.length)}
             onClick={() => { writeCells(row.id, span.map((l) => [l, parsed])); describe(); }}
           >
-            Write
+            {rt.write}
           </SmallButton>
-          <SmallButton disabled={span.length === 0} title="Empty these cells" onClick={() => { writeCells(row.id, span.map((l) => [l, undefined])); describe(); }}>
-            Clear
+          <SmallButton disabled={span.length === 0} title={rt.clearTitle} onClick={() => { writeCells(row.id, span.map((l) => [l, undefined])); describe(); }}>
+            {rt.clear}
           </SmallButton>
         </div>
       </div>
       <p className="mt-1 text-[10px] text-zinc-500">
-        {problem ?? `Writes into ${span.length} cell${span.length === 1 ? "" : "s"}: ${span.length <= 6 ? span.join(", ") : `${span.slice(0, 3).join(", ")} … ${span[span.length - 1]}`}${row.op === "set" && span.length > 1 ? ". For set, the first is enough: the value stays until changed" : ""}.`}
+        {problem ?? rt.writes(span.length, span.length <= 6 ? span.join(", ") : `${span.slice(0, 3).join(", ")} … ${span[span.length - 1]}`, row.op === "set" && span.length > 1)}
       </p>
     </div>
   );

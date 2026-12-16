@@ -24,9 +24,10 @@ import type { PlannedPeriod } from "@/lib/timeline-plan";
 import { filterConditions, filterLabel, type FilterableModel } from "@/lib/element-filter";
 import type { ProfileRow } from "@/lib/temporal-simulation-text";
 import { hasFactors, valueFitsOp, type AttributeOperation } from "@/lib/schemas/attribute-operation";
-import { EXPLAIN_STRIP, explainSelectPeriod } from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import type { EventDefinition } from "@/lib/schemas/config";
 import { describeCell, describeRow, parseValue, useEventLookup, usePlan } from "./fields";
+import { getMessages, useMessages, type Messages } from "@/lib/i18n";
 
 const MAX_MARKERS = 3;
 const LABEL_COL = 150;
@@ -51,10 +52,11 @@ const TimeMarker = () => <Clock size={9} className="shrink-0 text-blue-600 dark:
 
 /** What a row acts on, in a few words; a filter in the words its explanation uses. */
 function rowTarget(row: ProfileRow, model: FilterableModel): string {
-  if (row.element !== undefined) return row.element ? filterLabel(row.element, model) : "(choose an Element)";
+  const g = getMessages().temporal.grid;
+  if (row.element !== undefined) return row.element ? filterLabel(row.element, model) : g.chooseElement;
   const f = row.where ?? { kind: "node" as const };
   const conds = filterConditions(f, model.canvases);
-  return `All ${f.kind}s${conds.length ? " " + conds.join(", ") : ""}${f.exclude?.length ? ` − ${f.exclude.length}` : ""}`;
+  return g.allOf(f.kind, `${conds.length ? " " + conds.join(", ") : ""}${f.exclude?.length ? ` − ${f.exclude.length}` : ""}`);
 }
 
 /** For a `set` row: the value each empty cell carries from an earlier one. */
@@ -83,8 +85,8 @@ function splitSeries(text: string): string[] {
 /** A cell's text as a value; empty is no value. */
 const cellValue = (text: string): Value | undefined => (text.trim() === "" ? undefined : parseValue(text));
 
-const periodTitle = (p: PlannedPeriod, eventLabel: (id: string) => string) =>
-  `${p.label}: ${p.phases.map((ph) => `P${ph.index + 1} ${ph.events.map(eventLabel).join(", ") || "no Events"}${ph.propagate ? " → Propagate" : ""}`).join(" · ")}`;
+const periodTitle = (p: PlannedPeriod, eventLabel: (id: string) => string, g: Messages["temporal"]["grid"]) =>
+  `${p.label}: ${p.phases.map((ph) => `P${ph.index + 1} ${ph.events.map(eventLabel).join(", ") || g.noEvents}${ph.propagate ? ` → ${g.propagate}` : ""}`).join(" · ")}`;
 
 /**
  * One cell. Memoised with stable handlers, so editing a cell re-renders only
@@ -111,6 +113,7 @@ const ProfileCell = memo(function ProfileCell({
   const shown = has ? String(row.values[label]) : "";
   /** What is being typed; null = show the stored value. */
   const [draft, setDraft] = useState<string | null>(null);
+  const g = useMessages().temporal.grid;
   const invalid = has && (!valueFitsOp(row.op, row.values[label]) || (hasFactors(row) && typeof row.values[label] !== "number"));
 
   function commit() {
@@ -121,10 +124,10 @@ const ProfileCell = memo(function ProfileCell({
   return (
     <div className={cn("group relative h-7", stepStart ? "border-l-2 border-zinc-300 dark:border-zinc-600" : "border-l border-zinc-100 dark:border-zinc-800")}>
       <input
-        aria-label={`${label} value`}
+        aria-label={g.cellValue(label)}
         value={draft ?? shown}
         placeholder={carried ?? "·"}
-        title={invalid ? (hasFactors(row) ? "with a factor, the value is a number" : `${row.op} needs a number`) : undefined}
+        title={invalid ? (hasFactors(row) ? g.factorNumber : getMessages().temporal.row.needsNumber(row.op)) : undefined}
         onFocus={() => { setDraft(shown); describeCell(row, label, carried); }}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -144,7 +147,7 @@ const ProfileCell = memo(function ProfileCell({
       {(has || (draft !== null && draft.trim() !== "")) && (
         <button
           type="button"
-          title="Repeat this value into the following empty cells"
+          title={g.repeatTitle}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             // The value being typed wins over the stored one, and is committed with the fill.
@@ -163,6 +166,7 @@ const ProfileCell = memo(function ProfileCell({
 
 export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string | null; onSelectRow: (id: string | null) => void }) {
   const rows = useTemporalSimulationStore((s) => s.profile);
+  const g = useMessages().temporal.grid;
   const { updateProfile, writeCells, explain } = useTemporalSimulationStore.getState();
   // Only the row labels read the model, so only a change to them re-renders the grid.
   const targets = useCanvasStore(useShallow((s) => rows.map((r) => rowTarget(r, s))));
@@ -212,30 +216,29 @@ export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string
   }
 
   if (plan.periods.length === 0) {
-    return <p className="rounded-md border border-dashed border-zinc-300 p-3 text-xs text-zinc-400 dark:border-zinc-600">No periods yet — add a Step.</p>;
+    return <p className="rounded-md border border-dashed border-zinc-300 p-3 text-xs text-zinc-400 dark:border-zinc-600">{g.noPeriods}</p>;
   }
 
   const labelCell = "sticky left-0 z-10 bg-white pr-2 dark:bg-zinc-900";
 
   return (
     <div className="rounded-lg border border-zinc-200 p-2 dark:border-zinc-700">
-      <button type="button" onClick={() => explain(EXPLAIN_STRIP)} className="mb-1.5 text-left text-[11px] text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">
-        <span className="font-semibold text-zinc-700 dark:text-zinc-200">At a glance</span> — {plan.periods.length} periods ·{" "}
-        {plan.engineCalls} Propagations · {jumps} time jump{jumps === 1 ? "" : "s"} · {rows.length} profile row{rows.length === 1 ? "" : "s"}
+      <button type="button" onClick={() => explain(explainers().EXPLAIN_STRIP)} className="mb-1.5 text-left text-[11px] text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">
+        <span className="font-semibold text-zinc-700 dark:text-zinc-200">{g.atAGlance}</span> — {g.summary(plan.periods.length, plan.engineCalls, jumps, rows.length)}
       </button>
 
       <div className="overflow-x-auto pb-1">
         <div className="w-max">
           {/* Steps */}
           <div className="grid" style={columns}>
-            <span className={cn(labelCell, "text-[10px] font-medium text-zinc-400")}>Step</span>
-            {groups.map((g) => (
+            <span className={cn(labelCell, "text-[10px] font-medium text-zinc-400")}>{g.step}</span>
+            {groups.map((gr) => (
               <span
-                key={`${g.stepIndex}-${g.periods[0].number}`}
-                style={{ gridColumn: `span ${g.periods.length}` }}
+                key={`${gr.stepIndex}-${gr.periods[0].number}`}
+                style={{ gridColumn: `span ${gr.periods.length}` }}
                 className="truncate border-l-2 border-zinc-300 pl-1 text-[10px] font-medium text-zinc-500 dark:border-zinc-600"
               >
-                Step {g.stepIndex + 1}{g.periods.length > 1 ? ` ×${g.periods.length}` : ""}
+                {g.step} {gr.stepIndex + 1}{gr.periods.length > 1 ? ` ×${gr.periods.length}` : ""}
               </span>
             ))}
           </div>
@@ -243,16 +246,16 @@ export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string
           {/* Events, Phases and label per period */}
           <div className="grid" style={columns}>
             <span className={cn(labelCell, "flex flex-col text-right text-[10px] text-zinc-400")}>
-              <span className="flex h-[30px] items-end justify-end">Events</span>
-              <span className="mt-0.5 h-2 text-[8px] leading-2">Propagate</span>
-              <span className="h-3 text-[9px] leading-3">Period</span>
+              <span className="flex h-[30px] items-end justify-end">{g.events}</span>
+              <span className="mt-0.5 h-2 text-[8px] leading-2">{g.propagate}</span>
+              <span className="h-3 text-[9px] leading-3">{g.period}</span>
             </span>
             {plan.periods.map((p) => (
               <button
                 key={p.number}
                 type="button"
-                onClick={() => explain(explainSelectPeriod(p, eventLabel))}
-                title={periodTitle(p, eventLabel)}
+                onClick={() => explain(explainers().explainSelectPeriod(p, eventLabel))}
+                title={periodTitle(p, eventLabel, g)}
                 className={cn(
                   "flex flex-col items-stretch px-1 hover:bg-zinc-100 dark:hover:bg-zinc-800",
                   stepStarts.has(p.label) ? "border-l-2 border-zinc-300 dark:border-zinc-600" : "border-l border-zinc-100 dark:border-zinc-800",
@@ -260,7 +263,7 @@ export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string
               >
                 <span className="flex h-[30px] items-end gap-px">
                   {p.phases.map((ph) => (
-                    <span key={ph.index} className="flex flex-1 flex-col-reverse items-center gap-px" title={ph.advanceHours > 0 ? `${ph.advanceHours} h pass` : undefined}>
+                    <span key={ph.index} className="flex flex-1 flex-col-reverse items-center gap-px" title={ph.advanceHours > 0 ? g.hoursPass(ph.advanceHours) : undefined}>
                       {ph.advanceHours > 0 && <TimeMarker />}
                       {ph.events.slice(0, MAX_MARKERS).map((id, i) => <EventMarker key={i} type={byId.get(id)?.type} />)}
                       {ph.events.length > MAX_MARKERS && <span className="text-[8px] leading-none text-zinc-500">+{ph.events.length - MAX_MARKERS}</span>}
@@ -283,14 +286,14 @@ export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string
           {/* Profile */}
           <div className="mt-1 grid border-t border-zinc-200 pt-1 dark:border-zinc-700" style={columns}>
             <span className={cn(labelCell, "flex items-center gap-2")}>
-              <span className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-200">Profile</span>
+              <span className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-200">{g.profile}</span>
               <button type="button" onClick={addRow} className="inline-flex items-center gap-0.5 text-[10px] text-blue-700 hover:underline dark:text-blue-400">
-                <Plus size={10} /> row
+                <Plus size={10} /> {g.row}
               </button>
             </span>
             {rows.length === 0 && (
               <span style={{ gridColumn: `span ${plan.periods.length}` }} className="self-center pl-2 text-[10px] text-zinc-400">
-                Known inputs that change over time (a monthly rate, a seasonal demand): one row each, a value per period.
+                {g.profileHint}
               </span>
             )}
           </div>
@@ -310,11 +313,11 @@ export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string
                 >
                   <span className="truncate text-[11px] text-zinc-700 dark:text-zinc-200">{targets[ri]}</span>
                   <span className="truncate text-[9px] text-zinc-400">
-                    {row.op} · {row.path.join(" › ") || "(path)"}
+                    {row.op} · {row.path.join(" › ") || g.path}
                     {row.parameter && <> · × {row.parameter}</>}
                     {row.series && <> · × {row.series}[t]</>}
                     {row.of && <> · × {row.of.join(" › ")}</>}
-                    {Object.keys(row.values).length === 0 && <span className="text-amber-600 dark:text-amber-400"> · no value yet</span>}
+                    {Object.keys(row.values).length === 0 && <span className="text-amber-600 dark:text-amber-400">{g.noValue}</span>}
                   </span>
                 </button>
                 {labels.map((l) => (
@@ -336,25 +339,25 @@ export function TimelineGrid({ selectedRow, onSelectRow }: { selectedRow: string
 
       {outside.length > 0 && (
         <p className="mt-1 text-[10px] text-amber-700 dark:text-amber-400">
-          Values on periods outside the Timeline never apply: {outside.join(", ")}.{" "}
+          {g.outside(outside.join(", "))}{" "}
           <button
             type="button"
             className="underline"
             onClick={() => updateProfile((rs) => { for (const r of rs) for (const l of outside) delete r.values[l]; })}
           >
-            Remove them
+            {g.removeThem}
           </button>
         </p>
       )}
 
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-zinc-500">
-        <span className="flex items-center gap-1"><EventMarker type="hazard" />hazard</span>
-        <span className="flex items-center gap-1"><EventMarker type="disservice" />disservice</span>
-        <span className="flex items-center gap-1"><EventMarker type="restorative" />restorative</span>
-        <span className="flex items-center gap-1"><TimeMarker />time passes</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-green-500" />Phase + Propagation</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm border border-zinc-300 dark:border-zinc-600" />Phase, Events only</span>
-        <span className="flex items-center gap-1"><span className="text-zinc-300 dark:text-zinc-600">160</span>value carried from earlier</span>
+        <span className="flex items-center gap-1"><EventMarker type="hazard" />{g.hazard}</span>
+        <span className="flex items-center gap-1"><EventMarker type="disservice" />{g.disservice}</span>
+        <span className="flex items-center gap-1"><EventMarker type="restorative" />{g.restorative}</span>
+        <span className="flex items-center gap-1"><TimeMarker />{g.timePasses}</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-green-500" />{g.phasePropagation}</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm border border-zinc-300 dark:border-zinc-600" />{g.phaseEvents}</span>
+        <span className="flex items-center gap-1"><span className="text-zinc-300 dark:text-zinc-600">160</span>{g.carried}</span>
       </div>
     </div>
   );

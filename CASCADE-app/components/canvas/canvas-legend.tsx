@@ -23,6 +23,7 @@ import type { HeatmapLegend } from "@/lib/analysis-legend";
 import { LegendView } from "@/components/analysis/legend-view";
 import { FALLBACK_LEVEL_COLOR } from "@/lib/colors";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Canvas Legend — replaces MiniMap, bottom-right overlay
@@ -64,15 +65,16 @@ export function CanvasLegend() {
   const analysisLegend = useAnalysisStore((s) => s.heatmapLegend);
   // Level Mode (ADR-0019 §6) paints over everything, the Analysis Heatmap included.
   const levelPaint = useLevelPaint();
+  const m = useMessages();
   const overlay = levelPaint
-    ? { heading: "Level Mode", legend: levelPaint.legend }
+    ? { id: "level", heading: m.canvas.legend.levelMode, legend: levelPaint.legend }
     : analysisActive && analysisLegend
-      ? { heading: "Analysis", legend: analysisLegend }
+      ? { id: "analysis", heading: m.canvas.legend.analysis, legend: analysisLegend }
       : null;
-  return <LegendPanel key={overlay?.heading ?? "functionality"} overlay={overlay} />;
+  return <LegendPanel key={overlay?.id ?? "functionality"} overlay={overlay} />;
 }
 
-function LegendPanel({ overlay }: { overlay: { heading: string; legend: HeatmapLegend } | null }) {
+function LegendPanel({ overlay }: { overlay: { id: string; heading: string; legend: HeatmapLegend } | null }) {
   const scaleLevels = useConfigStore(useShallow((s) => s.config.functionality_scale));
   const heatmapActive = overlay !== null;
   const heatmapLegend = overlay?.legend ?? null;
@@ -82,12 +84,11 @@ function LegendPanel({ overlay }: { overlay: { heading: string; legend: HeatmapL
   // labelling them is only worth the two lines when there are two.
   const showsBoth = !!(heatmapLegend?.nodes && heatmapLegend?.edges);
 
-  const NODE_TYPES = [
-    { type: "source", label: "Source" },
-    { type: "infrastructure", label: "Infrastructure" },
-    { type: "service", label: "Service" },
-    { type: "personnel", label: "Personnel" },
-  ];
+  const m = useMessages();
+  const NODE_TYPES = ["source", "infrastructure", "service", "personnel"].map((type) => ({
+    type,
+    label: m.domain.nodeType[type],
+  }));
 
   return (
     <div
@@ -141,7 +142,7 @@ function LegendPanel({ overlay }: { overlay: { heading: string; legend: HeatmapL
               /* Functionality levels */
               <div>
                 <div className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">
-                  Functionality
+                  {m.domain.functionality}
                 </div>
                 <div className="space-y-0.5">
                   {[...scaleLevels].reverse().map((lvl) => (
@@ -160,10 +161,10 @@ function LegendPanel({ overlay }: { overlay: { heading: string; legend: HeatmapL
                 nothing on screen said what that meant. */}
             <div>
               <div className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">
-                State
+                {m.canvas.legend.state}
               </div>
               <div
-                title="Functionality Time is the hours left on a backup. The element keeps its current level until the countdown reaches zero, then drops to the worst one. The countdown only moves on a Temporal Jump."
+                title={m.canvas.legend.functionalityTimeHint}
               >
                 <div className="flex items-center gap-1.5">
                   <svg width={13} height={13} style={{ flexShrink: 0 }}>
@@ -176,10 +177,10 @@ function LegendPanel({ overlay }: { overlay: { heading: string; legend: HeatmapL
                       strokeWidth={1.5}
                     />
                   </svg>
-                  <span className="text-zinc-600 dark:text-zinc-400">Functionality Time</span>
+                  <span className="text-zinc-600 dark:text-zinc-400">{m.domain.functionalityTime}</span>
                 </div>
                 <div className="pl-[18px] text-[9px] leading-tight text-zinc-400">
-                  on backup
+                  {m.canvas.legend.onBackup}
                 </div>
               </div>
             </div>
@@ -187,7 +188,7 @@ function LegendPanel({ overlay }: { overlay: { heading: string; legend: HeatmapL
             {/* Node types */}
             <div>
               <div className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">
-                Node Types
+                {m.canvas.legend.nodeTypes}
               </div>
               <div className="space-y-0.5">
                 {NODE_TYPES.map(({ type, label }) => (

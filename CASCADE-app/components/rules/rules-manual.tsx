@@ -5,67 +5,24 @@
  * how the engine interprets it. Pure JSX (no markdown dependency), styled to
  * match the rest of the rules UI (zinc palette, dark-mode aware).
  *
- * This is the canonical, human-readable source of the rule DSL. When the DSL
- * changes, update this component together with the backend parser
+ * The English text below is the canonical, human-readable source of the rule
+ * DSL; `rules-manual-it.tsx` is its Italian translation. When the DSL changes,
+ * update both together with the backend parser
  * (CASCADE-backend/core/rule_parser.py). The grammar and interpretation here
  * mirror that parser and ADR-0003 exactly.
  */
 
-import type { ReactNode } from "react";
+import { useLocaleStore } from "@/store/locale-store";
+import { Block, Callout, Code, Section, Td, Th } from "./rules-manual-parts";
+import { RulesManualIt } from "./rules-manual-it";
 
-/** A short inline code fragment. */
-function Code({ children }: { children: ReactNode }) {
-  return (
-    <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
-      {children}
-    </code>
-  );
-}
-
-/** A larger code block, e.g. a full rule or grammar snippet. */
-function Block({ children }: { children: ReactNode }) {
-  return (
-    <pre className="overflow-x-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-200">
-      {children}
-    </pre>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-/** A callout for the "degradation only" golden rule and similar emphasis. */
-function Callout({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
-      {children}
-    </div>
-  );
-}
-
-function Th({ children }: { children: ReactNode }) {
-  return (
-    <th className="border-b border-zinc-200 px-2 py-1.5 text-left font-medium text-zinc-500 dark:border-zinc-700">
-      {children}
-    </th>
-  );
-}
-
-function Td({ children }: { children: ReactNode }) {
-  return (
-    <td className="border-b border-zinc-100 px-2 py-1.5 align-top text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
-      {children}
-    </td>
-  );
-}
-
+/** The manual in the editor's language. */
 export function RulesManual() {
+  const locale = useLocaleStore((s) => s.locale);
+  return locale === "it" ? <RulesManualIt /> : <RulesManualEn />;
+}
+
+function RulesManualEn() {
   return (
     <div className="space-y-6 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
       <header className="space-y-1">

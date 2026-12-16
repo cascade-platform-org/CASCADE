@@ -14,6 +14,7 @@ import { useShallow } from "zustand/react/shallow";
 import { cn, Field, TextInput, Toggle } from "./primitives";
 import { CANVAS_PALETTE } from "@/lib/colors";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Colour palette for Canvas colour picker
@@ -28,6 +29,8 @@ export function CanvasMeta() {
   const updateCanvasMeta = useCanvasStore((s) => s.updateCanvasMeta);
   const setGraphType = useCanvasStore((s) => s.setGraphType);
   const graphTypes = useConfigStore(useShallow((s) => s.config.graph_types));
+  const msgs = useMessages();
+  const cm = msgs.inspector.canvasMeta;
 
   if (!activeCanvas) return null;
 
@@ -36,14 +39,14 @@ export function CanvasMeta() {
 
   return (
     <div className="p-3">
-      <Field label="Canvas name">
+      <Field label={cm.name}>
         <TextInput
           value={activeCanvas.label ?? ""}
           onChange={(v) => updateCanvasMeta(activeCanvas.id, { label: v })}
         />
       </Field>
 
-      <Field label="Color">
+      <Field label={cm.color}>
         <div className="flex flex-wrap gap-1.5">
           {CANVAS_PALETTE.map((c) => (
             <button
@@ -62,13 +65,13 @@ export function CanvasMeta() {
         </div>
       </Field>
 
-      <Field label="Graph type">
+      <Field label={cm.graphType}>
         <select
           value={activeCanvas.graph.graph_type ?? ""}
           onChange={(e) => setGraphType(e.target.value, activeCanvas.id)}
           className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
         >
-          <option value="">— none —</option>
+          <option value="">{cm.none}</option>
           {graphTypes.map((gt) => (
             <option key={gt.name} value={gt.name}>
               {gt.name}
@@ -78,27 +81,17 @@ export function CanvasMeta() {
               backend special-cases it to run a live EPANET solve instead of
               the normal engine (services/propagation_service.py). Requires
               this canvas's source_inp_content (embedded at import time). */}
-          <option value="epanet">epanet (live WNTR comparison)</option>
+          <option value="epanet">{cm.epanetOption}</option>
         </select>
       </Field>
       {activeCanvas.graph.graph_type === "epanet" && (
         <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest">
-            EPANET mode
+            {cm.epanetMode}
           </p>
-          <p>
-            Propagation on this canvas runs a live WNTR/EPANET solve against
-            the original .inp file instead of the CASCADE engine. Canvas
-            edits (added/removed elements, edited capacities) are not
-            reflected in that solve — only breaking an imported
-            pipe/pump/valve/junction below full functionality is.
-          </p>
+          <p>{cm.epanetNote}</p>
           {!activeCanvas.source_inp_content && (
-            <p className="mt-1 font-medium">
-              No embedded .inp source on this canvas (it predates this
-              feature) — propagation will fail until you re-import it from
-              its .inp file.
-            </p>
+            <p className="mt-1 font-medium">{cm.noInp}</p>
           )}
         </div>
       )}
@@ -107,7 +100,7 @@ export function CanvasMeta() {
         <Toggle
           value={activeCanvas.georeferenced ?? false}
           onChange={(v) => updateCanvasMeta(activeCanvas.id, { georeferenced: v })}
-          label="Georeferenced canvas"
+          label={cm.georeferenced}
         />
       </div>
 
@@ -116,7 +109,7 @@ export function CanvasMeta() {
           {activeCanvas.geo_anchor ? (
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="font-medium text-zinc-700 dark:text-zinc-200">Anchor set</span>
+                <span className="font-medium text-zinc-700 dark:text-zinc-200">{cm.anchorSet}</span>
                 <div className="mt-0.5 text-zinc-400">
                   {activeCanvas.geo_anchor.geo.lat.toFixed(5)}°,{" "}
                   {activeCanvas.geo_anchor.geo.lng.toFixed(5)}°
@@ -126,12 +119,12 @@ export function CanvasMeta() {
                 onClick={() => updateCanvasMeta(activeCanvas.id, { geo_anchor: null })}
                 className="shrink-0 rounded px-2 py-0.5 text-[11px] text-zinc-500 hover:bg-zinc-100 hover:text-red-600 dark:hover:bg-zinc-800"
               >
-                Reset
+                {cm.reset}
               </button>
             </div>
           ) : (
             <span className="text-zinc-400">
-              No anchor — enable the map background to set one.
+              {cm.noAnchor}
             </span>
           )}
         </div>
@@ -140,11 +133,11 @@ export function CanvasMeta() {
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="rounded-md bg-zinc-50 p-2 text-center dark:bg-zinc-800">
           <div className="text-lg font-semibold text-zinc-700 dark:text-zinc-200">{nodeCount}</div>
-          <div className="text-xs text-zinc-400">nodes</div>
+          <div className="text-xs text-zinc-400">{msgs.domain.nodes}</div>
         </div>
         <div className="rounded-md bg-zinc-50 p-2 text-center dark:bg-zinc-800">
           <div className="text-lg font-semibold text-zinc-700 dark:text-zinc-200">{edgeCount}</div>
-          <div className="text-xs text-zinc-400">edges</div>
+          <div className="text-xs text-zinc-400">{msgs.domain.edges}</div>
         </div>
       </div>
     </div>
@@ -162,6 +155,7 @@ export function AllCanvasesMeta() {
   const updateCanvasMeta = useCanvasStore((s) => s.updateCanvasMeta);
   const globalViewLayout = useUiStore((s) => s.globalViewLayout);
   const setGlobalViewLayout = useUiStore((s) => s.setGlobalViewLayout);
+  const cm = useMessages().inspector.canvasMeta;
 
   const totalNodes = new Set(canvases.flatMap((c) => c.graph.node_ids)).size;
   const totalEdges = new Set(canvases.flatMap((c) => c.graph.edge_ids)).size;
@@ -171,28 +165,28 @@ export function AllCanvasesMeta() {
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="rounded-md bg-zinc-50 p-2 text-center dark:bg-zinc-800">
           <div className="text-lg font-semibold text-zinc-700 dark:text-zinc-200">{totalNodes}</div>
-          <div className="text-xs text-zinc-400">total nodes</div>
+          <div className="text-xs text-zinc-400">{cm.totalNodes}</div>
         </div>
         <div className="rounded-md bg-zinc-50 p-2 text-center dark:bg-zinc-800">
           <div className="text-lg font-semibold text-zinc-700 dark:text-zinc-200">{totalEdges}</div>
-          <div className="text-xs text-zinc-400">total edges</div>
+          <div className="text-xs text-zinc-400">{cm.totalEdges}</div>
         </div>
       </div>
 
-      <Field label="View mode">
+      <Field label={cm.viewMode}>
         <div className="flex gap-1">
           {(["merged", "grouped"] as const).map((mode) => (
             <button
               key={mode}
               onClick={() => setGlobalViewLayout(mode)}
               className={cn(
-                "flex-1 rounded border px-2 py-1 text-xs capitalize transition-colors",
+                "flex-1 rounded border px-2 py-1 text-xs transition-colors",
                 globalViewLayout === mode
                   ? "border-blue-500 bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
                   : "border-zinc-200 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800",
               )}
             >
-              {mode}
+              {cm.layout[mode]}
             </button>
           ))}
         </div>
@@ -200,7 +194,7 @@ export function AllCanvasesMeta() {
 
       <div className="mt-2 space-y-2">
         <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-          Canvases
+          {cm.canvases}
         </div>
         {canvases.map((c) => {
           const nodeCount = new Set(c.graph.node_ids.filter((id) => allNodes[id])).size;
@@ -221,7 +215,7 @@ export function AllCanvasesMeta() {
                   </span>
                 </div>
                 <span className="ml-2 shrink-0 text-[11px] text-zinc-400">
-                  {nodeCount}n · {edgeCount}e
+                  {cm.shortCounts(nodeCount, edgeCount)}
                 </span>
               </div>
 
@@ -231,7 +225,7 @@ export function AllCanvasesMeta() {
                   <Toggle
                     value={c.georeferenced ?? false}
                     onChange={(v) => updateCanvasMeta(c.id, { georeferenced: v })}
-                    label="Georeferenced canvas"
+                    label={cm.georeferenced}
                   />
                   {c.georeferenced && (
                     <div className="mt-1 rounded border border-zinc-200 px-2 py-1.5 text-xs dark:border-zinc-700">
@@ -239,7 +233,7 @@ export function AllCanvasesMeta() {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                              Anchor set
+                              {cm.anchorSet}
                             </span>
                             <div className="mt-0.5 text-zinc-400">
                               {c.geo_anchor.geo.lat.toFixed(5)}°,{" "}
@@ -250,12 +244,12 @@ export function AllCanvasesMeta() {
                             onClick={() => updateCanvasMeta(c.id, { geo_anchor: null })}
                             className="shrink-0 rounded px-2 py-0.5 text-[11px] text-zinc-500 hover:bg-zinc-100 hover:text-red-600 dark:hover:bg-zinc-800"
                           >
-                            Reset
+                            {cm.reset}
                           </button>
                         </div>
                       ) : (
                         <span className="text-zinc-400">
-                          No anchor — enable the map background to set one.
+                          {cm.noAnchor}
                         </span>
                       )}
                     </div>

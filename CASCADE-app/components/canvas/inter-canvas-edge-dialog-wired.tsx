@@ -14,6 +14,7 @@ import { useNetworkStore } from "@/store/network-store";
 import { useUiStore } from "@/store/ui-store";
 import { useConfigStore, selectN } from "@/store/config-store";
 import { useShallow } from "zustand/react/shallow";
+import { useMessages } from "@/lib/i18n";
 
 export function InterCanvasEdgeDialogWired() {
   const closeInterCanvasEdgeDialog = useUiStore((s) => s.closeInterCanvasEdgeDialog);
@@ -27,6 +28,7 @@ export function InterCanvasEdgeDialogWired() {
 
   const selectedNodeIds = useNetworkStore((s) => s.selectedNodeIds);
   const n = useConfigStore(selectN);
+  const m = useMessages();
 
   // Determine source node: prefer explicit sourceNodeId, else first selected node
   const resolvedSourceNodeId = sourceNodeId ?? [...selectedNodeIds][0] ?? null;
@@ -38,13 +40,13 @@ export function InterCanvasEdgeDialogWired() {
       <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4">
         <div className="my-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
           <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
-            Select a tail node on the active canvas first, then open the inter-canvas edge dialog.
+            {m.canvas.interCanvas.needTail}
           </p>
           <button
             onClick={closeInterCanvasEdgeDialog}
             className="rounded bg-zinc-100 px-4 py-1.5 text-sm text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
           >
-            Close
+            {m.common.close}
           </button>
         </div>
       </div>

@@ -39,6 +39,7 @@ import type { AttributeOperation } from "@/lib/schemas/attribute-operation";
 import type { EventDefinition } from "@/lib/schemas/config";
 import type { Series } from "@/lib/schemas/series";
 import type { Edge, GraphDiff, GraphSnapshot, Node } from "@/lib/schemas/network";
+import { getMessages } from "@/lib/i18n";
 
 /** What one Propagation returns to the step operator. */
 export interface Propagated {
@@ -165,7 +166,7 @@ export async function runTimeline(input: RunInput): Promise<RunRecord> {
       for (const id of phase.events) {
         const event = byId.get(id);
         if (event) events.push(event);
-        else warnings.push(`${label}: Event "${id}" is not in the configuration and was skipped.`);
+        else warnings.push(getMessages().temporal.problems.eventSkipped(label, id));
       }
 
       // Time passes first (backups count down; an expiry is imposed like an Event's damage).

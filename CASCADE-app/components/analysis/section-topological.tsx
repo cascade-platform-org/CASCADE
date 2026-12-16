@@ -17,6 +17,8 @@ import {
 } from "@/lib/topological-analysis";
 import type { NodeCentralityMetric, EdgeCentralityMetric } from "@/store/analysis-store";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
+import { metricText } from "@/lib/analysis-metric-text";
 
 // Both selectors read the one registry, so a metric offered here is a metric
 // that is fully defined — label, description, weight behaviour and all.
@@ -52,6 +54,12 @@ export function SectionTopological() {
   // Resolved once; the compute handlers close over them.
   const activeNodeDef = scoredMetricById(activeNodeMetric);
   const activeEdgeDef = scoredMetricById(activeEdgeMetric);
+  const msgs = useMessages();
+  const an = msgs.analysis;
+  const nodeMetrics = NODE_METRICS.map((m) => metricText(m, msgs));
+  const edgeMetrics = EDGE_METRICS.map((m) => metricText(m, msgs));
+  const activeNodeText = activeNodeDef && metricText(activeNodeDef, msgs);
+  const activeEdgeText = activeEdgeDef && metricText(activeEdgeDef, msgs);
 
   // Attribute picker: detect available attrs from the live graph
   const attrCtx = useMemo(() => {
@@ -140,9 +148,9 @@ export function SectionTopological() {
     <div className="space-y-5">
       {/* ── Node metrics ── */}
       <div className="space-y-2">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Node Metrics</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.nodeMetrics}</p>
         <div className="space-y-0.5">
-          {NODE_METRICS.map((m) => (
+          {nodeMetrics.map((m) => (
             <button
               key={m.id}
               onClick={() => setActiveNodeMetric(m.id as NodeCentralityMetric)}
@@ -157,13 +165,13 @@ export function SectionTopological() {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="font-medium">{m.label}</span>
                   {m.unweighted && (
-                    <span className="text-[9px] text-zinc-400">(topology only)</span>
+                    <span className="text-[9px] text-zinc-400">{an.topologyOnly}</span>
                   )}
                 </div>
                 <div className="mt-0.5 text-[10px] text-zinc-400">{m.description}</div>
                 {activeNodeMetric === m.id && m.weightMeaning && (
                   <div className="mt-1 text-[10px] italic text-blue-400 dark:text-blue-500">
-                    Weight: {m.weightMeaning}
+                    {an.weightPrefix} {m.weightMeaning}
                   </div>
                 )}
               </div>
@@ -174,9 +182,9 @@ export function SectionTopological() {
 
       {/* ── Edge metrics ── */}
       <div className="space-y-2">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Edge Metrics</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.edgeMetrics}</p>
         <div className="space-y-0.5">
-          {EDGE_METRICS.map((m) => (
+          {edgeMetrics.map((m) => (
             <button
               key={m.id}
               onClick={() => setActiveEdgeMetric(m.id as EdgeCentralityMetric)}
@@ -191,13 +199,13 @@ export function SectionTopological() {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="font-medium">{m.label}</span>
                   {m.unweighted && (
-                    <span className="text-[9px] text-zinc-400">(topology only)</span>
+                    <span className="text-[9px] text-zinc-400">{an.topologyOnly}</span>
                   )}
                 </div>
                 <div className="mt-0.5 text-[10px] text-zinc-400">{m.description}</div>
                 {activeEdgeMetric === m.id && m.weightMeaning && (
                   <div className="mt-1 text-[10px] italic text-blue-400 dark:text-blue-500">
-                    Weight: {m.weightMeaning}
+                    {an.weightPrefix} {m.weightMeaning}
                   </div>
                 )}
               </div>
@@ -209,9 +217,9 @@ export function SectionTopological() {
       {/* ── Weight expression ── */}
       <div className="space-y-2 rounded-lg border border-zinc-100 p-3 dark:border-zinc-800">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-          Weight expression
+          {an.weightExpression}
           {activeNodeUnweighted && (
-            <span className="ml-2 normal-case font-normal text-zinc-400">(ignored for selected node metric)</span>
+            <span className="ml-2 normal-case font-normal text-zinc-400">{an.ignoredForNode}</span>
           )}
         </p>
 
@@ -222,7 +230,7 @@ export function SectionTopological() {
             onChange={(e) => setExprInput(e.target.value)}
             onBlur={commitExpr}
             onKeyDown={(e) => { if (e.key === "Enter") { e.currentTarget.blur(); } }}
-            placeholder="e.g. capacity * n_importance"
+            placeholder={an.weightPlaceholder}
             className="flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs font-mono text-zinc-700 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
           />
           {exprPreview !== null && (
@@ -237,7 +245,7 @@ export function SectionTopological() {
           <div className="space-y-1.5">
             {attrCtx.edgeAttrs.length > 0 && (
               <div className="flex flex-wrap gap-1">
-                <span className="text-[10px] text-zinc-400 self-center">edge:</span>
+                <span className="text-[10px] text-zinc-400 self-center">{an.edgeChips}</span>
                 {attrCtx.edgeAttrs.map((a) => (
                   <button key={a} onClick={() => insertToken(a)}
                     className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono text-zinc-600 hover:bg-blue-50 hover:text-blue-700 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-blue-900/30">
@@ -248,7 +256,7 @@ export function SectionTopological() {
             )}
             {attrCtx.nodeAttrs.length > 0 && (
               <div className="flex flex-wrap gap-1">
-                <span className="text-[10px] text-zinc-400 self-center">node (target):</span>
+                <span className="text-[10px] text-zinc-400 self-center">{an.nodeChips}</span>
                 {attrCtx.nodeAttrs.map((a) => (
                   <button key={a} onClick={() => insertToken(`n_${a}`)}
                     className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono text-violet-600 hover:bg-violet-50 dark:bg-zinc-700 dark:text-violet-300 dark:hover:bg-violet-900/30">
@@ -258,7 +266,7 @@ export function SectionTopological() {
               </div>
             )}
             <div className="flex gap-1">
-              <span className="text-[10px] text-zinc-400 self-center">ops:</span>
+              <span className="text-[10px] text-zinc-400 self-center">{an.opsChips}</span>
               {["+", "-", "*", "/", "(", ")"].map((op) => (
                 <button key={op} onClick={() => insertToken(op)}
                   className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-700 dark:text-zinc-300">
@@ -267,7 +275,7 @@ export function SectionTopological() {
               ))}
               <button onClick={() => setExprInput("1")}
                 className="ml-1 rounded border border-zinc-200 px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
-                uniform
+                {an.uniform}
               </button>
             </div>
           </div>
@@ -282,7 +290,7 @@ export function SectionTopological() {
           className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300"
         >
           {computingNode ? <RefreshCw size={12} className="animate-spin" /> : <BarChart3 size={12} />}
-          {computingNode ? "…" : "Node"}
+          {computingNode ? "…" : an.node}
         </button>
         <button
           onClick={handleComputeEdge}
@@ -290,7 +298,7 @@ export function SectionTopological() {
           className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300"
         >
           {computingEdge ? <RefreshCw size={12} className="animate-spin" /> : <BarChart3 size={12} />}
-          {computingEdge ? "…" : "Edge"}
+          {computingEdge ? "…" : an.edge}
         </button>
         <button
           onClick={handleComputeBoth}
@@ -298,7 +306,7 @@ export function SectionTopological() {
           className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-2 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {computing ? <RefreshCw size={12} className="animate-spin" /> : <Layers size={12} />}
-          {computing ? "…" : "Both"}
+          {computing ? "…" : an.both}
         </button>
       </div>
 
@@ -309,8 +317,8 @@ export function SectionTopological() {
           // user can change the selection without recomputing, and the legend must
           // describe the colours actually on screen.
           title={[
-            nodeResult && (NODE_METRICS.find((m) => m.id === nodeResult.metric)?.label ?? nodeResult.metric),
-            edgeResult && (EDGE_METRICS.find((m) => m.id === edgeResult.metric)?.label ?? edgeResult.metric),
+            nodeResult && (nodeMetrics.find((m) => m.id === nodeResult.metric)?.label ?? nodeResult.metric),
+            edgeResult && (edgeMetrics.find((m) => m.id === edgeResult.metric)?.label ?? edgeResult.metric),
           ].filter(Boolean).join(" · ")}
           result={nodeResult ?? undefined}
           edgeResult={edgeResult ?? undefined}
@@ -323,7 +331,7 @@ export function SectionTopological() {
           <div className="space-y-2">
             {nodeResult && edgeResult && (
               <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-                Node — {activeNodeDef?.label}
+                {an.nodeOf(activeNodeText?.label ?? "")}
               </p>
             )}
             <ResultsList result={nodeResult} />
@@ -333,7 +341,7 @@ export function SectionTopological() {
           <div className="space-y-2">
             {nodeResult && edgeResult && (
               <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-                Edge — {activeEdgeDef?.label}
+                {an.edgeOf(activeEdgeText?.label ?? "")}
               </p>
             )}
             <ResultsList result={edgeResult} />
@@ -346,10 +354,10 @@ export function SectionTopological() {
         <div className="rounded-lg border border-zinc-100 p-3 dark:border-zinc-800">
           <PercolationChart
             curve={percolationCurve}
-            title={`Percolation — ${activeNodeDef?.label}`}
+            title={an.percolationOf(activeNodeText?.label ?? "")}
           />
           <p className="mt-1 text-[10px] text-zinc-400">
-            Targeted attack: nodes removed highest→lowest by {activeNodeDef?.label}.
+            {an.targetedAttack(activeNodeText?.label ?? "")}
           </p>
         </div>
       )}
@@ -357,7 +365,7 @@ export function SectionTopological() {
       {!nodeResult && !edgeResult && !computing && (
         <div className="py-8 text-center text-xs text-zinc-400">
           <BarChart3 className="mx-auto mb-2 opacity-30" size={28} />
-          Select metrics and click Node, Edge, or Both.
+          {an.selectNodeEdgeBoth}
         </div>
       )}
     </div>

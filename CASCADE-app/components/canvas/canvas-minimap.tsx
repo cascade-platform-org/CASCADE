@@ -21,6 +21,7 @@ import { useConfigStore } from "@/store/config-store";
 import { useUiStore } from "@/store/ui-store";
 import { levelColor } from "@/lib/colors";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 const WIDTH = 180;
 const HEIGHT = 120;
@@ -32,12 +33,13 @@ export function CanvasMiniMap() {
   const scale = useConfigStore(useShallow((s) => s.config.functionality_scale));
   const open = useUiStore((s) => s.minimapOpen);
   const setOpen = useUiStore((s) => s.setMinimapOpen);
+  const mm = useMessages().canvas.minimap;
 
   if (!open) {
     return (
       <Panel position="bottom-left" style={{ marginBottom: ABOVE_ZOOM }} data-export-ignore>
-        <button type="button" className={BUTTON} title="Show the overview map" onClick={() => setOpen(true)}>
-          <MapIcon size={12} /> Map
+        <button type="button" className={BUTTON} title={mm.show} onClick={() => setOpen(true)}>
+          <MapIcon size={12} /> {mm.map}
         </button>
       </Panel>
     );
@@ -63,7 +65,7 @@ export function CanvasMiniMap() {
         nodeStrokeWidth={0}
         bgColor={brandColor("neutral", 50)}
         maskColor={`${brandColor("neutral", 300)}88`}
-        ariaLabel="Overview of the whole network"
+        ariaLabel={mm.aria}
       />
       {/* The fold button rides on the map's top-right corner. */}
       <Panel
@@ -71,7 +73,7 @@ export function CanvasMiniMap() {
         style={{ marginBottom: ABOVE_ZOOM + HEIGHT - 22, marginLeft: 15 + WIDTH - 24 }}
         data-export-ignore
       >
-        <button type="button" className={BUTTON} title="Hide the overview map" aria-label="Hide the overview map"
+        <button type="button" className={BUTTON} title={mm.hide} aria-label={mm.hide}
           onClick={() => setOpen(false)}>
           <Minus size={12} />
         </button>

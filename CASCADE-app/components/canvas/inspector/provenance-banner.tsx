@@ -14,6 +14,7 @@ import type { Provenance } from "@/lib/schemas/provenance";
 import { useCanvasStore } from "@/store/canvas-store";
 import { runWithHistory } from "@/lib/run-with-history";
 import { confirmed, isUnconfirmed } from "@/lib/provenance";
+import { useMessages } from "@/lib/i18n";
 
 export function ProvenanceBanner({ nodeIds, edgeIds }: { nodeIds: readonly string[]; edgeIds: readonly string[] }) {
   const nodes = useCanvasStore((s) => s.nodes);
@@ -23,6 +24,7 @@ export function ProvenanceBanner({ nodeIds, edgeIds }: { nodeIds: readonly strin
     ...edgeIds.flatMap((id) => (edges[id] ? [{ kind: "edge" as const, el: edges[id] }] : [])),
   ];
   const open = items.filter((x) => isUnconfirmed(x.el));
+  const pv = useMessages().inspector.provenance;
 
   function confirmAll() {
     const s = useCanvasStore.getState();
@@ -42,9 +44,9 @@ export function ProvenanceBanner({ nodeIds, edgeIds }: { nodeIds: readonly strin
   if (open.length === 0) return null;
   return (
     <p className="flex items-center gap-1 border-b border-amber-100 bg-amber-50 px-4 py-1.5 text-[11px] text-amber-900 dark:border-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-      <Sparkles size={11} /> {open.length} of the selected {open.length === 1 ? "was" : "were"} added through LLM Design, unconfirmed.
+      <Sparkles size={11} /> {pv.selectedUnconfirmed(open.length)}
       <button type="button" onClick={confirmAll} className="ml-auto flex items-center gap-0.5 rounded bg-white/70 px-1.5 py-0.5 hover:bg-white dark:bg-zinc-800 dark:hover:bg-zinc-700">
-        <CheckCheck size={11} /> Confirm all
+        <CheckCheck size={11} /> {pv.confirmAll}
       </button>
     </p>
   );
@@ -61,6 +63,7 @@ export function ProvenanceNote({ provenance: p, onConfirm, unconfirmedNote, clas
   unconfirmedNote?: string;
   className?: string;
 }) {
+  const pv = useMessages().inspector.provenance;
   return (
     <div className={cn(
       "text-[11px]",
@@ -71,10 +74,10 @@ export function ProvenanceNote({ provenance: p, onConfirm, unconfirmedNote, clas
     )}
     >
       <p className="flex items-center gap-1 font-medium">
-        <Sparkles size={11} /> Added through LLM Design{p.confirmed ? "" : `, unconfirmed${unconfirmedNote ? `: ${unconfirmedNote}` : ""}`}
+        <Sparkles size={11} /> {pv.added}{p.confirmed ? "" : pv.unconfirmed(unconfirmedNote)}
         {!p.confirmed && (
           <button type="button" onClick={onConfirm} className="ml-auto flex items-center gap-0.5 rounded bg-white/70 px-1.5 py-0.5 hover:bg-white dark:bg-zinc-800 dark:hover:bg-zinc-700">
-            <CheckCheck size={11} /> Confirm
+            <CheckCheck size={11} /> {pv.confirm}
           </button>
         )}
       </p>

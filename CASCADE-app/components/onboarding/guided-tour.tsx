@@ -32,6 +32,9 @@ import { useAnalysisStore } from "@/store/analysis-store";
 import { missingTourAnchors, type TourStep } from "@/lib/tour/types";
 import { TOURS, type TourId } from "@/lib/tour/registry";
 import { startTour } from "@/lib/tour/start-tour";
+import { useMessages } from "@/lib/i18n";
+import { useLocaleStore } from "@/store/locale-store";
+import { localizeTourStep } from "@/lib/tour/localize";
 
 /** Any store a `waitFor` predicate might read. */
 const WATCHED = [
@@ -135,6 +138,8 @@ export function GuidedTour() {
 function TourRunner({ tourId }: { tourId: string }) {
   const { steps } = TOURS[tourId as TourId];
   const endTour = useUiStore((s) => s.endTour);
+  const locale = useLocaleStore((s) => s.locale);
+  const o = useMessages().onboarding;
 
   const [index, setIndex] = useState(0);
   /** What the ring is drawn around. */
@@ -230,6 +235,8 @@ function TourRunner({ tourId }: { tourId: string }) {
   if (!step || typeof document === "undefined") return null;
 
   const { left, top } = place(cardRect, step.side ?? "bottom", size.w, size.h);
+  // Only the words change with the language; the step's anchor and gate stay.
+  const text = localizeTourStep(tourId, step, locale);
 
   return createPortal(
     <>
@@ -252,7 +259,7 @@ function TourRunner({ tourId }: { tourId: string }) {
       <div
         ref={cardRef}
         role="dialog"
-        aria-label={step.title}
+        aria-label={text.title}
         className="fixed z-[9999] flex flex-col rounded-lg border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-800"
         // A cap, not a fixed height: a long step on a short viewport scrolls its
         // prose while the title and the buttons stay put, so neither end of the
@@ -266,14 +273,14 @@ function TourRunner({ tourId }: { tourId: string }) {
       >
         <button
           onClick={close}
-          aria-label="End tour"
+          aria-label={o.endTour}
           className="absolute right-1.5 top-1.5 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-700"
         >
           <X size={13} />
         </button>
 
         <p className="shrink-0 pr-5 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-          {step.title}
+          {text.title}
         </p>
 
         {/* The only part that scrolls. `min-h-0` is what lets a flex child be
@@ -282,18 +289,18 @@ function TourRunner({ tourId }: { tourId: string }) {
           {/* pre-line: a step may set a rule or a formula on its own line, and a
               collapsed newline would run it into the prose. */}
           <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-            {step.body}
+            {text.body}
           </p>
-          {step.waitHint && (
+          {text.waitHint && (
             <p className="mt-2 text-xs italic text-blue-600 dark:text-blue-400">
-              {step.waitHint}
+              {text.waitHint}
             </p>
           )}
         </div>
 
         <div className="mt-3 flex shrink-0 items-center justify-between">
           <span className="text-[11px] text-zinc-400">
-            {index + 1} of {steps.length}
+            {o.stepOf(index + 1, steps.length)}
           </span>
           <div className="flex items-center gap-1.5">
             {index > 0 && (
@@ -301,7 +308,7 @@ function TourRunner({ tourId }: { tourId: string }) {
                 onClick={() => setIndex((i) => i - 1)}
                 className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-700"
               >
-                Back
+                {o.back}
               </button>
             )}
             {/* A tour that ends where another begins says so, rather than
@@ -314,14 +321,14 @@ function TourRunner({ tourId }: { tourId: string }) {
                 }}
                 className="rounded-md border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-900/30"
               >
-                {TOURS[step.nextTour as TourId].label} →
+                {o.tours[step.nextTour].label} →
               </button>
             )}
             <button
               onClick={isLast ? close : next}
               className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700"
             >
-              {isLast ? "Done" : "Next"}
+              {isLast ? o.done : o.next}
             </button>
           </div>
         </div>

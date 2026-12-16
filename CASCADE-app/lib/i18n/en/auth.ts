@@ -1,0 +1,87 @@
+/** Sign-in screen, account menu, sign-in callback, and the session-restore prompt. */
+export const auth = {
+  welcome: "Welcome to CASCADE",
+  sessionExpired:
+    "Your session expired — please sign in again to continue where you left off. Local work is unaffected.",
+  needsHttps: "Sign-in needs a secure connection (https). Open CASCADE over https and try again.",
+  storageBlocked:
+    "Sign-in needs browser storage, which looks blocked (private-browsing mode, or site data turned off). Allow site data for this page and try again.",
+  openingGoogle: "Opening Google…",
+  continueGoogle: "Continue with Google",
+  openingSignIn: "Opening sign-in…",
+  signInEmail: "Sign in with email",
+  signIn: "Sign in",
+  openingSignUp: "Opening sign-up…",
+  createAccount: "Create account",
+  orGuest: "or continue without an account",
+  name: "Name",
+  optional: "(optional)",
+  namePlaceholder: "Left blank → a random name is used",
+  continueGuest: "Continue as a Guest",
+  guestNote:
+    "Guests and viewers can build, analyse, and save locally. Running the propagation engine and server sync require an account.",
+  guestAdjectives: ["Swift", "Calm", "Bright", "Quiet", "Bold", "Clever", "Gentle", "Brave"],
+  guestAnimals: ["Otter", "Falcon", "Heron", "Fox", "Lynx", "Ibis", "Marten", "Wren"],
+  guestName: (adjective: string, animal: string) => `${adjective} ${animal}`,
+  // Account menu
+  guest: "Guest",
+  user: "User",
+  adminLocal: "Admin (local)",
+  fileAndSync: "File & sync",
+  manageUsers: "Manage users",
+  switchAccount: "Switch account",
+  signOut: "Sign out",
+  preparingDownload: "Preparing download…",
+  downloadData: "Download my data",
+  deleteConfirm:
+    "Delete your account permanently? This removes your login and server-side records. Projects saved as local files are NOT deleted.",
+  deleteAccount: "Delete account",
+  // Anonymous banner
+  anonymousMode: "Anonymous mode —",
+  anonymousAvailable: "editing, analysis, and local file save are fully available.",
+  anonymousNeeds: "Propagation and server sync require sign-in.",
+  dismiss: "Dismiss",
+  // OIDC callback
+  callback: {
+    access_denied: "Sign-in was cancelled or not granted. You can try again when you're ready.",
+    login_required: "Sign-in needs you to log in again. Please start over from CASCADE.",
+    other: "Sign-in didn't complete. Please return to CASCADE and try again.",
+    incomplete: "This sign-in link is incomplete. Please start again from CASCADE.",
+    expired:
+      "This sign-in link has expired or was opened in a different browser. Please return to CASCADE and sign in again.",
+    email_not_verified:
+      "Your email address isn't verified yet. Open the verification link we emailed you, then sign in again.",
+    network_error: "Couldn't reach CASCADE to finish signing in. Check your connection and try again.",
+    failed: "Sign-in couldn't be completed. Please try again.",
+  },
+  backToCascade: "Back to CASCADE",
+  signingIn: "Signing you in…",
+  // Session restore
+  loading: "Loading…",
+  restoreTitle: "Restore last session?",
+  savedAt: (when: string) => `Saved ${when}`,
+  downloadRecovery: "Click to download the recovery file",
+  pathCopied: "Path copied!",
+  browserCache: "Stored in browser cache",
+  restore: "Restore",
+  startFresh: "Start fresh",
+  admin: {
+    loadFailed: "Failed to load users.",
+    deleteConfirm: (who: string) =>
+      `Delete ${who} permanently? This erases the account in both the app and the identity provider.`,
+    needsRole: "User management requires a signed-in manager or admin account.",
+    back: "Back",
+    title: "User management",
+    refresh: "Refresh",
+    user: "User",
+    role: "Role",
+    actions: "Actions",
+    loadingUsers: "Loading users…",
+    noUsers: "No users yet.",
+    you: "you",
+    ownRole: "You cannot change your own role — ask another admin (avoids locking yourself out).",
+    ownDelete: "Use 'Delete account' in your own profile menu instead.",
+    deleteTitle: "Delete account (app + identity provider)",
+    note: "Role changes and deletions are audited. Granting or removing admin requires an admin account; deletion erases the user in the identity provider too (GDPR).",
+  },
+};

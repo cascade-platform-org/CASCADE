@@ -53,6 +53,7 @@ import { anchorFlowToGeo } from "@/lib/geo-utils";
 import { nodeTypes, toRFNode, expandBoundsForLabels } from "./cascade-node";
 import { edgeTypes, toRFEdge, FloatingConnectionLine } from "./cascade-edge";
 import { CanvasLegend } from "./canvas-legend";
+import { getMessages } from "@/lib/i18n";
 
 
 // Stable reference — avoids new array on every render (which causes ReactFlow's
@@ -356,7 +357,7 @@ function FlowCanvas() {
       const node: CascadeNode = {
         ...tpl,
         id: `node-${nanoid(8)}`,
-        label: tpl.label ?? selectedNodeTemplate ?? "New Node",
+        label: tpl.label ?? selectedNodeTemplate ?? getMessages().canvas.newNode,
         node_type: tpl.node_type ?? "Service",
         functionality: n,
         position,
@@ -571,7 +572,7 @@ function FlowCanvas() {
       if (e.key === "r" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         const cleared = useCanvasStore.getState().clearEvent();
-        if (!cleared && !runShown) pushToast({ message: "No event to clear", variant: "info", durationMs: 2000 });
+        if (!cleared && !runShown) pushToast({ message: getMessages().canvas.noEventToClear, variant: "info", durationMs: 2000 });
         return;
       }
 
@@ -626,7 +627,7 @@ function FlowCanvas() {
   if (!activeCanvas) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-zinc-400">
-        No canvas selected.
+        {getMessages().canvas.noCanvasSelected}
       </div>
     );
   }

@@ -7,13 +7,16 @@ import { useUiStore, type ActiveTool } from "@/store/ui-store";
 import { useNetworkStore } from "@/store/network-store";
 import { useConfigStore } from "@/store/config-store";
 import { useShallow } from "zustand/react/shallow";
+import { useMessages, type Messages } from "@/lib/i18n";
 
-const TOOLS: { tool: ActiveTool; icon: React.ReactNode; title: string; key: string }[] = [
-  { tool: "select",            icon: <MousePointer2 size={16} />, title: "Select",              key: "V" },
-  { tool: "add-node",          icon: <Plus size={16} />,          title: "Add Node",             key: "N" },
-  { tool: "add-edge",          icon: <Spline size={16} />,        title: "Add Edge",             key: "E" },
-  { tool: "pan",               icon: <Hand size={16} />,          title: "Pan",                  key: "H" },
-  { tool: "inter-canvas-edge", icon: <ArrowLeftRight size={16} />, title: "Inter-Canvas Edge",   key: "" },
+type ToolName = keyof Messages["canvas"]["tools"];
+
+const TOOLS: { tool: ActiveTool; icon: React.ReactNode; name: ToolName; key: string }[] = [
+  { tool: "select",            icon: <MousePointer2 size={16} />, name: "select",          key: "V" },
+  { tool: "add-node",          icon: <Plus size={16} />,          name: "addNode",         key: "N" },
+  { tool: "add-edge",          icon: <Spline size={16} />,        name: "addEdge",         key: "E" },
+  { tool: "pan",               icon: <Hand size={16} />,          name: "pan",             key: "H" },
+  { tool: "inter-canvas-edge", icon: <ArrowLeftRight size={16} />, name: "interCanvasEdge", key: "" },
 ];
 
 export function Toolbox() {
@@ -25,6 +28,7 @@ export function Toolbox() {
   const selectedNodeIds = useNetworkStore((s) => s.selectedNodeIds);
   const nodeDefaults = useConfigStore(useShallow((s) => s.config.node_defaults ?? {}));
   const [templatePopoverOpen, setTemplatePopoverOpen] = useState(false);
+  const m = useMessages();
 
   const templateNames = Object.keys(nodeDefaults);
 
@@ -39,8 +43,9 @@ export function Toolbox() {
 
   return (
     <div className="relative flex w-12 shrink-0 flex-col items-center gap-1 border-r border-zinc-200 bg-white py-2 dark:border-zinc-800 dark:bg-zinc-900">
-      {TOOLS.map(({ tool, icon, title, key }) => {
+      {TOOLS.map(({ tool, icon, name, key }) => {
         const isAddNode = tool === "add-node";
+        const title = m.canvas.tools[name];
         return (
           <div
             key={tool}
@@ -80,10 +85,10 @@ export function Toolbox() {
               <div className="absolute left-full top-0 z-50 w-44 pl-1">
               <div className="rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
                 <p className="px-3 pb-1 pt-1.5 text-xs font-semibold text-zinc-400">
-                  Node template
+                  {m.canvas.nodeTemplate}
                 </p>
                 <p className="px-3 pb-2 text-xs text-zinc-400 italic">
-                  Click canvas to place
+                  {m.canvas.clickToPlace}
                 </p>
                 <div className="border-t border-zinc-100 dark:border-zinc-800" />
 
@@ -94,7 +99,7 @@ export function Toolbox() {
                 >
                   {selectedNodeTemplate === null && <Check size={11} className="text-blue-500" />}
                   <span className={cn("flex-1", selectedNodeTemplate === null ? "font-medium text-zinc-700 dark:text-zinc-200" : "text-zinc-500")}>
-                    Blank node
+                    {m.canvas.blankNode}
                   </span>
                 </button>
 
@@ -114,7 +119,7 @@ export function Toolbox() {
 
                 {templateNames.length === 0 && (
                   <p className="px-3 py-1.5 text-xs text-zinc-400 italic">
-                    No templates — add in Config → Node Defaults
+                    {m.canvas.noTemplates}
                   </p>
                 )}
               </div>

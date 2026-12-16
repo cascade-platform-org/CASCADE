@@ -14,6 +14,8 @@
 import { useState } from "react";
 import { LogIn, UserPlus, Eye, AlertCircle } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
+import { useMessages } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/ui/language-switch";
 
 /** Google's official "G" mark, inlined as SVG.
  *
@@ -44,11 +46,9 @@ function GoogleMark() {
 }
 
 /** Friendly random guest name used when the visitor leaves the Name field blank. */
-function randomGuestName(): string {
-  const adjectives = ["Swift", "Calm", "Bright", "Quiet", "Bold", "Clever", "Gentle", "Brave"];
-  const animals = ["Otter", "Falcon", "Heron", "Fox", "Lynx", "Ibis", "Marten", "Wren"];
-  const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
-  return `${pick(adjectives)} ${pick(animals)}`;
+function randomGuestName(a: ReturnType<typeof useMessages>["auth"]): string {
+  const pick = (arr: readonly string[]) => arr[Math.floor(Math.random() * arr.length)];
+  return a.guestName(pick(a.guestAdjectives), pick(a.guestAnimals));
 }
 
 export function AuthGate({ onDone }: { onDone: () => void }) {
@@ -57,6 +57,7 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const setLocalProfile = useAuthStore((s) => s.setLocalProfile);
   const loginWithOidc = useAuthStore((s) => s.loginWithOidc);
+  const a = useMessages().auth;
 
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<null | "login" | "create" | "google">(null);
@@ -78,9 +79,7 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
       // undefined on an insecure origin, which is exactly how someone testing
       // over plain HTTP arrives here. Without this catch `busy` never cleared
       // and all three sign-in buttons stayed disabled for good.
-      setOidcError(
-        "Sign-in needs a secure connection (https). Open CASCADE over https and try again.",
-      );
+      setOidcError(a.needsHttps);
     } finally {
       // The redirect case never gets here (the page is gone), so this only ever
       // re-enables the buttons on a failure.
@@ -90,7 +89,7 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
 
   function handleGuest(e: React.FormEvent) {
     e.preventDefault();
-    setLocalProfile(name.trim() || randomGuestName(), "");
+    setLocalProfile(name.trim() || randomGuestName(a), "");
     onDone();
   }
 
@@ -100,14 +99,14 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
         <div className="mb-6 flex items-center gap-2">
           <span className="text-xl text-blue-600">≡</span>
           <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-            Welcome to CASCADE
+            {a.welcome}
           </h1>
+          <LanguageSwitch className="ml-auto" />
         </div>
 
         {sessionExpired && (
           <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-            Your session expired — please sign in again to continue where you
-            left off. Local work is unaffected.
+            {a.sessionExpired}
           </p>
         )}
 
@@ -129,7 +128,7 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
                 className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
               >
                 <GoogleMark />
-                {busy === "google" ? "Opening Google…" : "Continue with Google"}
+                {busy === "google" ? a.openingGoogle : a.continueGoogle}
               </button>
             )}
             <button
@@ -139,10 +138,10 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
             >
               <LogIn size={16} />{" "}
               {busy === "login"
-                ? "Opening sign-in…"
+                ? a.openingSignIn
                 : googleLogin
-                  ? "Sign in with email"
-                  : "Sign in"}
+                  ? a.signInEmail
+                  : a.signIn}
             </button>
             <button
               onClick={() => startOidc("create", "create")}
@@ -150,11 +149,11 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
               className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg border border-blue-600 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60 dark:text-blue-300 dark:hover:bg-blue-950/40"
             >
               <UserPlus size={16} />{" "}
-              {busy === "create" ? "Opening sign-up…" : "Create account"}
+              {busy === "create" ? a.openingSignUp : a.createAccount}
             </button>
             <div className="mb-4 flex items-center gap-3 text-xs text-zinc-400">
               <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
-              or continue without an account
+              {a.orGuest}
               <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
             </div>
           </>
@@ -163,12 +162,12 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
         <form onSubmit={handleGuest} className="space-y-3">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-zinc-500">
-              Name <span className="text-zinc-400">(optional)</span>
+              {a.name} <span className="text-zinc-400">{a.optional}</span>
             </span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Left blank → a random name is used"
+              placeholder={a.namePlaceholder}
               autoFocus
               className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
@@ -177,13 +176,12 @@ export function AuthGate({ onDone }: { onDone: () => void }) {
             type="submit"
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
-            <Eye size={16} /> Continue as a Guest
+            <Eye size={16} /> {a.continueGuest}
           </button>
         </form>
 
         <p className="mt-4 text-center text-xs text-zinc-400">
-          Guests and viewers can build, analyse, and save locally. Running the
-          propagation engine and server sync require an account.
+          {a.guestNote}
         </p>
       </div>
     </div>

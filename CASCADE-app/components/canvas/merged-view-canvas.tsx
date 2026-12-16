@@ -49,6 +49,7 @@ import { CanvasMiniMap } from "./canvas-minimap";
 import { CanvasLegend } from "./canvas-legend";
 import { GeoMapBackground } from "@/components/geo/geo-map-background";
 import type { Node as CascadeNode } from "@/lib/schemas/network";
+import { getMessages } from "@/lib/i18n";
 
 const PAN_ON_DRAG_MIDDLE: number[] = [1];
 import { anchorFlowToGeo } from "@/lib/geo-utils";
@@ -331,7 +332,7 @@ function MergedViewCanvas() {
   useEffect(() => {
     if (activeTool === "add-edge") {
       useUiStore.getState().pushToast({
-        message: "Edge creation is not available in merged view. Use the inter-canvas edge tool.",
+        message: getMessages().canvas.mergedNoEdge,
         variant: "info",
         durationMs: 4000,
       });
@@ -345,7 +346,7 @@ function MergedViewCanvas() {
   useEffect(() => {
     if (activeTool === "add-node") {
       useUiStore.getState().pushToast({
-        message: "Select a canvas layer before adding a node — nodes can't be added from the merged view.",
+        message: getMessages().canvas.mergedNoNode,
         variant: "warning",
         durationMs: 4000,
       });

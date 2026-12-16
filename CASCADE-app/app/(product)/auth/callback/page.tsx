@@ -18,6 +18,7 @@ import {
   OIDC_VERIFIER_KEY,
   useAuthStore,
 } from "@/store/auth-store";
+import { useMessages } from "@/lib/i18n";
 
 /** Turn an OIDC error redirect (`?error=access_denied&…`) into a sentence a
  *  non-technical user can act on.
@@ -28,15 +29,17 @@ import {
  *  page ("your account is locked, call this number"). React escapes it so there
  *  is no XSS, but the social-engineering value is the risk. The raw value goes
  *  to the console for debugging instead. */
-function describeOidcError(code: string): string {
+type CallbackError = keyof ReturnType<typeof useMessages>["auth"]["callback"];
+
+function describeOidcError(code: string): CallbackError {
   switch (code) {
     case "access_denied":
-      return "Sign-in was cancelled or not granted. You can try again when you're ready.";
+      return "access_denied";
     case "login_required":
     case "interaction_required":
-      return "Sign-in needs you to log in again. Please start over from CASCADE.";
+      return "login_required";
     default:
-      return "Sign-in didn't complete. Please return to CASCADE and try again.";
+      return "other";
   }
 }
 
@@ -68,7 +71,10 @@ function returnPath(): string {
 }
 
 export default function OidcCallback() {
-  const [error, setError] = useState<string | null>(null);
+  // A key, not a sentence: the text is read at render, in the language the
+  // page has adopted by then.
+  const [error, setError] = useState<CallbackError | null>(null);
+  const a = useMessages().auth;
   // OIDC codes are single-use; guard against React StrictMode's double effect
   // invocation (dev) exchanging the same code twice.
   const exchanged = useRef(false);
@@ -94,7 +100,7 @@ export default function OidcCallback() {
 
       const code = params.get("code");
       if (!code) {
-        setError("This sign-in link is incomplete. Please start again from CASCADE.");
+        setError("incomplete");
         return;
       }
 
@@ -107,10 +113,7 @@ export default function OidcCallback() {
       window.sessionStorage.removeItem(OIDC_STATE_KEY);
       if (!expectedState || params.get("state") !== expectedState) {
         console.error("OIDC state mismatch: callback not initiated by this browser session.");
-        setError(
-          "This sign-in link has expired or was opened in a different browser. " +
-            "Please return to CASCADE and sign in again.",
-        );
+        setError("expired");
         return;
       }
 
@@ -121,10 +124,7 @@ export default function OidcCallback() {
       window.sessionStorage.removeItem(OIDC_VERIFIER_KEY);
       if (!codeVerifier) {
         console.error("OIDC verifier missing from sessionStorage.");
-        setError(
-          "This sign-in link has expired or was opened in a different browser. " +
-            "Please return to CASCADE and sign in again.",
-        );
+        setError("expired");
         return;
       }
 
@@ -136,14 +136,11 @@ export default function OidcCallback() {
         // would also catch the generic "Could not verify your sign-in", telling
         // users with an expired token that their email is unverified.
         if (result.code === "email_not_verified") {
-          setError(
-            "Your email address isn't verified yet. Open the verification link " +
-              "we emailed you, then sign in again.",
-          );
+          setError("email_not_verified");
         } else if (result.code === "network_error") {
-          setError("Couldn't reach CASCADE to finish signing in. Check your connection and try again.");
+          setError("network_error");
         } else {
-          setError("Sign-in couldn't be completed. Please try again.");
+          setError("failed");
         }
         return;
       }
@@ -158,17 +155,17 @@ export default function OidcCallback() {
         {error ? (
           <>
             <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
-              {error}
+              {a.callback[error]}
             </p>
             <Link
               href="/app"
               className="text-sm font-medium text-blue-600 hover:underline"
             >
-              Back to CASCADE
+              {a.backToCascade}
             </Link>
           </>
         ) : (
-          <p className="text-sm text-zinc-500">Signing you in…</p>
+          <p className="text-sm text-zinc-500">{a.signingIn}</p>
         )}
       </div>
     </div>

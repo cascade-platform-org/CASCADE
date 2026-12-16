@@ -20,17 +20,19 @@ import { FloatingWindow } from "@/components/ui/floating-window";
 import { HELP_ANCHOR_ID } from "@/lib/ui-anchors";
 import { UserManual } from "@/components/help/user-manual";
 import { startTour } from "@/lib/tour/start-tour";
-import { TOURS, type TourId } from "@/lib/tour/registry";
+import { tourDiscards, type TourId } from "@/lib/tour/registry";
+import { useMessages } from "@/lib/i18n";
 
 export function UserManualPanel() {
   const closeUserManualPanel = useUiStore((s) => s.closeUserManualPanel);
   const openRulesManualPanel = useUiStore((s) => s.openRulesManualPanel);
+  const msgs = useMessages();
 
   return (
     <FloatingWindow
       open
       onClose={closeUserManualPanel}
-      title="User Manual"
+      title={msgs.help.userManual}
       icon={<BookOpen size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
       flyToOnClose={HELP_ANCHOR_ID}
       storageKey="cascade.user-manual.window"
@@ -42,11 +44,11 @@ export function UserManualPanel() {
             may be sitting on either — so it closes before one starts. And
             unlike the New Project screen, this entry point is reachable over
             real work: each tour replaces the open project, so each asks
-            first, in its own words (registry `discards`). */}
+            first, in its own words (`tourDiscards`). */}
         <UserManual
           onOpenRulesManual={openRulesManualPanel}
           onStartTour={(id: TourId) => {
-            if (!window.confirm(TOURS[id].discards)) return;
+            if (!window.confirm(tourDiscards(id, msgs.onboarding))) return;
             closeUserManualPanel();
             void startTour(id);
           }}

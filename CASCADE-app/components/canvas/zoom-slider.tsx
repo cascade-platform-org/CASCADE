@@ -11,6 +11,7 @@ import { useCallback } from "react";
 import { ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { Panel, useReactFlow, useViewport } from "@xyflow/react";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 // One zoom range for every canvas view (flow, merged, grouped). A georeferenced
 // canvas keeps its own floor, set where its map is synced.
@@ -22,6 +23,7 @@ export function ZoomSlider() {
   const { zoom } = useViewport();
 
   const pct = Math.round(zoom * 100);
+  const z = useMessages().canvas.zoom;
 
   const handleSlider = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -35,7 +37,7 @@ export function ZoomSlider() {
       <div className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/90 px-2 py-1.5 shadow-sm backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/90">
         <button
           onClick={() => zoomOut({ duration: 200 })}
-          title="Zoom out"
+          title={z.zoomOut}
           className="rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
         >
           <ZoomOut size={13} />
@@ -57,7 +59,7 @@ export function ZoomSlider() {
 
         <button
           onClick={() => zoomIn({ duration: 200 })}
-          title="Zoom in"
+          title={z.zoomIn}
           className="rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
         >
           <ZoomIn size={13} />
@@ -69,7 +71,7 @@ export function ZoomSlider() {
             so without this control a badly framed canvas is a dead end. */}
         <button
           onClick={() => fitView({ duration: 300, padding: 0.2 })}
-          title="Fit the whole network on screen (F)"
+          title={z.fit}
           data-tour="fit-view"
           className="rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
         >
@@ -79,7 +81,7 @@ export function ZoomSlider() {
         {/* Percentage label — click resets to 100 % */}
         <button
           onClick={() => zoomTo(1, { duration: 200 })}
-          title="Reset zoom to 100 %"
+          title={z.reset}
           className="w-9 text-right text-xs tabular-nums text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
         >
           {pct}%

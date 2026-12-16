@@ -15,6 +15,7 @@ import { Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 import { isRuleDisabled, ruleBody, toggleRuleDisabled, setRuleBody } from "@/lib/rule-status";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // RulesEditor
@@ -35,6 +36,7 @@ export function RulesEditor({
   /** `step` names a click (a toggle, a delete), an undo step of its own; typing passes none, and a run of it is one step. */
   onChange: (rules: string[], step?: string) => void;
 }) {
+  const ins = useMessages().inspector;
   function toggleRule(i: number) {
     const next = [...rules];
     next[i] = toggleRuleDisabled(next[i]);
@@ -55,7 +57,7 @@ export function RulesEditor({
           <div key={i} className="flex items-start gap-1.5">
             <button
               onClick={() => toggleRule(i)}
-              title={disabled ? "Enable rule" : "Disable rule"}
+              title={disabled ? ins.enableRule : ins.disableRule}
               className={cn(
                 "mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
                 disabled
@@ -103,10 +105,10 @@ export function RulesEditor({
           targets the current canvas selection, which is this element. */}
       <button
         onClick={() => useUiStore.getState().openRuleComposer()}
-        title="Write a rule with suggestions in the Active Rules panel"
+        title={ins.addRuleTitle}
         className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700"
       >
-        <Plus size={10} /> Add rule
+        <Plus size={10} /> {ins.addRule}
       </button>
     </div>
   );
@@ -124,6 +126,7 @@ export function PropertiesEditor({
   properties: Record<string, unknown>;
   onChange: (p: Record<string, unknown>) => void;
 }) {
+  const ins = useMessages().inspector;
   const [rows, setRows] = useState<[string, string][]>(() =>
     Object.entries(properties).map(([k, v]) => [k, String(v ?? "")]),
   );
@@ -155,7 +158,7 @@ export function PropertiesEditor({
               commit(rows.map((r, j): [string, string] => (j === i ? [e.target.value, r[1]] : r)))
             }
             className="w-1/3 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-            placeholder="key"
+            placeholder={ins.keyPlaceholder}
           />
           <input
             type="text"
@@ -164,7 +167,7 @@ export function PropertiesEditor({
               commit(rows.map((r, j): [string, string] => (j === i ? [r[0], e.target.value] : r)))
             }
             className="flex-1 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-            placeholder="value"
+            placeholder={ins.valuePlaceholder}
           />
           <button
             onClick={() => commit(rows.filter((_, j) => j !== i))}
@@ -178,7 +181,7 @@ export function PropertiesEditor({
         onClick={() => commit([...rows, ["", ""]])}
         className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700"
       >
-        <Plus size={10} /> Add property
+        <Plus size={10} /> {ins.addProperty}
       </button>
     </div>
   );

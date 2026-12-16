@@ -28,6 +28,7 @@
 // grammar change (new function, operator, attribute) must be made there only.
 
 import grammar from "@/shared/rule-grammar.json";
+import { getMessages } from "@/lib/i18n";
 
 const RULE_FUNC_NAMES: readonly string[] = grammar.function_names;
 const RULE_OPERATORS: readonly string[] = grammar.operators;
@@ -425,25 +426,6 @@ export function extractTargetFromRule(ruleText: string): string {
 // Context label (for UI hint)
 // ---------------------------------------------------------------------------
 
-const CONTEXT_LABELS: Record<RuleContext, string> = {
-  start: "start of rule",
-  element_in_cond: "element name",
-  is_or_dot: "'is' or '.attribute'",
-  attribute: "attribute name",
-  op_or_level: "operator or level",
-  level_only: "level value",
-  continuation: "'and' / 'or' / 'then'",
-  then_element: "target element",
-  is_after_then_elem: "'is'",
-  in_func_args: "element or category",
-  after_func: "'propagates' or an offset",
-  offset_value: "number of levels",
-  after_offset: "'propagates'",
-  after_propagates: "'to'",
-  prop_target: "target element",
-  unknown: "…",
-};
-
 /**
  * Short human-readable label for the current grammar context — shown as a
  * hint below the suggestion popup so the user knows why certain items appear.
@@ -455,5 +437,5 @@ export function contextLabel(text: string, cursorPos: number): string {
   const settled = endsWithSpace || allTokens.length === 0
     ? allTokens
     : allTokens.slice(0, -1);
-  return CONTEXT_LABELS[detectRuleContext(settled)];
+  return getMessages().rules.context[detectRuleContext(settled)];
 }

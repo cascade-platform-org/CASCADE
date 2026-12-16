@@ -17,6 +17,7 @@ import { currentBundle } from "@/lib/project-bundle";
 import { useLlmCopy } from "@/components/model-text/llm-copy";
 import { cn } from "@/lib/utils";
 import type { AnalysisSection } from "@/store/analysis-store";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Save-to-Scorecard dialog
@@ -28,6 +29,7 @@ function SaveDialog({ onClose }: { onClose: () => void }) {
   const scope = useAnalysisStore((s) => s.scope);
   const activeCanvasId = useCanvasStore((s) => s.activeCanvasId);
   const addEntry = useScorecardStore((s) => s.addScorecardEntry);
+  const msgs = useMessages();
 
   function handleSave() {
     if (!result || !label.trim()) return;
@@ -52,11 +54,11 @@ function SaveDialog({ onClose }: { onClose: () => void }) {
         className="my-auto w-80 max-w-full rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-3 text-sm font-semibold text-zinc-800 dark:text-zinc-100">Save Analysis to Scorecard</h3>
+        <h3 className="mb-3 text-sm font-semibold text-zinc-800 dark:text-zinc-100">{msgs.analysis.saveDialogTitle}</h3>
         <input
           autoFocus
           type="text"
-          placeholder="Entry label…"
+          placeholder={msgs.analysis.entryPlaceholder}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") onClose(); }}
@@ -64,14 +66,14 @@ function SaveDialog({ onClose }: { onClose: () => void }) {
         />
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="rounded-lg px-3 py-1.5 text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">
-            Cancel
+            {msgs.common.cancel}
           </button>
           <button
             onClick={handleSave}
             disabled={!label.trim() || !result}
             className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            Save
+            {msgs.common.save}
           </button>
         </div>
       </div>
@@ -83,11 +85,11 @@ function SaveDialog({ onClose }: { onClose: () => void }) {
 // Sidebar navigation
 // ---------------------------------------------------------------------------
 
-const SECTIONS: { id: AnalysisSection; label: string; icon: React.ReactNode }[] = [
-  { id: "topological", label: "Centrality", icon: <BarChart3 size={15} /> },
-  { id: "reachability", label: "Reachability", icon: <Workflow size={15} /> },
-  { id: "structural", label: "Structural", icon: <Network size={15} /> },
-  { id: "model-based", label: "Model-Based", icon: <Zap size={15} /> },
+const SECTIONS: { id: AnalysisSection; icon: React.ReactNode }[] = [
+  { id: "topological", icon: <BarChart3 size={15} /> },
+  { id: "reachability", icon: <Workflow size={15} /> },
+  { id: "structural", icon: <Network size={15} /> },
+  { id: "model-based", icon: <Zap size={15} /> },
 ];
 
 // ---------------------------------------------------------------------------
@@ -104,6 +106,8 @@ export function AnalysisPage() {
   const result = useAnalysisStore((s) => s.result);
 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const msgs = useMessages();
+  const an = msgs.analysis;
   const { copyForLlm, notice } = useLlmCopy();
 
   return (
@@ -112,7 +116,7 @@ export function AnalysisPage() {
       <FloatingWindow
         open={isOpen}
         onClose={closeAnalysisPage}
-        title="Analysis"
+        title={an.title}
         icon={<BarChart2 size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
         storageKey="cascade.analysis.window"
         defaultSize={{ w: 880, h: 620 }}
@@ -120,19 +124,19 @@ export function AnalysisPage() {
         headerActions={
           <>
           <button
-            onClick={() => copyForLlm(() => recipeContext("explain", currentBundle(), { analysis: useAnalysisStore.getState().result }), "the current state for an LLM to explain")}
-            title="Copy the applied Events, what is degraded and why, and this Analysis, for an LLM to explain in plain words"
+            onClick={() => copyForLlm(() => recipeContext("explain", currentBundle(), { analysis: useAnalysisStore.getState().result }), an.explainWhat)}
+            title={an.explainTitle}
             className="flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
-            <Bot size={12} /> Explain with an LLM
+            <Bot size={12} /> {an.explain}
           </button>
           <button
             onClick={() => setSaveDialogOpen(true)}
             disabled={!result}
-            title={result ? "Save this Analysis to the Scorecard" : "Run an Analysis Metric first"}
+            title={result ? an.saveTitle : an.runFirst}
             className="rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-40 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-900/30"
           >
-            Save to Scorecard
+            {an.saveToScorecard}
           </button>
           </>
         }
@@ -143,7 +147,7 @@ export function AnalysisPage() {
               Propagation, and the same choice the Analyse button offers before
               the window is even opened. Both write this one store field. */}
           <div className="border-b border-zinc-100 p-3 dark:border-zinc-800">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Scope</p>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.scope}</p>
             <div className="flex overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
               {(["local", "global"] as const).map((s) => (
                 <button
@@ -151,13 +155,13 @@ export function AnalysisPage() {
                   // The scope Propagate and Simulate share (Action Bar).
                   onClick={() => { setScope(s); useUiStore.getState().setPropagationScope(s); }}
                   className={cn(
-                    "flex-1 py-1.5 text-xs font-medium capitalize transition-colors",
+                    "flex-1 py-1.5 text-xs font-medium transition-colors",
                     scope === s
                       ? "bg-blue-600 text-white"
                       : "text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800",
                   )}
                 >
-                  {s}
+                  {msgs.domain.scope[s]}
                 </button>
               ))}
             </div>
@@ -179,7 +183,7 @@ export function AnalysisPage() {
                 <span className={cn(activeSection === sec.id ? "text-blue-600" : "text-zinc-400")}>
                   {sec.icon}
                 </span>
-                {sec.label}
+                {an.sections[sec.id]}
               </button>
             ))}
           </nav>

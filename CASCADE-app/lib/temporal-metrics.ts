@@ -21,6 +21,7 @@ import { stocksIn } from "@/lib/stock-math";
 import type { RunRecord } from "@/lib/step-operator";
 import type { GraphSnapshot } from "@/lib/schemas/network";
 import { STANDARD_METRICS, type Metric, type StandardMetric } from "@/lib/schemas/temporal-simulation";
+import { getMessages } from "@/lib/i18n";
 
 interface RunColumn {
   key: string;
@@ -34,7 +35,10 @@ export interface RunTable {
 }
 
 /** The standard Metrics' names (ADR-0019 §4); after a run, coverage and stock level get a column per Category. */
-export const STANDARD_COLUMNS: Record<StandardMetric, string> = { operativity: "Operativity %", coverage: "Coverage", stock_level: "Stock level" };
+/** The standard Metrics' column names, in the editor's language: a run saved to the Scorecard keeps the names it was run with. */
+function standardColumns(): Record<StandardMetric, string> {
+  return getMessages().temporal.columns;
+}
 
 /** A table value as the Run table and a saved period show it; null is no value. */
 export const formatMetric = (v: number | null): string =>
@@ -126,11 +130,12 @@ export function runTable(record: RunRecord, metrics: readonly Metric[], n: numbe
   const coverageCats = shown("coverage") ? [...new Set(record.periods.flatMap((p) => Object.values(p.served).flatMap((r) => Object.keys(r))))].sort() : [];
   const stockCats = shown("stock_level") ? [...stockLevels(record.start).keys()].sort() : [];
   const operativity = shown("operativity");
+  const names = standardColumns();
   const columns: RunColumn[] = [
-    ...(operativity ? [{ key: "operativity", label: STANDARD_COLUMNS.operativity }] : []),
-    ...coverageCats.map((c) => ({ key: `coverage:${c}`, label: `${STANDARD_COLUMNS.coverage} · ${c}` })),
-    ...stockCats.map((c) => ({ key: `stock:${c}`, label: `${STANDARD_COLUMNS.stock_level} · ${c}` })),
-    ...metrics.map((m, i) => ({ key: `metric:${i}`, label: m.name || `Metric ${i + 1}` })),
+    ...(operativity ? [{ key: "operativity", label: names.operativity }] : []),
+    ...coverageCats.map((c) => ({ key: `coverage:${c}`, label: `${names.coverage} · ${c}` })),
+    ...stockCats.map((c) => ({ key: `stock:${c}`, label: `${names.stock_level} · ${c}` })),
+    ...metrics.map((m, i) => ({ key: `metric:${i}`, label: m.name || getMessages().temporal.metricN(i + 1) })),
   ];
 
   const rows: RunTable["rows"] = [];

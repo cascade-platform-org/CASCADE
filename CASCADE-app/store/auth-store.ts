@@ -18,6 +18,7 @@
  * read, so an XSS cannot exfiltrate the session.
  */
 import { create } from "zustand";
+import { useLocaleStore } from "@/store/locale-store";
 import { z } from "zod";
 import {
   deleteMyAccount,
@@ -29,6 +30,7 @@ import {
   setTokenRefresher,
 } from "@/lib/api-client";
 import type { MeResponse } from "@/lib/schemas/auth";
+import { getMessages } from "@/lib/i18n";
 
 export type AuthMode = "unknown" | "guest" | "local" | "oidc";
 
@@ -78,10 +80,6 @@ export const OIDC_RETURN_KEY = "cascade.oidc.return";
 /** The browser's preferred UI language as a BCP-47 tag ("it", "en-US"), or ""
  *  when unavailable (SSR). Passed to Zitadel as `ui_locales` so its hosted
  *  login/registration pages match the language the user sees in CASCADE. */
-function browserLocale(): string {
-  if (typeof navigator === "undefined") return "";
-  return navigator.language || (navigator.languages && navigator.languages[0]) || "";
-}
 
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = "";
@@ -321,15 +319,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // round-trip and will reject (fail closed). Surface that to the caller so
       // it can show an inline message rather than sending the user through a
       // full redirect only to be rejected on return.
-      return (
-        "Sign-in needs browser storage, which looks blocked (private-browsing " +
-        "mode, or site data turned off). Allow site data for this page and try again."
-      );
+      return getMessages().auth.storageBlocked;
     }
     window.location.href = oidcLoginUrl(state, challenge, {
       intent,
       idp,
-      uiLocales: browserLocale(),
+      // The language the editor is in, so Zitadel's pages match it.
+      uiLocales: useLocaleStore.getState().locale,
     });
     return null;
   },

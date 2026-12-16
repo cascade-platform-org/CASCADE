@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import { getMessages } from "@/lib/i18n";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -27,6 +28,7 @@ export class ErrorBoundary extends React.Component<
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    const e = getMessages().canvas.errorBoundary;
 
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
@@ -34,17 +36,16 @@ export class ErrorBoundary extends React.Component<
           <div className="mb-4 flex items-center gap-3">
             <AlertTriangle size={22} className="shrink-0 text-red-500" />
             <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              Something went wrong
+              {e.title}
             </h2>
           </div>
           <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
-            CASCADE hit an unexpected error. Your project data is safe — the app
-            saves automatically before closing.
+            {e.body}
           </p>
           {this.state.error && (
             <details className="mb-6">
               <summary className="cursor-pointer text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">
-                Error details
+                {e.details}
               </summary>
               <pre className="mt-2 overflow-auto rounded-md bg-zinc-100 p-3 text-xs text-red-700 dark:bg-zinc-800 dark:text-red-400">
                 {this.state.error.message}
@@ -56,7 +57,7 @@ export class ErrorBoundary extends React.Component<
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
           >
             <RefreshCw size={14} />
-            Reload page
+            {e.reload}
           </button>
         </div>
       </div>

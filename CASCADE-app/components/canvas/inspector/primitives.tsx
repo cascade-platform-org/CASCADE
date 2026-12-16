@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Layout atoms
@@ -121,13 +122,13 @@ export function SkipWarning({
   total: number;
   reason: string;
 }) {
+  const ins = useMessages().inspector;
   if (skipped === 0) return null;
   return (
     <div className="mt-1 flex items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-[10px] text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
       <AlertTriangle size={10} className="mt-0.5 shrink-0" />
       <span>
-        <strong>{skipped}</strong> of {total}{" "}
-        {skipped === 1 ? "element" : "elements"} will be skipped — {reason}
+        {ins.skipWarning(skipped, total, reason)}
       </span>
     </div>
   );
@@ -144,9 +145,8 @@ export function SkipWarning({
  *   N−1 → 1   (maximum degradation)
  */
 export function vulnHint(level: number, n: number): string {
-  return level === 0
-    ? "Immune — no effect (default)"
-    : `Functionality drops to ${n - level}`;
+  const ins = getMessages().inspector;
+  return level === 0 ? ins.vulnImmune : ins.vulnDrops(n - level);
 }
 
 /** Type-safe Boolean filter — narrows T | undefined to T. */

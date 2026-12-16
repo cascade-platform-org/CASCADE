@@ -311,7 +311,7 @@ export async function fetchMe(): Promise<MeResponse | null> {
  *
  *  `intent` "create" asks the backend to forward `prompt=create` so Zitadel
  *  opens its registration form instead of the sign-in form. `uiLocales` (a
- *  BCP-47 tag such as "it" or "en-US", normally `navigator.language`) picks the
+ *  BCP-47 tag such as "it" or "en", the editor's own language) picks the
  *  language Zitadel renders its hosted pages in. `idp` "google" asks the
  *  backend to add the Zitadel scope that jumps straight to Google — the
  *  provider's id lives in backend config, never here. */

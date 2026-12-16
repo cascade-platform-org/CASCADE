@@ -29,6 +29,7 @@ import { CauseBanner } from "./cause-banner";
 import { RulesEditor, PropertiesEditor } from "./editors";
 import { CanvasMembershipSection } from "./canvas-membership";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // SupplyCapacityEditor — free-text category name, editable value, removable rows
@@ -53,14 +54,12 @@ function SupplyDemandConflictWarning({ node }: { node: Node }) {
     .filter(([, value]) => !isStorage(value))
     .map(([cat]) => cat)
     .filter((cat) => (node.category_dependency_profiles?.[cat]?.demand ?? 0) > 0);
+  const ins = useMessages().inspector;
   if (conflicting.length === 0) return null;
 
   return (
     <p className={WARNING_BOX}>
-      This node both supplies and demands{" "}
-      <span className="font-medium">{conflicting.join(", ")}</span>. It will act
-      as a source and a consumer of the same category at once, partly serving its
-      own demand. Split it into two nodes, or clear one of the two values.
+      {ins.supplyDemandConflict(conflicting.join(", "))}
     </p>
   );
 }
@@ -78,17 +77,15 @@ function SupplyWarnings({ node, nodes, edges }: { node: Node; nodes: Record<stri
   const undeclared = stockCats
     .map((cat) => ({ cat, ...undeclaredCapacities(cat, nodes, edges) }))
     .filter((u) => u.edges + u.nodes > 0);
+  const ins = useMessages().inspector;
   return (
     <>
       {node.node_type === "Service" && supplied.length > 0 && (
-        <p className={WARNING_BOX}>A Service node supplying {supplied.join(", ")}: a node that produces is usually a Source.</p>
+        <p className={WARNING_BOX}>{ins.serviceSupplying(supplied.join(", "))}</p>
       )}
       {undeclared.map((u) => (
         <p key={u.cat} className={WARNING_BOX}>
-          {u.cat} holds a Stock, and {u.edges > 0 && `${u.edges} edge${u.edges > 1 ? "s" : ""}`}
-          {u.edges > 0 && u.nodes > 0 && " and "}
-          {u.nodes > 0 && `${u.nodes} node${u.nodes > 1 ? "s" : ""}`} in it declare no capacity. Those default to the
-          largest supply, which now includes the Stock&apos;s draw; declare them.
+          {ins.undeclaredCapacity(u.cat, u.edges, u.nodes)}
         </p>
       ))}
     </>
@@ -107,6 +104,7 @@ function SupplyCapacityEditor({
   const [rows, setRows] = useState<[string, CapacityValue][]>(() =>
     Object.entries(supply).map(([k, v]) => [k, v]),
   );
+  const ins = useMessages().inspector;
 
   // Re-derive rows when the caller passes different supply (adjusted during
   // render, guarded by supplyKey, rather than in an effect).
@@ -141,7 +139,7 @@ function SupplyCapacityEditor({
               }
               className={`w-28 ${INLINE_INPUT_CLASS}`}
             >
-              {cat === "" && <option value="">— pick —</option>}
+              {cat === "" && <option value="">{ins.pick}</option>}
               {configCats.map((name) => (
                 <option key={name} value={name}>
                   {name}
@@ -159,7 +157,7 @@ function SupplyCapacityEditor({
                   ),
                 )
               }
-              placeholder="category"
+              placeholder={ins.categoryPlaceholder}
               className={`w-24 ${INLINE_INPUT_CLASS}`}
             />
           )}
@@ -172,11 +170,11 @@ function SupplyCapacityEditor({
             />
           ) : (
             <span className="flex-1 text-[11px] text-blue-700 dark:text-blue-300">
-              {isStorage(cap) ? "Storage" : "Stock"} · level {cap.level}
+              {ins.stockLevel(isStorage(cap) ? ins.storage : ins.stock, cap.level)}
             </span>
           )}
           <button
-            title={typeof cap === "number" ? "Make it a Stock: a level that persists across Temporal Simulation periods" : "Back to a plain number (keeps the rate)"}
+            title={typeof cap === "number" ? ins.makeStock : ins.backToNumber}
             onClick={() =>
               commit(rows.map((r, j): [string, CapacityValue] => (j === i ? [r[0], toggleStock(cap)] : r)))
             }
@@ -204,7 +202,7 @@ function SupplyCapacityEditor({
         onClick={() => commit([...rows, ["", 0]])}
         className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700"
       >
-        <Plus size={10} /> Add supply
+        <Plus size={10} /> {ins.addSupply}
       </button>
     </div>
   );
@@ -224,6 +222,7 @@ function CategoriesEditor({
   onChange: (cats: string[]) => void;
 }) {
   const openConfigModal = useUiStore((s) => s.openConfigModal);
+  const ins = useMessages().inspector;
   // A Category is defined once, in the Model Configuration: a name, a Category
   // Type and a colour. The engine branches on the *type*, so a name invented
   // here would be one it cannot resolve — this editor therefore only assigns
@@ -256,7 +255,7 @@ function CategoriesEditor({
           }}
           className="rounded border border-zinc-200 bg-white px-1 py-0.5 text-xs text-zinc-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
         >
-          <option value="">+ add</option>
+          <option value="">{ins.addCategory}</option>
           {available.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -266,10 +265,10 @@ function CategoriesEditor({
       )}
       <button
         onClick={() => openConfigModal("categories")}
-        title="Define a new Category in the Model Configuration"
+        title={ins.newCategoryTitle}
         className="flex items-center gap-1 rounded px-1 py-0.5 text-xs text-blue-500 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20"
       >
-        <Plus size={10} /> New category
+        <Plus size={10} /> {ins.newCategory}
       </button>
     </div>
   );
@@ -287,6 +286,8 @@ export function NodeInspector({ node }: { node: Node }) {
   const categories = useConfigStore(useShallow((s) => s.config.categories));
   const events = useConfigStore(useShallow((s) => s.config.events.filter(isVulnerabilityEvent)));
   const openConfigModal = useUiStore((s) => s.openConfigModal);
+  const m = useMessages();
+  const ins = m.inspector;
 
   const ownCategories = new Set(node.node_categories ?? []);
   const inboundCategories = new Set<string>();
@@ -340,8 +341,8 @@ export function NodeInspector({ node }: { node: Node }) {
       <CauseBanner element={node} n={n} allNodes={allNodes} allEdges={allEdges} events={events} />
 
       {/* 1. Identity */}
-      <Section title="Identity" defaultOpen>
-        <Field label="Label">
+      <Section title={ins.sections.identity} defaultOpen>
+        <Field label={ins.label}>
           <TextInput
             value={node.label ?? ""}
             // Strip periods: a node label doubles as its identifier in rules
@@ -350,17 +351,17 @@ export function NodeInspector({ node }: { node: Node }) {
             // would tokenize as element "El" + attribute "Source". Disallowing
             // "." in labels keeps them usable as rule references.
             onChange={(v) => patch({ label: v.replace(/\./g, "") })}
-            placeholder="Node label"
+            placeholder={ins.nodeLabelPlaceholder}
           />
         </Field>
-        <Field label="Short label" hint="Up to 6 characters, drawn inside the node in place of the category icons.">
+        <Field label={ins.shortLabel} hint={ins.shortLabelHint}>
           <TextInput
             value={node.short_label ?? ""}
             onChange={(v) => patch({ short_label: v.slice(0, 6) || undefined })}
-            placeholder="e.g. F20"
+            placeholder={ins.shortLabelPlaceholder}
           />
         </Field>
-        <Field label="Node Type">
+        <Field label={ins.nodeType}>
           <select
             value={node.node_type ?? "Service"}
             onChange={(e) => patch({ node_type: e.target.value })}
@@ -368,12 +369,12 @@ export function NodeInspector({ node }: { node: Node }) {
           >
             {nodeTypes.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {m.domain.nodeType[t.toLowerCase()] ?? t}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Categories">
+        <Field label={ins.categories}>
           <CategoriesEditor
             cats={node.node_categories ?? []}
             configCats={categories.map((c) => c.name)}
@@ -383,8 +384,8 @@ export function NodeInspector({ node }: { node: Node }) {
       </Section>
 
       {/* 2. Functionality */}
-      <Section title="Functionality" defaultOpen>
-        <Field label={`Functionality (1–${n})`}>
+      <Section title={ins.sections.functionality} defaultOpen>
+        <Field label={ins.functionalityRange(n)}>
           <div className="flex items-center gap-2">
             <input
               type="range"
@@ -413,7 +414,7 @@ export function NodeInspector({ node }: { node: Node }) {
             {scaleLevels.find((l) => l.level === node.functionality)?.label ?? ""}
           </div>
         </Field>
-        <Field label="Functionality Time (hours)">
+        <Field label={ins.functionalityTimeHours}>
           <NumberInput
             value={node.functionality_time}
             min={0}
@@ -426,11 +427,11 @@ export function NodeInspector({ node }: { node: Node }) {
           <Toggle
             value={node.direct_damage ?? false}
             onChange={(v) => patchCondition({ direct_damage: v })}
-            label="Direct damage (physical breakage)"
+            label={ins.directDamage}
           />
         </div>
         {node.direct_damage && (
-          <Field label="Expected repair time (hours)">
+          <Field label={ins.expectedRepairTime}>
             <NumberInput
               value={node.expected_repair_time}
               min={0}
@@ -447,8 +448,8 @@ export function NodeInspector({ node }: { node: Node }) {
           schema and in the engine with no field anywhere in the UI, so it could
           only be set by importing or hand-editing JSON. */}
       {/* Offered on every Node Type (ADR-0020); a Service node that supplies is warned about. */}
-      <Section title="Capacities">
-        <Field label="Supply Capacity" hint="How much of a Category this node can supply.">
+      <Section title={ins.sections.capacities}>
+        <Field label={ins.supplyCapacity} hint={ins.supplyCapacityHint}>
           <SupplyCapacityEditor
             supply={node.supply_capacity ?? {}}
             configCats={categories.map((c) => c.name)}
@@ -466,17 +467,17 @@ export function NodeInspector({ node }: { node: Node }) {
           return (
             <Field
               key={cat}
-              label={`Throughput Capacity — ${cat}`}
+              label={ins.throughputCapacity(cat)}
               hint={
                 fallback === null
-                  ? "How much can pass through this node. Unset: unlimited."
-                  : `How much can pass through this node. Unset: ${fallback}, the largest supply declared for ${cat}.`
+                  ? ins.throughputHintUnlimited
+                  : ins.throughputHint(fallback, cat)
               }
             >
               <NumberInput
                 value={node.throughput_capacity?.[cat]}
                 min={0}
-                placeholder={fallback === null ? "unlimited" : String(fallback)}
+                placeholder={fallback === null ? ins.unlimited : String(fallback)}
                 onChange={(v) => {
                   // 0 is how the field comes back when it is cleared, and
                   // "passes nothing" is not what clearing means — drop the
@@ -495,8 +496,8 @@ export function NodeInspector({ node }: { node: Node }) {
       </Section>
 
       {/* 4. Socioeconomic Values */}
-      <Section title="Socioeconomic Values">
-        <Field label="Importance (0–1)" hint="Default 0.5. Also sets the node's size on the canvas.">
+      <Section title={ins.sections.socioeconomic}>
+        <Field label={ins.importance} hint={ins.importanceHint}>
           <NumberInput
             value={node.importance}
             placeholder="0.5"
@@ -506,7 +507,7 @@ export function NodeInspector({ node }: { node: Node }) {
             onChange={(v) => patch({ importance: v })}
           />
         </Field>
-        <Field label="Cost of disservice / day">
+        <Field label={ins.costOfDisservice}>
           <NumberInput
             value={node.cost_of_disservice_per_day}
             min={0}
@@ -517,7 +518,7 @@ export function NodeInspector({ node }: { node: Node }) {
 
       {/* 5. Category Dependency Profiles */}
       {profileCategories.length > 0 && (
-        <Section title="Category Dependency Profiles">
+        <Section title={ins.sections.profiles}>
           {profileCategories.map((cat) => {
             const profile: CategoryDependencyProfile =
               node.category_dependency_profiles?.[cat] ?? { dependency_level: n };
@@ -530,11 +531,11 @@ export function NodeInspector({ node }: { node: Node }) {
                   </span>
                   {isInbound && (
                     <span className="rounded bg-zinc-100 px-1 py-0.5 text-[10px] text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
-                      via parent
+                      {ins.viaParent}
                     </span>
                   )}
                 </div>
-                <Field label={`Dependency level (1–${n})`}>
+                <Field label={ins.dependencyLevel(n)}>
                   <NumberInput
                     value={profile.dependency_level ?? n}
                     min={1}
@@ -560,11 +561,11 @@ export function NodeInspector({ node }: { node: Node }) {
                         },
                       })
                     }
-                    label="Has backup"
+                    label={ins.hasBackup}
                   />
                 </div>
                 {profile.backup && (
-                  <Field label="Backup duration (hours)">
+                  <Field label={ins.backupDuration}>
                     <NumberInput
                       value={profile.backup_duration}
                       min={0}
@@ -579,7 +580,7 @@ export function NodeInspector({ node }: { node: Node }) {
                     />
                   </Field>
                 )}
-                <Field label="Demand">
+                <Field label={ins.demand}>
                   <NumberInput
                     value={profile.demand}
                     min={0}
@@ -593,7 +594,7 @@ export function NodeInspector({ node }: { node: Node }) {
                     }
                   />
                 </Field>
-                <Field label="Priority (1–10, default 5)">
+                <Field label={ins.priority}>
                   <NumberInput
                     value={profile.priority}
                     min={1}
@@ -622,10 +623,10 @@ export function NodeInspector({ node }: { node: Node }) {
           hurt by nothing is the commonest reason a Propagation does nothing,
           and a section that only appears once you already know to define an
           Event cannot tell you that. */}
-      <Section title="Vulnerability Levels">
+      <Section title={ins.sections.vulnerability}>
         {events.length === 0 && (
           <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
-            No Events yet — nothing can damage this element.
+            {ins.noEvents}
           </p>
         )}
         {events.map((ev) => {
@@ -658,15 +659,15 @@ export function NodeInspector({ node }: { node: Node }) {
         })}
         <button
           onClick={() => openConfigModal("events")}
-          title="Define a new Event in the Model Configuration"
+          title={ins.newEventTitle}
           className="flex items-center gap-1 rounded px-1 py-0.5 text-xs text-blue-500 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20"
         >
-          <Plus size={10} /> New event
+          <Plus size={10} /> {ins.newEvent}
         </button>
       </Section>
 
       {/* 7. Rules */}
-      <Section title="Rules">
+      <Section title={ins.sections.rules}>
         <RulesEditor
           rules={node.rules ?? []}
           onChange={(rules, step) => editElement("node", node.id, { rules }, step ? { label: step, coalesce: false } : {})}
@@ -674,7 +675,7 @@ export function NodeInspector({ node }: { node: Node }) {
       </Section>
 
       {/* 8. Properties */}
-      <Section title="Properties">
+      <Section title={ins.sections.properties}>
         <PropertiesEditor
           properties={node.properties ?? {}}
           onChange={(properties) => patch({ properties })}

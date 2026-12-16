@@ -32,6 +32,7 @@ import type { ModelConfiguration } from "@/lib/schemas/config";
 import type { GraphSnapshot } from "@/lib/schemas/network";
 import type { PropagationScope } from "@/lib/schemas/primitives";
 import type { Series } from "@/lib/schemas/series";
+import { getMessages } from "@/lib/i18n";
 
 /** The scope one engine call runs at. */
 interface CheckScope {
@@ -356,13 +357,15 @@ export function describeCheck(
   check: ExpectationCheck,
   names: { event: (id: string) => string; simulation: (id: string) => string },
 ): string {
+  // Shown in the Expectations list only, so in the editor's language; what agents read (resultsText) stays English.
+  const t = getMessages().expectations.summary;
   if (check.kind === "scenario") {
-    const events = check.events.length ? check.events.map(names.event).join(" + ") : "no Event";
-    const hours = check.advance_hours > 0 ? `, then ${check.advance_hours} h` : "";
-    const scope = check.scope === "local" ? " (local)" : "";
-    return `${events}${hours}${scope} · ${check.assertions.length} assertion${check.assertions.length === 1 ? "" : "s"}`;
+    const events = check.events.length ? check.events.map(names.event).join(" + ") : t.noEvent;
+    const hours = check.advance_hours > 0 ? t.then(check.advance_hours) : "";
+    const scope = check.scope === "local" ? t.local : "";
+    return `${events}${hours}${scope} · ${t.assertions(check.assertions.length)}`;
   }
-  const at = check.period !== undefined ? `at ${check.period}` : check.statistic;
+  const at = check.period !== undefined ? t.at(check.period) : check.statistic && (t.statistics[check.statistic] ?? check.statistic);
   return `${names.simulation(check.simulation)} · ${check.column} ${at} ${SYMBOL[check.cmp]} ${check.value}${toleranceText(check)}`;
 }
 

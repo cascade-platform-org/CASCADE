@@ -12,6 +12,7 @@ import { NodeSchema } from "./network";
 import { ProvenanceSchema } from "./provenance";
 import { FiniteNumberSchema, OperandNameSchema } from "./operand";
 import { AttributeOperationSchema, migrateEventMutations } from "./attribute-operation";
+import { getMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Functionality scale
@@ -172,12 +173,13 @@ export const DEFAULT_LEVEL_SCALE: LevelBand[] = [
 /** Every band but the last has a bound, and the bounds ascend. */
 export function levelScaleProblem(scale: readonly LevelBand[]): string | null {
   const bounds = scale.map((b) => b.below);
-  if (bounds.length === 0) return "the Level Scale needs a band";
+  const problems = getMessages().config.levelScale.problems;
+  if (bounds.length === 0) return problems.noBand;
   if (bounds[bounds.length - 1] !== undefined || bounds.slice(0, -1).some((b) => b === undefined)) {
-    return "every band but the last needs a bound, and the last has none";
+    return problems.bounds;
   }
   const finite = bounds.filter((b): b is number => b !== undefined);
-  return finite.some((b, i) => i > 0 && b <= finite[i - 1]) ? "band bounds must ascend" : null;
+  return finite.some((b, i) => i > 0 && b <= finite[i - 1]) ? problems.ascend : null;
 }
 
 export const ModelConfigurationSchema = z.object({

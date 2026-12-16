@@ -60,14 +60,15 @@ import {
 import { isWorkingCopyEnabled, setWorkingCopyEnabled } from "@/lib/working-copy";
 import type { WorkingCopyDetail } from "@/lib/schemas/api";
 import type { ProjectVersionSummary } from "@/lib/schemas/api";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 type Tab = "local" | "cloud" | "import" | "new";
 
 const TABS = [
-  { id: "local", label: "Local", icon: HardDrive },
-  { id: "cloud", label: "Cloud", icon: Cloud },
-  { id: "import", label: "Import", icon: Import },
-  { id: "new", label: "New", icon: FilePlus2 },
+  { id: "local", icon: HardDrive },
+  { id: "cloud", icon: Cloud },
+  { id: "import", icon: Import },
+  { id: "new", icon: FilePlus2 },
 ] as const;
 
 /** Small uppercase label above a group of controls. */
@@ -93,6 +94,7 @@ function VersionRow({
   onDelete?: () => void;
   busy?: boolean;
 }) {
+  const f = useMessages().fileIo;
   return (
     <div className="flex items-center justify-between rounded-md border border-zinc-100 px-3 py-2 dark:border-zinc-800">
       <div className="min-w-0">
@@ -103,7 +105,7 @@ function VersionRow({
         <button
           onClick={onRestore}
           disabled={busy}
-          title="Restore"
+          title={f.restore}
           className="rounded p-1 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-600 disabled:opacity-40 dark:hover:bg-zinc-800"
         >
           <RotateCcw size={13} />
@@ -112,7 +114,7 @@ function VersionRow({
           <button
             onClick={onDelete}
             disabled={busy}
-            title="Delete"
+            title={f.delete}
             className="rounded p-1 text-zinc-300 hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:hover:bg-red-950/40"
           >
             <Trash2 size={13} />
@@ -128,6 +130,7 @@ export function FileIoPanel() {
   const pushToast = useUiStore((s) => s.pushToast);
   const markSaved = useUiStore((s) => s.markSaved);
   const hasUnsavedChanges = useUiStore((s) => s.hasUnsavedChanges);
+  const f = useMessages().fileIo;
 
   const toProject = useCanvasStore((s) => s.toProject);
   const config = useConfigStore((s) => s.config);
@@ -186,14 +189,14 @@ export function FileIoPanel() {
       // version list above did load, so the panel stays usable, but the user is
       // told the auto-save could not be checked instead of being shown a panel
       // that silently claims there is no Working Copy.
-      if (!copyResult.ok) setSyncError(`Could not check the cloud auto-save: ${copyResult.detail}`);
+      if (!copyResult.ok) setSyncError(getMessages().fileIo.cloudCheckFailed(copyResult.detail));
       const copy = copyResult.ok ? copyResult.data : null;
       const newestVersion = versions
         .filter((v) => v.name === name)
         .reduce<string | null>((acc, v) => (acc && acc > v.created_at ? acc : v.created_at), null);
       setWorkingCopy(copy && (!newestVersion || copy.updated_at > newestVersion) ? copy : null);
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : "Could not load cloud saves.");
+      setSyncError(err instanceof Error ? err.message : getMessages().fileIo.cloudLoadFailed);
     } finally {
       setSyncLoading(false);
     }
@@ -215,16 +218,16 @@ export function FileIoPanel() {
     try {
       if (saveProject_ && saveConfig_) {
         await saveBundle(currentBundle());
-        pushToast({ message: "Saved.", variant: "success", durationMs: 3000 });
+        pushToast({ message: f.saved, variant: "success", durationMs: 3000 });
         refreshHistory();
       } else if (saveProject_) {
         await saveProject(toProject());
-        pushToast({ message: "project.json saved.", variant: "success", durationMs: 3000 });
+        pushToast({ message: f.projectSaved, variant: "success", durationMs: 3000 });
       } else if (saveConfig_) {
         await saveConfig(config);
-        pushToast({ message: "config.json saved.", variant: "success", durationMs: 3000 });
+        pushToast({ message: f.configSaved, variant: "success", durationMs: 3000 });
       } else {
-        pushToast({ message: "Nothing selected.", variant: "info", durationMs: 2000 });
+        pushToast({ message: f.nothingSelected, variant: "info", durationMs: 2000 });
         return;
       }
       markSaved();
@@ -232,22 +235,22 @@ export function FileIoPanel() {
       console.error("[CASCADE] Save failed:", err);
       // A plain Error says why; a browser's own error (a DOMException) does not.
       const says = !(err instanceof Error) || err.name === "Error";
-      pushToast({ message: says ? `Save failed: ${err instanceof Error ? err.message : String(err)}` : "Save failed.", variant: "error", durationMs: 6000 });
+      pushToast({ message: says ? f.saveFailedBecause(err instanceof Error ? err.message : String(err)) : f.saveFailed, variant: "error", durationMs: 6000 });
     }
   }
 
   function handleRestoreHistory(idx: number) {
     const entry = history[idx];
     if (!entry) return;
-    if (!window.confirm("Restore this local save? Unsaved changes will be lost.")) return;
+    if (!window.confirm(f.restoreLocalConfirm)) return;
     // localStorage is outside the app: what it holds is checked like a file.
     const bundle = parseBundle(entry.bundle);
     if (!bundle) {
-      pushToast({ message: "This save no longer matches the project format, so it was not restored.", variant: "error", durationMs: 5000 });
+      pushToast({ message: f.formatMismatch, variant: "error", durationMs: 5000 });
       return;
     }
     openBundle(bundle);
-    pushToast({ message: "Restored.", variant: "success", durationMs: 3000 });
+    pushToast({ message: f.restored, variant: "success", durationMs: 3000 });
     closeFileIoPanel();
   }
 
@@ -258,26 +261,26 @@ export function FileIoPanel() {
     setSyncError(null);
     try {
       await syncSaveProject(bundle.project.meta.name, bundle.project.meta.description ?? null, bundle);
-      pushToast({ message: "Saved to cloud.", variant: "success", durationMs: 3000 });
+      pushToast({ message: f.savedToCloud, variant: "success", durationMs: 3000 });
       await reloadSyncVersions();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Cloud save failed.";
+      const message = err instanceof Error ? err.message : f.cloudSaveFailed;
       setSyncError(message);
-      pushToast({ message: "Cloud save failed.", variant: "error", durationMs: 4000 });
+      pushToast({ message: f.cloudSaveFailed, variant: "error", durationMs: 4000 });
     }
   }
 
   async function handleSyncLoad(version: ProjectVersionSummary) {
-    if (!window.confirm("Load this cloud save? Unsaved changes will be lost.")) return;
+    if (!window.confirm(f.loadCloudConfirm)) return;
     setSyncBusyId(version.id);
     try {
       const detail = await syncLoadProject(version.id);
       openBundle(detail.data);
-      pushToast({ message: "Loaded from cloud.", variant: "success", durationMs: 4000 });
+      pushToast({ message: f.loadedFromCloud, variant: "success", durationMs: 4000 });
       closeFileIoPanel();
     } catch (err) {
       pushToast({
-        message: err instanceof Error ? err.message : "Load failed.",
+        message: err instanceof Error ? err.message : f.loadFailed,
         variant: "error",
         durationMs: 4000,
       });
@@ -292,7 +295,7 @@ export function FileIoPanel() {
     await setWorkingCopyEnabled(name, next);
     if (!next) setWorkingCopy(null);
     pushToast({
-      message: next ? "Auto-save on." : "Auto-save off. The spare copy was deleted.",
+      message: next ? f.autoSaveOn : f.autoSaveOff,
       variant: "success",
       durationMs: 4000,
     });
@@ -300,14 +303,14 @@ export function FileIoPanel() {
 
   async function handleLoadWorkingCopy() {
     if (!workingCopy) return;
-    if (!window.confirm("Restore the auto-saved copy? Unsaved changes will be lost.")) return;
+    if (!window.confirm(f.restoreAutoConfirm)) return;
     openBundle(workingCopy.data);
-    pushToast({ message: "Restored.", variant: "success", durationMs: 4000 });
+    pushToast({ message: f.restored, variant: "success", durationMs: 4000 });
     closeFileIoPanel();
   }
 
   async function handleSyncDelete(version: ProjectVersionSummary) {
-    if (!window.confirm("Delete this cloud save? This cannot be undone.")) return;
+    if (!window.confirm(f.deleteCloudConfirm)) return;
     setSyncBusyId(version.id);
     try {
       const err = await syncDeleteProject(version.id);
@@ -326,14 +329,13 @@ export function FileIoPanel() {
   /** Say what opening a `.json` found: close on a clean open, list the problems otherwise. */
   function reportOpened(what: string, issues: ValidationIssue[]) {
     if (issues.length === 0) {
-      pushToast({ message: `Loaded ${what}.`, variant: "success", durationMs: 4000 });
+      pushToast({ message: f.loaded(what), variant: "success", durationMs: 4000 });
       closeFileIoPanel();
       return;
     }
     const errCount = issues.filter((i) => i.severity === "error").length;
     const warnCount = issues.filter((i) => i.severity === "warning").length;
-    const summary = [errCount && `${errCount} error${errCount > 1 ? "s" : ""}`, warnCount && `${warnCount} warning${warnCount > 1 ? "s" : ""}`].filter(Boolean).join(", ");
-    pushToast({ message: `Loaded ${what} — ${summary} found.`, variant: "error", durationMs: 6000 });
+    pushToast({ message: f.loadedWithIssues(what, errCount, warnCount), variant: "error", durationMs: 6000 });
     setValidationIssues(issues);
   }
 
@@ -344,7 +346,7 @@ export function FileIoPanel() {
     try {
       text = await file.text();
     } catch {
-      setLoadError(`Cannot read "${file.name}".`);
+      setLoadError(f.cannotRead(file.name));
       return;
     }
 
@@ -352,34 +354,34 @@ export function FileIoPanel() {
     try {
       raw = JSON.parse(text);
     } catch {
-      setLoadError(`"${file.name}" is not valid JSON.`);
+      setLoadError(f.notJson(file.name));
       return;
     }
 
     // Try bundle first (has both project + config keys)
     const bundleResult = await loadBundleFile(new File([text], file.name, { type: "application/json" }));
     if (bundleResult.ok) {
-      reportOpened(`"${file.name}"`, openBundle(bundleResult.data));
+      reportOpened(f.fileQuoted(file.name), openBundle(bundleResult.data));
       return;
     }
 
     // Try project: the open configuration stays.
     const projectResult = await loadProjectFile(new File([text], file.name, { type: "application/json" }));
     if (projectResult.ok) {
-      reportOpened(`"${file.name}"`, openBundle({ project: projectResult.data }));
+      reportOpened(f.fileQuoted(file.name), openBundle({ project: projectResult.data }));
       return;
     }
 
     // Try config: the open project stays, and is checked against the new configuration.
     const configResult = await loadConfigFile(new File([text], file.name, { type: "application/json" }));
     if (configResult.ok) {
-      reportOpened(`config from "${file.name}"`, openBundle({ config: configResult.data }));
+      reportOpened(f.configFrom(file.name), openBundle({ config: configResult.data }));
       return;
     }
 
     // Nothing matched — show most specific error
     void raw; // suppress unused warning
-    setLoadError(`"${file.name}" is not a CASCADE file.`);
+    setLoadError(f.notCascade(file.name));
   }
 
   async function handleSetRecoveryFolder() {
@@ -389,10 +391,10 @@ export function FileIoPanel() {
       }).showDirectoryPicker({ mode: "readwrite" });
       await saveRecoveryDir(dir);
       setRecoveryDirName(dir.name);
-      pushToast({ message: `Backups go to "${dir.name}".`, variant: "success", durationMs: 3000 });
+      pushToast({ message: f.backupsGoTo(dir.name), variant: "success", durationMs: 3000 });
     } catch (err) {
       if (err instanceof Error && err.name !== "AbortError") {
-        pushToast({ message: "Could not set the folder.", variant: "error", durationMs: 3000 });
+        pushToast({ message: f.folderFailed, variant: "error", durationMs: 3000 });
       }
     }
   }
@@ -413,7 +415,7 @@ export function FileIoPanel() {
       <div className="flex h-full w-80 flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-          <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">File</h2>
+          <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{f.title}</h2>
           <button
             onClick={closeFileIoPanel}
             className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
@@ -424,7 +426,7 @@ export function FileIoPanel() {
 
         {/* Tabs */}
         <div className="flex shrink-0 border-b border-zinc-100 px-2 dark:border-zinc-800">
-          {TABS.map(({ id, label, icon: Icon }) => (
+          {TABS.map(({ id, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
@@ -436,7 +438,7 @@ export function FileIoPanel() {
               )}
             >
               <Icon size={15} />
-              {label}
+              {f.tabs[id]}
             </button>
           ))}
         </div>
@@ -449,7 +451,7 @@ export function FileIoPanel() {
             <button
               onClick={() => setLoadError(null)}
               className="shrink-0 text-red-400 hover:text-red-600 dark:hover:text-red-300"
-              title="Dismiss"
+              title={f.dismiss}
             >
               <X size={13} />
             </button>
@@ -462,13 +464,13 @@ export function FileIoPanel() {
             <div className="flex items-center justify-between px-4 py-2">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                 <AlertTriangle size={13} />
-                Data issues ({validationIssues.length})
+                {f.dataIssues(validationIssues.length)}
               </span>
               <button
                 onClick={() => { setValidationIssues([]); closeFileIoPanel(); }}
                 className="text-xs text-amber-500 hover:text-amber-700 dark:hover:text-amber-300"
               >
-                Dismiss
+                {f.dismiss}
               </button>
             </div>
             <ul className="max-h-64 overflow-y-auto divide-y divide-amber-100 dark:divide-amber-900/40">
@@ -477,7 +479,7 @@ export function FileIoPanel() {
                   <span className={`mt-0.5 shrink-0 text-[10px] font-bold uppercase tracking-wide ${
                     issue.severity === "error" ? "text-red-500" : "text-amber-500"
                   }`}>
-                    {issue.severity === "error" ? "ERR" : "WRN"}
+                    {issue.severity === "error" ? f.err : f.wrn}
                   </span>
                   <p className="text-xs text-amber-800 dark:text-amber-300 break-words leading-relaxed">{issue.message}</p>
                 </li>
@@ -491,15 +493,15 @@ export function FileIoPanel() {
           {tab === "local" && (
             <div className="space-y-5">
               <div>
-                <Label>Save to this computer</Label>
+                <Label>{f.saveHere}</Label>
                 <div className="mb-2 flex gap-4">
                   <label className="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
                     <input type="checkbox" checked={saveProject_} onChange={(e) => setSaveProject_(e.target.checked)} className="h-3 w-3" />
-                    Project
+                    {f.project}
                   </label>
                   <label className="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
                     <input type="checkbox" checked={saveConfig_} onChange={(e) => setSaveConfig_(e.target.checked)} className="h-3 w-3" />
-                    Config
+                    {f.config}
                   </label>
                 </div>
                 <button
@@ -507,18 +509,18 @@ export function FileIoPanel() {
                   disabled={!saveProject_ && !saveConfig_}
                   className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40"
                 >
-                  <Download size={14} /> Save
+                  <Download size={14} /> {f.save}
                 </button>
               </div>
 
               <div>
-                <Label>Open a file</Label>
+                <Label>{f.openFile}</Label>
                 <button
                   onClick={() => uploadInputRef.current?.click()}
                   className="w-full rounded-md border border-dashed border-zinc-300 px-3 py-3 text-center text-xs text-zinc-500 hover:border-blue-400 hover:bg-blue-50 dark:border-zinc-600 dark:hover:bg-blue-900/20"
                 >
                   <Upload size={14} className="mx-auto mb-1 text-zinc-400" />
-                  Choose a .json file
+                  {f.chooseJson}
                 </button>
                 <input ref={uploadInputRef} type="file" accept=".json" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelected(f); e.target.value = ""; }} />
@@ -526,22 +528,22 @@ export function FileIoPanel() {
 
               <div>
                 <div className="flex items-center justify-between">
-                  <Label>Recent saves ({history.length}/10)</Label>
+                  <Label>{f.recentSaves(history.length)}</Label>
                   {history.length > 0 && (
                     <button
                       onClick={() => {
-                        if (!window.confirm("Delete all local saves?")) return;
+                        if (!window.confirm(f.deleteAllConfirm)) return;
                         clearProjectHistory();
                         refreshHistory();
                       }}
                       className="mb-1.5 text-xs text-zinc-400 hover:text-red-500"
                     >
-                      Clear
+                      {f.clear}
                     </button>
                   )}
                 </div>
                 {history.length === 0 ? (
-                  <p className="text-xs text-zinc-400 italic">Nothing saved yet.</p>
+                  <p className="text-xs text-zinc-400 italic">{f.nothingSaved}</p>
                 ) : (
                   <div className="space-y-1">
                     {history.map((entry, idx) => (
@@ -555,31 +557,31 @@ export function FileIoPanel() {
                   </div>
                 )}
                 <p className="mt-2 text-[11px] text-zinc-400">
-                  Kept in this browser only.
+                  {f.browserOnly}
                   {storageEstimate
-                    ? ` ${formatBytes(historyBytes)} of ${formatBytes(storageEstimate.quotaBytes)} free space used.`
-                    : ` ${formatBytes(historyBytes)} used.`}
+                    ? f.usedOfQuota(formatBytes(historyBytes), formatBytes(storageEstimate.quotaBytes))
+                    : f.used(formatBytes(historyBytes))}
                 </p>
               </div>
 
               <div>
-                <Label>Backup folder</Label>
+                <Label>{f.backupFolder}</Label>
                 {recoveryDirName ? (
                   <div className="flex items-center gap-2 rounded-md border border-zinc-100 px-3 py-2 dark:border-zinc-800">
                     <FolderOpen size={13} className="shrink-0 text-zinc-400" />
                     <span className="flex-1 truncate text-xs text-zinc-700 dark:text-zinc-300">{recoveryDirName}/</span>
-                    <button onClick={handleClearRecoveryFolder} className="text-xs text-zinc-400 hover:text-red-500">Remove</button>
+                    <button onClick={handleClearRecoveryFolder} className="text-xs text-zinc-400 hover:text-red-500">{f.remove}</button>
                   </div>
                 ) : (
                   <button
                     onClick={handleSetRecoveryFolder}
                     className="flex items-center gap-1.5 text-xs text-blue-500 hover:text-blue-700"
                   >
-                    <FolderOpen size={12} /> Choose a folder…
+                    <FolderOpen size={12} /> {f.chooseFolder}
                   </button>
                 )}
                 <p className="mt-1.5 text-[11px] text-zinc-400">
-                  A copy is written here every time you close the tab.
+                  {f.backupNote}
                 </p>
               </div>
             </div>
@@ -590,7 +592,7 @@ export function FileIoPanel() {
             <div className="space-y-5">
               {!cloudReady ? (
                 <p className="text-xs text-zinc-400">
-                  Sign in to save to the cloud and open your projects on any device.
+                  {f.signInForCloud}
                 </p>
               ) : (
                 <>
@@ -598,7 +600,7 @@ export function FileIoPanel() {
                     onClick={() => void handleSyncSave()}
                     className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700"
                   >
-                    <Cloud size={14} /> Save to cloud
+                    <Cloud size={14} /> {f.saveToCloud}
                   </button>
 
                   {/* Auto-save opt-in. Off by default: ADR-0007's guarantee is
@@ -611,9 +613,9 @@ export function FileIoPanel() {
                       className="mt-0.5 shrink-0"
                     />
                     <span className="min-w-0">
-                      <span className="font-medium text-zinc-700 dark:text-zinc-300">Auto-save</span>
+                      <span className="font-medium text-zinc-700 dark:text-zinc-300">{f.autoSave}</span>
                       <span className="mt-0.5 block text-zinc-400">
-                        Keeps one spare copy, updated as you work. Never replaces a save below.
+                        {f.autoSaveNote}
                       </span>
                     </span>
                   </label>
@@ -625,21 +627,21 @@ export function FileIoPanel() {
                     >
                       <RotateCcw size={14} className="shrink-0" />
                       <span className="min-w-0">
-                        <span className="font-medium">Restore auto-saved copy</span>
+                        <span className="font-medium">{f.restoreAuto}</span>
                         <span className="block opacity-80">
-                          Newer than everything below ({new Date(workingCopy.updated_at).toLocaleString()}).
+                          {f.newerThan(new Date(workingCopy.updated_at).toLocaleString())}
                         </span>
                       </span>
                     </button>
                   )}
 
                   <div>
-                    <Label>Cloud saves ({syncVersions.length}/10)</Label>
+                    <Label>{f.cloudSaves(syncVersions.length)}</Label>
                     {syncError && <p className="mb-2 text-xs text-red-500 break-words">{syncError}</p>}
                     {syncLoading ? (
-                      <p className="text-xs text-zinc-400 italic">Loading…</p>
+                      <p className="text-xs text-zinc-400 italic">{f.loading}</p>
                     ) : syncVersions.length === 0 ? (
-                      <p className="text-xs text-zinc-400 italic">Nothing saved yet.</p>
+                      <p className="text-xs text-zinc-400 italic">{f.nothingSaved}</p>
                     ) : (
                       <div className="max-h-64 space-y-1 overflow-y-auto">
                         {syncVersions.map((v) => (
@@ -655,7 +657,7 @@ export function FileIoPanel() {
                       </div>
                     )}
                     <p className="mt-2 text-[11px] text-zinc-400">
-                      Available on any device you sign in from. The oldest is dropped after 10.
+                      {f.cloudNote}
                     </p>
                   </div>
                 </>
@@ -675,22 +677,22 @@ export function FileIoPanel() {
           {tab === "new" && (
             <div className="space-y-3">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Set up a fresh project from scratch, a template, or a file.
+                {f.newIntro}
               </p>
               {hasUnsavedChanges && (
                 <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
                   <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                  You have unsaved changes. Save them first from the Local or Cloud tab.
+                  {f.unsavedWarning}
                 </p>
               )}
               <button
                 onClick={() => useUiStore.getState().requestNewProject()}
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700"
               >
-                <FilePlus2 size={14} /> New project
+                <FilePlus2 size={14} /> {f.newProject}
               </button>
               <p className="text-[11px] text-zinc-400">
-                Your current project stays open until you finish the setup.
+                {f.newNote}
               </p>
             </div>
           )}

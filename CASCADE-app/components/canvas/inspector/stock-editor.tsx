@@ -13,6 +13,7 @@
 import { useState } from "react";
 import { StockSchema, type CapacityValue, type Stock } from "@/lib/schemas/network";
 import { NumberInput, Toggle, cn } from "./primitives";
+import { useMessages } from "@/lib/i18n";
 
 /** A plain capacity becomes a Stock carrying the same rate, with nothing stored yet. */
 const stockFromRate = (rate: number): Stock => ({ rate, level: 0, retention: 1, efficiency: 1 });
@@ -33,6 +34,8 @@ export function StockEditor({
   storageAllowed: boolean;
 }) {
   const [draft, setDraft] = useState<Stock>(stock);
+  const ins = useMessages().inspector;
+  const fl = ins.stockFields;
   // Re-sync when the stored Stock changes from elsewhere (undo, an Event), adjusted
   // during render as the supply editor does, rather than in an effect.
   const key = JSON.stringify(stock);
@@ -43,7 +46,7 @@ export function StockEditor({
   }
 
   const parsed = StockSchema.safeParse(draft);
-  const problem = parsed.success ? null : parsed.error.issues[0]?.message ?? "invalid";
+  const problem = parsed.success ? null : parsed.error.issues[0]?.message ?? ins.invalid;
 
   function update(next: Stock) {
     setDraft(next);
@@ -74,19 +77,19 @@ export function StockEditor({
   return (
     <div className="mt-1 space-y-1.5 rounded-md border border-blue-100 bg-blue-50/40 p-2 dark:border-blue-900/50 dark:bg-blue-900/10">
       <div className="grid grid-cols-2 gap-1.5">
-        {!storage && field("rate", "Rate per period", undefined, false)}
-        {field("level", "Level (positive = available to draw)", undefined, false)}
-        {field("min", "Min", "0")}
-        {field("max", "Max", "none")}
-        {field("max_draw", "Max draw per period", "no limit")}
-        {field("inflow", "Inflow per period", storage ? "none" : `= rate (${draft.rate})`)}
-        {field("retention", "Retention (× level)", "1", false)}
-        {field("efficiency", "Efficiency (× inflow)", "1", false)}
-        {storage && field("max_fill", "Max fill per period", undefined, false)}
+        {!storage && field("rate", fl.rate, undefined, false)}
+        {field("level", fl.level, undefined, false)}
+        {field("min", fl.min, "0")}
+        {field("max", fl.max, ins.stockNone)}
+        {field("max_draw", fl.max_draw, ins.stockNoLimit)}
+        {field("inflow", fl.inflow, storage ? ins.stockNone : ins.stockInflowDefault(draft.rate))}
+        {field("retention", fl.retention, "1", false)}
+        {field("efficiency", fl.efficiency, "1", false)}
+        {storage && field("max_fill", fl.max_fill, undefined, false)}
       </div>
       {storageAllowed && (
         <Toggle
-          label="Storage: fills from the network, used last"
+          label={ins.storageToggle}
           value={storage}
           onChange={(on) => {
             const next = { ...draft };
@@ -100,10 +103,10 @@ export function StockEditor({
       )}
       <p className={cn("text-[10px] leading-snug", problem ? "text-red-600 dark:text-red-400" : "text-zinc-500 dark:text-zinc-400")}>
         {problem
-          ? `Not saved: ${problem}.`
+          ? ins.notSaved(problem)
           : storage
-            ? "A tank: other sources serve first and the tank tops up after every consumer. A Temporal Simulation run updates its level each period."
-            : "Supplies its rate plus what the level can give above Min. A Temporal Simulation run updates the level each period."}
+            ? ins.storageNote
+            : ins.stockNote}
       </p>
     </div>
   );

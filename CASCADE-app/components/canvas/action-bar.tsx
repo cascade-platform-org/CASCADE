@@ -35,6 +35,7 @@ import { usePropagate, usePropagationGate } from "@/hooks/usePropagate";
 import { resetFunctionality } from "@/lib/network-utils";
 import { ACTION_TONE, GroupButton, ScopePicker } from "./scope-picker";
 import { usePlaybackStore } from "@/store/playback-store";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 // Shared core for both revert call-sites (bar button + panel button).
 // Restores the pre-jump snapshot, records a history entry, and clears elapsed
@@ -44,7 +45,6 @@ export function ActionBar() {
   const openAnalysisPage = useAnalysisStore((s) => s.openAnalysisPage);
   const openTemporalSimulation = useTemporalSimulationStore((s) => s.openWindow);
   const setAnalysisScope = useAnalysisStore((s) => s.setScope);
-  const heatmapActive = useAnalysisStore((s) => s.heatmapActive);
   const scope = useUiStore((s) => s.propagationScope);
   const setPropagationScope = useUiStore((s) => s.setPropagationScope);
   const openConfigModal = useUiStore((s) => s.openConfigModal);
@@ -60,6 +60,9 @@ export function ActionBar() {
   const propagateBlocked = usePropagationGate();
   // A Temporal Simulation run shows its own copy; the model is read-only until it ends.
   const simulationRunning = useTemporalSimulationStore((s) => s.running);
+  const m = useMessages();
+  const a = m.actionBar;
+  const scopeName = a.scopeName[scope];
 
   /** The one scope of Propagate, Simulate and Analyse (a run fixes it into its Simulation when it starts). */
   function setSharedScope(v: "local" | "global") {
@@ -72,7 +75,7 @@ export function ActionBar() {
   function handleRevertFromBar() {
     const reverted = revertRun(scope);
     if (reverted === 0) return;
-    pushToast({ message: `Reverted −${reverted}h of temporal jumps.`, variant: "success", durationMs: 3000 });
+    pushToast({ message: a.revertedJumps(reverted), variant: "success", durationMs: 3000 });
   }
 
   function handleReset() {
@@ -81,14 +84,14 @@ export function ActionBar() {
     // A Temporal Simulation run is a view on its own copy: Reset only leaves it,
     // since the model never changed (ADR-0019 §5).
     if (endTemporalSimulationRun()) {
-      pushToast({ message: "Temporal Simulation run ended — the canvas shows your model, unchanged.", variant: "info", durationMs: 3000 });
+      pushToast({ message: a.runEnded, variant: "info", durationMs: 3000 });
       return;
     }
     const affected = resetFunctionality();
     pushToast(
       affected > 0
-        ? { message: `Scenario reset — ${affected} element${affected !== 1 ? "s" : ""} restored.`, variant: "success", durationMs: 3000 }
-        : { message: "Nothing to reset — no Event or Propagation has changed this network.", variant: "info", durationMs: 3000 },
+        ? { message: a.resetDone(affected), variant: "success", durationMs: 3000 }
+        : { message: a.nothingToReset, variant: "info", durationMs: 3000 },
     );
   }
 
@@ -102,8 +105,8 @@ export function ActionBar() {
           <GroupButton
             dataTour="propagate"
             icon={<Play size={12} className={cn(isPropagating && "animate-pulse")} />}
-            label={isPropagating ? "Running…" : "Propagate"}
-            title={propagateBlocked ?? `Run ${scope} propagation (Ctrl+Enter)`}
+            label={isPropagating ? a.running : a.propagate}
+            title={propagateBlocked ?? a.propagateTitle(scopeName)}
             onClick={propagate}
             disabled={propagateBlocked !== null || isPropagating || simulationRunning}
           />
@@ -113,21 +116,15 @@ export function ActionBar() {
         <GroupButton
           id={TEMPORAL_SIMULATION_ANCHOR_ID}
           icon={<CalendarClock size={13} />}
-          label="Simulate"
-          title={`Temporal Simulation: Timelines, profiles and Metrics, run over many periods (${scope} scope)`}
+          label={a.simulate}
+          title={a.simulateTitle(scopeName)}
           onClick={openTemporalSimulation}
         />
         <GroupButton
           dataTour="analyse"
-          icon={
-            <span className="relative flex items-center">
-              <BarChart2 size={13} />
-              {/* A live heatmap is easy to forget once the window is closed. */}
-              {heatmapActive && <span className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-blue-500" />}
-            </span>
-          }
-          label="Analyse"
-          title={`Open Analysis (${scope} scope)`}
+          icon={<BarChart2 size={13} />}
+          label={a.analyse}
+          title={a.analyseTitle(scopeName)}
           onClick={openAnalysisPage}
         />
       </div>
@@ -136,11 +133,11 @@ export function ActionBar() {
       <span data-tour="reset" className="flex items-center">
         <ActionButton
           onClick={handleReset}
-          title={scope === "local" ? "Reset active canvas elements to Functionality N" : "Reset all elements to Functionality N"}
+          title={scope === "local" ? a.resetTitleLocal : a.resetTitleGlobal}
           className="text-zinc-600 dark:text-zinc-400"
         >
           <RotateCcw size={13} />
-          <span>Reset</span>
+          <span>{a.reset}</span>
         </ActionButton>
       </span>
 
@@ -148,7 +145,7 @@ export function ActionBar() {
       {revertSnapshot && elapsedHours > 0 && (
         <ActionButton
           onClick={handleRevertFromBar}
-          title={`Revert all temporal jumps applied in this session (−${elapsedHours}h)`}
+          title={a.revertJumpsTitle(elapsedHours)}
           className="text-zinc-500 hover:text-red-600 dark:hover:text-red-400"
         >
           <RotateCcw size={12} />
@@ -157,12 +154,12 @@ export function ActionBar() {
       )}
 
       {/* Undo */}
-      <ActionButton onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" className="text-zinc-600 dark:text-zinc-400">
+      <ActionButton onClick={undo} disabled={!canUndo} title={a.undo} className="text-zinc-600 dark:text-zinc-400">
         <Undo2 size={13} />
       </ActionButton>
 
       {/* Redo */}
-      <ActionButton onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)" className="text-zinc-600 dark:text-zinc-400">
+      <ActionButton onClick={redo} disabled={!canRedo} title={a.redo} className="text-zinc-600 dark:text-zinc-400">
         <Redo2 size={13} />
       </ActionButton>
 
@@ -185,7 +182,7 @@ export function ActionBar() {
       {overflowEvents.length > 0 && (
         <div className="relative">
           <ActionButton onClick={() => setMoreOpen((v) => !v)} className="text-zinc-500">
-            <span>More</span>
+            <span>{a.more}</span>
             <ChevronDown size={12} className={cn("transition-transform", moreOpen && "rotate-180")} />
           </ActionButton>
           {moreOpen && (
@@ -214,7 +211,7 @@ export function ActionBar() {
       {/* + shortcut → Config Events tab */}
       <button
         onClick={() => openConfigModal("events")}
-        title="Add event (opens Config)"
+        title={a.addEvent}
         className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
       >
         <Plus size={13} />
@@ -243,6 +240,7 @@ function TemporalJumpControls({
   const revertSnapshot = useUiStore((s) => s.temporalJumpRevertSnapshot);
   const elapsedHours = useUiStore((s) => s.temporalJumpElapsedHours);
   const pushToast = useUiStore((s) => s.pushToast);
+  const a = useMessages().actionBar;
 
   // Live Functionality Times from the store — the ticks the slider draws.
   const liveTicks = useCanvasStore(useShallow(remainingJumpHours));
@@ -295,7 +293,7 @@ function TemporalJumpControls({
   async function handleStep() {
     const minFt = getMinFt();
     if (minFt === null) {
-      pushToast({ message: "No elements have Functionality Time > 0.", variant: "info", durationMs: 3000 });
+      pushToast({ message: a.noFunctionalityTime, variant: "info", durationMs: 3000 });
       return;
     }
     // Keep popover open during step so timeline is visible.
@@ -318,13 +316,13 @@ function TemporalJumpControls({
 
     if (steps >= MAX_AUTO_ADVANCE_STEPS) {
       pushToast({
-        message: `Auto-advance stopped after ${MAX_AUTO_ADVANCE_STEPS} steps — check for elements stuck with Functionality Time.`,
+        message: a.autoAdvanceStopped(MAX_AUTO_ADVANCE_STEPS),
         variant: "warning",
         durationMs: 6000,
       });
     } else if (steps > 0) {
       pushToast({
-        message: `Auto-advance complete — ${steps} step${steps !== 1 ? "s" : ""} applied.`,
+        message: a.autoAdvanceDone(steps),
         variant: "success",
         durationMs: 4000,
       });
@@ -334,7 +332,7 @@ function TemporalJumpControls({
   function handleRevert() {
     const reverted = revertRun(scope);
     if (reverted === 0) return;
-    pushToast({ message: `Reverted −${reverted}h of temporal jumps.`, variant: "success", durationMs: 3000 });
+    pushToast({ message: a.revertedJumps(reverted), variant: "success", durationMs: 3000 });
   }
 
   const manualValid =
@@ -348,11 +346,11 @@ function TemporalJumpControls({
         id={TEMPORAL_ANCHOR_ID}
         onClick={() => { if (!busy) setOpen((v) => !v); }}
         disabled={busy}
-        title="Temporal Jump controls"
+        title={a.timeControls}
         className={cn("gap-1 text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-900/20", busy && "opacity-40")}
       >
         <Clock size={13} className={cn(isAutoAdvancing && "animate-pulse")} />
-        <span>{isAutoAdvancing ? "Advancing…" : "Time"}</span>
+        <span>{isAutoAdvancing ? a.advancing : a.time}</span>
         <ChevronDown size={11} className={cn("transition-transform", open && "rotate-180")} />
       </ActionButton>
 
@@ -363,7 +361,7 @@ function TemporalJumpControls({
       <FloatingWindow
         open={open}
         onClose={() => setOpen(false)}
-        title="Temporal Jump"
+        title={a.temporalJump}
         icon={<Clock size={15} className="shrink-0 text-sky-600 dark:text-sky-400" />}
         flyToOnClose={TEMPORAL_ANCHOR_ID}
         storageKey="cascade.temporal.window"
@@ -378,7 +376,7 @@ function TemporalJumpControls({
                 <div className="px-4 pt-3 pb-1">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-                      Timeline
+                      {a.timeline}
                       {elapsedHours > 0 && (
                         <span className="ml-2 normal-case font-normal text-blue-500">
                           +{elapsedHours}h
@@ -388,10 +386,10 @@ function TemporalJumpControls({
                     {elapsedHours > 0 && !isAutoAdvancing && (
                       <button
                         onClick={handleRevert}
-                        title={`Revert all temporal jumps (−${elapsedHours}h)`}
+                        title={a.revertAllTitle(elapsedHours)}
                         className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
                       >
-                        ↩ Revert
+                        {a.revert}
                       </button>
                     )}
                   </div>
@@ -409,7 +407,7 @@ function TemporalJumpControls({
 
             {/* Manual jump */}
             <div className="px-3 pt-3 pb-2">
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Manual jump</p>
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{a.manualJump}</p>
               <div className="flex items-center gap-1.5">
                 <input
                   type="number"
@@ -418,7 +416,7 @@ function TemporalJumpControls({
                   value={manualHours}
                   onChange={(e) => setManualHours(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && manualValid) handleManualJump(); }}
-                  placeholder="hours"
+                  placeholder={a.hoursPlaceholder}
                   className="w-20 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                 />
                 <button
@@ -427,7 +425,7 @@ function TemporalJumpControls({
                   className="flex items-center gap-1 rounded-md bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Play size={10} />
-                  Jump
+                  {a.jump}
                 </button>
               </div>
             </div>
@@ -436,16 +434,16 @@ function TemporalJumpControls({
 
             {/* Auto-advance */}
             <div className="px-3 py-2">
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Auto-advance</p>
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{a.autoAdvance}</p>
               <div className="flex gap-1.5">
                 <button
                   onClick={handleStep}
                   disabled={isAutoAdvancing}
                   className="flex flex-1 items-center justify-center gap-1 rounded-md border border-zinc-200 px-2 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                  title="Jump to next expiry (minimum Functionality Time)"
+                  title={a.stepTitle}
                 >
                   <SkipForward size={11} />
-                  Step
+                  {a.step}
                 </button>
                 <button
                   onClick={isAutoAdvancing ? () => { cancelRef.current = true; } : handlePlay}
@@ -455,10 +453,10 @@ function TemporalJumpControls({
                       ? "border-red-200 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
                       : "border-blue-200 text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-900/20",
                   )}
-                  title={isAutoAdvancing ? "Stop auto-advance" : "Run to completion"}
+                  title={isAutoAdvancing ? a.stopAutoAdvance : a.runToCompletion}
                 >
                   <ChevronsRight size={11} />
-                  {isAutoAdvancing ? "Stop" : "Play"}
+                  {isAutoAdvancing ? a.stop : a.play}
                 </button>
               </div>
             </div>
@@ -474,10 +472,10 @@ function TemporalJumpControls({
                   onChange={(e) => setAutoPropagate(e.target.checked)}
                   className="h-3 w-3 rounded accent-blue-600"
                 />
-                <span className="text-xs text-zinc-600 dark:text-zinc-400">Auto-propagate</span>
+                <span className="text-xs text-zinc-600 dark:text-zinc-400">{a.autoPropagate}</span>
               </label>
               <p className="mt-0.5 pl-5 text-[10px] text-zinc-400">
-                Uses current scope ({scope})
+                {a.usesScope(a.scopeName[scope])}
               </p>
             </div>
         </div>
@@ -503,6 +501,7 @@ function TimelineSlider({
   readOnly: boolean;
   onSeek: (hours: number) => void;
 }) {
+  const a = useMessages().actionBar;
   // Percentage along the track for a given hour value.
   const pct = (h: number) => Math.min(100, (h / maxHours) * 100);
 
@@ -553,7 +552,7 @@ function TimelineSlider({
           key={t}
           disabled={readOnly}
           onClick={() => onSeek(t)}
-          title={`Jump to ${t}h`}
+          title={a.jumpTo(t)}
           className={cn(
             "absolute top-2.5 -translate-x-1/2 text-[9px] leading-none transition-colors",
             readOnly
@@ -597,18 +596,19 @@ function applyEventFromActionBar(
 
   const snapshotAfter = useCanvasStore.getState().toGraphSnapshot();
   const affected = countChangedElements(snapshotBefore, snapshotAfter);
+  const a = getMessages().actionBar;
 
   pushToast({
     message: affected > 0
-      ? `${event.label} applied — ${affected} element${affected > 1 ? "s" : ""} affected`
-      : `${event.label} applied — no elements matched this event`,
+      ? a.eventApplied(event.label, affected)
+      : a.eventAppliedNone(event.label),
     variant: affected > 0 ? (event.type === "hazard" ? "error" : event.type === "restorative" ? "success" : "warning") : "info",
     durationMs: 3500,
   });
   // Attribute Operations are refused per Element rather than clamped (ADR-0021); say which.
   if (refused.length > 0) {
     pushToast({
-      message: `${refused.length} operation${refused.length > 1 ? "s" : ""} not applied: ${refused.slice(0, 2).join("; ")}${refused.length > 2 ? "; …" : ""}`,
+      message: a.operationsRefused(refused.length, `${refused.slice(0, 2).join("; ")}${refused.length > 2 ? "; …" : ""}`),
       variant: "warning",
     });
   }
@@ -628,11 +628,12 @@ function EventButton({
   // Force a re-render once the full icon cache is ready so the stored icon shows immediately.
   const [, forceRender] = React.useReducer((n: number) => n + 1, 0);
   useEffect(() => subscribeIconsReady(forceRender), []);
+  const a = useMessages().actionBar;
 
   return (
     <ActionButton
       onClick={() => applyEventFromActionBar(event, pushToast)}
-      title={`Apply: ${event.label} (Ctrl+R to clear)`}
+      title={a.applyEventTitle(event.label)}
       className={cn(
         "gap-1",
         event.type === "hazard"
@@ -703,15 +704,14 @@ function AnimateToggle() {
   const animate = usePlaybackStore((s) => s.animate);
   const setAnimate = usePlaybackStore((s) => s.setAnimate);
   const t = ACTION_TONE;
+  const a = useMessages().actionBar;
   return (
     <button
       type="button"
       aria-pressed={animate}
-      aria-label="Animate propagation"
+      aria-label={a.animateLabel}
       onClick={() => setAnimate(!animate)}
-      title={animate
-        ? "Animation on: Propagate plays each round of the cascade. Click to turn off."
-        : "Animation off. Click so Propagate plays each round of the cascade, with the flow from Sources to demand."}
+      title={animate ? a.animateOn : a.animateOff}
       className={cn(
         "mr-1 flex h-5 w-6 items-center justify-center rounded transition-colors",
         animate ? "bg-blue-600 text-white dark:bg-blue-500" : cn(t.text, t.hover, "opacity-60"),

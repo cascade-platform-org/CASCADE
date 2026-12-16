@@ -14,15 +14,17 @@ import { useUiStore } from "@/store/ui-store";
 import { FloatingWindow } from "@/components/ui/floating-window";
 import { RULES_MANUAL_ANCHOR_ID } from "@/lib/ui-anchors";
 import { RulesManual } from "@/components/rules/rules-manual";
+import { useMessages } from "@/lib/i18n";
 
 export function RulesManualPanel() {
   const closeRulesManualPanel = useUiStore((s) => s.closeRulesManualPanel);
+  const r = useMessages().rules;
 
   return (
     <FloatingWindow
       open
       onClose={closeRulesManualPanel}
-      title="Rules Manual"
+      title={r.manualWindow}
       icon={<BookOpen size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
       flyToOnClose={RULES_MANUAL_ANCHOR_ID}
       storageKey="cascade.rules-manual.window"

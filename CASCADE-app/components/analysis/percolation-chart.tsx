@@ -2,6 +2,7 @@
 
 import type { PercolationPoint } from "@/lib/topological-analysis";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 interface PercolationChartProps {
   curve: PercolationPoint[];
@@ -9,7 +10,9 @@ interface PercolationChartProps {
 }
 
 /** Simple SVG line chart for the percolation robustness curve. */
-export function PercolationChart({ curve, title = "Percolation Robustness" }: PercolationChartProps) {
+export function PercolationChart({ curve, title: titleProp }: PercolationChartProps) {
+  const an = useMessages().analysis;
+  const title = titleProp ?? an.percolationRobustness;
   if (curve.length < 2) return null;
 
   const W = 320;
@@ -83,14 +86,14 @@ export function PercolationChart({ curve, title = "Percolation Robustness" }: Pe
 
         {/* Axis labels */}
         <text x={PAD.left + chartW / 2} y={H - 2} textAnchor="middle" fontSize={9} fill={brandColor("neutral", 500)}>
-          Fraction removed
+          {an.fractionRemoved}
         </text>
         <text
           x={10} y={PAD.top + chartH / 2}
           textAnchor="middle" fontSize={9} fill={brandColor("neutral", 500)}
           transform={`rotate(-90, 10, ${PAD.top + chartH / 2})`}
         >
-          Giant component
+          {an.giantComponent}
         </text>
       </svg>
     </div>

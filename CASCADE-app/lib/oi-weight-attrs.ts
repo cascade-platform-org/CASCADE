@@ -3,6 +3,7 @@
  */
 import type { Node } from "@/lib/schemas/network";
 import { NON_WEIGHT_KEYS_BASE } from "@/lib/weight-attrs";
+import { getMessages } from "@/lib/i18n";
 
 /** Schema-defined attributes always offered, even when absent from live data. */
 const SCHEMA_NODE_ATTRS_FOR_OI = ["importance", "cost_of_disservice_per_day"] as const;
@@ -49,8 +50,9 @@ export interface OiWeightOption {
  * attributes discovered above (e.g. `importance`, `cost_of_disservice_per_day`).
  */
 export function buildOiWeightOptions(nodes: Record<string, Node>): OiWeightOption[] {
+  const d = getMessages().domain;
   return [
-    { value: "constant", label: "Equal weight (uniform)" },
-    ...detectOiWeightAttrs(nodes).map((a) => ({ value: a, label: a.replace(/_/g, " ") })),
+    { value: "constant", label: d.equalWeight },
+    ...detectOiWeightAttrs(nodes).map((a) => ({ value: a, label: d.attribute[a] ?? a.replace(/_/g, " ") })),
   ];
 }

@@ -14,6 +14,7 @@
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 type Scope = "local" | "global";
 
@@ -26,22 +27,20 @@ export const ACTION_TONE = {
   check: "text-blue-500",
 };
 
-const SCOPE_HINT: Record<Scope, string> = {
-  local: "Active canvas only — inter-canvas edges excluded",
-  global: "Full multi-canvas — every canvas included",
-};
 
 export function ScopePicker({ scope, onScopeChange }: { scope: Scope; onScopeChange: (v: Scope) => void }) {
   const [open, setOpen] = useState(false);
   const t = ACTION_TONE;
+  const m = useMessages();
+  const hint = m.canvas.scopeHint;
   return (
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        title={`Scope of Propagate, Simulate and Analyse: ${SCOPE_HINT[scope]}`}
+        title={m.canvas.scopeTitle(hint[scope])}
         className={cn("flex h-7 items-center gap-1 rounded-l-md px-2 text-xs font-medium transition-colors", t.text, t.hover)}
       >
-        <span className="capitalize">{scope}</span>
+        <span>{m.domain.scope[scope]}</span>
         <ChevronDown size={11} className={cn("transition-transform", open && "rotate-180")} />
       </button>
 
@@ -58,12 +57,12 @@ export function ScopePicker({ scope, onScopeChange }: { scope: Scope; onScopeCha
                   v === scope ? cn("font-semibold", t.text) : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-700",
                 )}
               >
-                {v}
+                {m.domain.scope[v]}
                 {v === scope && <span className={cn("ml-auto", t.check)}>✓</span>}
               </button>
             ))}
             <div className="border-t border-zinc-100 px-3 py-1.5 dark:border-zinc-700">
-              <p className="text-[10px] leading-tight text-zinc-400">{SCOPE_HINT[scope]}. Applies to Propagate, Simulate and Analyse.</p>
+              <p className="text-[10px] leading-tight text-zinc-400">{m.canvas.scopeAppliesTo(hint[scope])}</p>
             </div>
           </div>
         </>

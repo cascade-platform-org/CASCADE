@@ -17,6 +17,7 @@ import type { EventDefinition, ModelConfiguration } from "@/lib/schemas/config";
 import type { Series } from "@/lib/schemas/series";
 import { seriesLabels } from "@/lib/series-edit";
 import type { CapacityValue } from "@/lib/schemas/network";
+import { getMessages } from "@/lib/i18n";
 
 /**
  * One row of the profile grid: one operation (target, path, op) and its value in
@@ -161,7 +162,7 @@ export function parseDocText(text: string): ParseResult {
   try {
     raw = JSON.parse(extractJson(text));
   } catch (e) {
-    return { ok: false, errors: [`Not valid JSON: ${(e as Error).message}`] };
+    return { ok: false, errors: [getMessages().temporal.problems.notJson((e as Error).message)] };
   }
   return checkDoc(raw);
 }
@@ -186,7 +187,7 @@ export function docWarnings(doc: TemporalSimulation, events: EventDefinition[], 
   const eventIds = new Set(events.map((e) => e.id));
   const unknownEvents = new Set<string>();
   doc.timeline.steps.forEach((s) => s.phases.forEach((p) => p.events.forEach((e) => { if (!eventIds.has(e.event)) unknownEvents.add(e.event); })));
-  if (unknownEvents.size) out.push(`Unknown Event ids: ${[...unknownEvents].join(", ")}. Create them in Config → Events.`);
+  if (unknownEvents.size) out.push(getMessages().temporal.problems.unknownEvents([...unknownEvents].join(", ")));
 
   const plan = planTimeline(doc.timeline);
   out.push(...plan.errors, ...plan.warnings);
@@ -199,23 +200,23 @@ export function docWarnings(doc: TemporalSimulation, events: EventDefinition[], 
     else missing.set(what, { count: 1, first: label });
   };
   for (const [label, ops] of Object.entries(doc.profile)) {
-    if (!labels.has(label)) out.push(`Profile label "${label}" is not a period of the Timeline; its ${ops.length} operation(s) never apply.`);
+    if (!labels.has(label)) out.push(getMessages().temporal.problems.labelOutside(label, ops.length));
     ops.forEach((op, i) => {
-      if (op.element !== undefined && !(op.element in model.nodes) && !(op.element in model.edges)) note(`no Element "${op.element}"`, label);
+      if (op.element !== undefined && !(op.element in model.nodes) && !(op.element in model.edges)) note(getMessages().temporal.problems.noElement(op.element), label);
       if (op.where) {
         filterMisuse(op.where).forEach((m) => out.push(`profile["${label}"][${i}].where: ${m}.`));
-        if (matchElements(op.where, model).length === 0) note(`the filter ${JSON.stringify(op.where)} matches no Element`, label);
+        if (matchElements(op.where, model).length === 0) note(getMessages().temporal.problems.filterMatchesNone(JSON.stringify(op.where)), label);
       }
     });
   }
   for (const [what, { count, first }] of missing) {
-    out.push(`profile: ${what} — ${count} operation${count > 1 ? "s" : ""}, first in ${first}.`);
+    out.push(getMessages().temporal.problems.profileMissing(what, count, first));
   }
   doc.metrics.forEach((m, i) => {
     filterMisuse(m.target).forEach((x) => out.push(`metrics[${i}].target: ${x}.`));
-    if (matchElements(m.target, model).length === 0) out.push(`metrics[${i}] ("${m.name}"): target matches no Element.`);
+    if (matchElements(m.target, model).length === 0) out.push(getMessages().temporal.problems.targetMatchesNone(i, m.name));
   });
-  if (doc.canvas !== undefined && !(doc.canvas in model.canvases)) out.push(`canvas: no Canvas "${doc.canvas}"; a local run needs one.`);
+  if (doc.canvas !== undefined && !(doc.canvas in model.canvases)) out.push(getMessages().temporal.problems.noCanvas(doc.canvas));
   out.push(...dryRunProblems(doc, events, model, n, series));
   return out;
 }

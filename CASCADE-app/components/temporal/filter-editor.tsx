@@ -12,10 +12,11 @@ import { useShallow } from "zustand/react/shallow";
 import { useCanvasStore } from "@/store/canvas-store";
 import { useConfigStore } from "@/store/config-store";
 import { filterLabel, filterMisuse, matchElements } from "@/lib/element-filter";
-import { explainFilter, type Explanation } from "@/lib/temporal-simulation-explainers";
+import { explainers, type Explanation } from "@/lib/temporal-simulation-explainers";
 import type { ElementFilter } from "@/lib/schemas/attribute-operation";
 import { NODE_TYPES } from "@/lib/schemas/primitives";
 import { Field, inputCls } from "./fields";
+import { useMessages } from "@/lib/i18n";
 
 /** Drop emptied fields so they stop constraining. */
 function clean(f: ElementFilter): ElementFilter {
@@ -45,6 +46,8 @@ export function FilterEditor({
   const { nodes, edges, canvases } = useCanvasStore(useShallow((s) => ({ nodes: s.nodes, edges: s.edges, canvases: s.canvases })));
   const categories = useConfigStore(useShallow((s) => s.config.categories.map((c) => c.name)));
   const { kind } = value;
+  const msgs = useMessages();
+  const ft = msgs.temporal.filter;
   const excluded = useMemo(() => new Set(value.exclude ?? []), [value.exclude]);
   // The built-in Node Types plus any custom one the model uses.
   const nodeTypes = useMemo(
@@ -65,51 +68,51 @@ export function FilterEditor({
     // One scan: the candidates, then the ticked ones among them.
     const all = matchElements({ ...next, exclude: undefined }, useCanvasStore.getState());
     const out = new Set(next.exclude ?? []);
-    explain(explainFilter(next, all.filter((id) => !out.has(id)).length, all.length, filterMisuse(next), useCanvasStore.getState().canvases));
+    explain(explainers().explainFilter(next, all.filter((id) => !out.has(id)).length, all.length, filterMisuse(next), useCanvasStore.getState().canvases));
   };
-  const showExplain = () => explain(explainFilter(value, selected.length, candidates.length, filterMisuse(value), canvases));
+  const showExplain = () => explain(explainers().explainFilter(value, selected.length, candidates.length, filterMisuse(value), canvases));
   const toggle = (id: string) =>
     commit({ exclude: excluded.has(id) ? [...excluded].filter((x) => x !== id) : [...excluded, id] });
 
   return (
     <div className="rounded-md border border-dashed border-zinc-300 p-2 dark:border-zinc-600" onFocus={showExplain}>
       <div className="grid grid-cols-5 gap-2">
-        <Field label="Kind">
+        <Field label={ft.kind}>
           <select className={inputCls} value={kind} onChange={(e) => commit({ kind: e.target.value as "node" | "edge", exclude: undefined })}>
-            <option value="node">nodes</option>
-            <option value="edge">edges</option>
+            <option value="node">{ft.nodes}</option>
+            <option value="edge">{ft.edges}</option>
           </select>
         </Field>
-        <Field label="Canvas">
+        <Field label={ft.canvas}>
           <select className={inputCls} value={value.canvas ?? ""} onChange={(e) => commit({ canvas: e.target.value })}>
-            <option value="">any</option>
+            <option value="">{ft.any}</option>
             {Object.values(canvases).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </Field>
-        <Field label="Category">
+        <Field label={ft.category}>
           <select className={inputCls} value={value.category ?? ""} onChange={(e) => commit({ category: e.target.value })}>
-            <option value="">any</option>
+            <option value="">{ft.any}</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </Field>
-        <Field label="Node Type">
+        <Field label={ft.nodeType}>
           <select className={inputCls} disabled={kind === "edge"} value={value.node_type ?? ""} onChange={(e) => commit({ node_type: e.target.value })}>
-            <option value="">any</option>
-            {nodeTypes.map((t) => <option key={t} value={t}>{t}</option>)}
+            <option value="">{ft.any}</option>
+            {nodeTypes.map((t) => <option key={t} value={t}>{msgs.domain.nodeType[t.toLowerCase()] ?? t}</option>)}
           </select>
         </Field>
-        <Field label="Label contains">
+        <Field label={ft.labelContains}>
           <input className={inputCls} value={value.label_contains ?? ""} onChange={(e) => commit({ label_contains: e.target.value })} />
         </Field>
       </div>
 
       <div className="mt-2 flex items-center gap-2 text-[11px]">
         <button type="button" onClick={showExplain} className="font-medium text-blue-700 hover:underline dark:text-blue-400">
-          {selected.length} of {candidates.length} {kind}{candidates.length === 1 ? "" : "s"} selected
+          {ft.selected(selected.length, candidates.length, kind)}
         </button>
         <span className="flex-1" />
-        <button type="button" className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200" onClick={() => commit({ exclude: undefined })}>All</button>
-        <button type="button" className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200" onClick={() => commit({ exclude: candidates })}>None</button>
+        <button type="button" className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200" onClick={() => commit({ exclude: undefined })}>{ft.all}</button>
+        <button type="button" className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200" onClick={() => commit({ exclude: candidates })}>{ft.none}</button>
       </div>
       {candidates.length > 0 && (
         <div className="mt-1 grid max-h-36 grid-cols-2 gap-x-3 overflow-y-auto rounded bg-zinc-50 p-1.5 dark:bg-zinc-800/60">

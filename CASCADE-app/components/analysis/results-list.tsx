@@ -8,14 +8,9 @@ import { useConfigStore, selectN } from "@/store/config-store";
 import { getElementLabel, type LabelField } from "@/lib/analysis-legend";
 import { scoreToColor } from "@/lib/colors";
 import type { AnalysisResult } from "@/lib/topological-analysis";
+import { useMessages } from "@/lib/i18n";
 
-const LABEL_OPTIONS: { value: LabelField; label: string }[] = [
-  { value: "name", label: "Name" },
-  { value: "importance", label: "Importance" },
-  { value: "cost", label: "Cost/day" },
-  { value: "weighted_loss", label: "Weighted loss" },
-  { value: "functionality", label: "Functionality" },
-];
+const LABEL_OPTIONS: LabelField[] = ["name", "importance", "cost", "weighted_loss", "functionality"];
 
 interface ResultsListProps {
   result: AnalysisResult;
@@ -29,6 +24,7 @@ export function ResultsList({ result, limit = 15 }: ResultsListProps) {
   const [showAll, setShowAll] = React.useState(false);
   const [kindFilter, setKindFilter] = React.useState<KindFilter>("all");
   const labelField = useAnalysisStore((s) => s.labelField);
+  const an = useMessages().analysis;
   const setLabelField = useAnalysisStore((s) => s.setLabelField);
   const nodes = useCanvasStore((s) => s.nodes);
   const edges = useCanvasStore((s) => s.edges);
@@ -48,28 +44,28 @@ export function ResultsList({ result, limit = 15 }: ResultsListProps) {
       <div className="grid grid-cols-3 gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900">
         <div className="text-center">
           <div className="font-bold text-zinc-800 dark:text-zinc-100">{max.toFixed(3)}</div>
-          <div className="text-zinc-400">Max</div>
+          <div className="text-zinc-400">{an.max}</div>
         </div>
         <div className="text-center">
           <div className="font-bold text-zinc-800 dark:text-zinc-100">{avg.toFixed(3)}</div>
-          <div className="text-zinc-400">Avg</div>
+          <div className="text-zinc-400">{an.avg}</div>
         </div>
         <div className="text-center">
           <div className="font-bold text-zinc-800 dark:text-zinc-100">{min.toFixed(3)}</div>
-          <div className="text-zinc-400">Min</div>
+          <div className="text-zinc-400">{an.min}</div>
         </div>
       </div>
 
       {/* Controls row */}
       <div className="flex items-center gap-3 text-xs">
-        <span className="text-zinc-500">Show as:</span>
+        <span className="text-zinc-500">{an.showAs}</span>
         <select
           value={labelField}
           onChange={(e) => setLabelField(e.target.value as LabelField)}
           className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-xs text-zinc-700 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
         >
           {LABEL_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
+            <option key={o} value={o}>{an.labelOptions[o]}</option>
           ))}
         </select>
 
@@ -85,7 +81,7 @@ export function ResultsList({ result, limit = 15 }: ResultsListProps) {
                   : "text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800",
               )}
             >
-              {k === "all" ? "All" : k === "node" ? "Nodes" : "Edges"}
+              {an.kind[k]}
             </button>
           ))}
         </div>
@@ -138,7 +134,7 @@ export function ResultsList({ result, limit = 15 }: ResultsListProps) {
           onClick={() => setShowAll((v) => !v)}
           className="text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
         >
-          {showAll ? "Show less" : `Show all ${filtered.length} elements`}
+          {showAll ? an.showLess : an.showAll(filtered.length)}
         </button>
       )}
     </div>

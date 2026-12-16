@@ -106,3 +106,13 @@ export function missingTourAnchors(steps: TourStep[]): string[] {
     (a) => !document.querySelector(`[data-tour="${a}"]`),
   );
 }
+
+/** The words of a tour step in a language other than English (`lib/tour/localize.ts`). */
+export interface TourStepText {
+  title: string;
+  body: string;
+  waitHint?: string;
+}
+
+/** Per language: tour id → English step title → that step's text. */
+export type TourStepTable = Record<string, Record<string, TourStepText>>;

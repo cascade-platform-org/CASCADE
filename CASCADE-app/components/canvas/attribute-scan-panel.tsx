@@ -9,6 +9,7 @@ import { useNetworkStore } from "@/store/network-store";
 import { useConfigStore } from "@/store/config-store";
 import { isVulnerabilityEvent } from "@/lib/event-application";
 import type { Node, Edge } from "@/lib/schemas/network";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Attribute definitions
@@ -135,6 +136,11 @@ export function AttributeScanPanel() {
   const requestFocusNode = useUiStore((s) => s.requestFocusNode);
   const selectNode = useNetworkStore((s) => s.selectNode);
   const setInspectorOpen = useUiStore((s) => s.setInspectorOpen);
+  const m = useMessages();
+  const sc = m.canvas.scan;
+  const localize = (a: AttrDef): AttrDef => ({ ...a, label: sc.attrs[a.key] ?? a.label });
+  const standardAttrs = STANDARD_ATTRS.map(localize);
+  const structureAttrs = STRUCTURE_ATTRS.map(localize);
 
   const config = useConfigStore(useShallow((s) => s.config));
   const N = Math.max(...config.functionality_scale.map((l) => l.level));
@@ -204,8 +210,8 @@ export function AttributeScanPanel() {
   );
 
   const allAttrs = useMemo(
-    () => [...STANDARD_ATTRS, ...STRUCTURE_ATTRS, ...vulnAttrs, ...profileAttrs],
-    [vulnAttrs, profileAttrs],
+    () => [...STANDARD_ATTRS, ...STRUCTURE_ATTRS, ...vulnAttrs, ...profileAttrs].map((a) => ({ ...a, label: sc.attrs[a.key] ?? a.label })),
+    [vulnAttrs, profileAttrs, sc],
   );
 
   // Canvas elements — include all canvases when in merged ("all") view
@@ -223,15 +229,15 @@ export function AttributeScanPanel() {
           if (!seenEdges.has(id) && allEdges[id]) { seenEdges.add(id); edges.push(allEdges[id]!); }
         }
       }
-      return { canvasNodes: nodes, canvasEdges: edges, scanLabel: "all canvases" };
+      return { canvasNodes: nodes, canvasEdges: edges, scanLabel: sc.allCanvases };
     }
     if (!activeCanvas) return { canvasNodes: [], canvasEdges: [], scanLabel: null };
     return {
       canvasNodes: activeCanvas.graph.node_ids.flatMap((id) => allNodes[id] ? [allNodes[id]!] : []),
       canvasEdges: activeCanvas.graph.edge_ids.flatMap((id) => allEdges[id] ? [allEdges[id]!] : []),
-      scanLabel: activeCanvas.label ?? "canvas",
+      scanLabel: activeCanvas.label ?? sc.canvasFallback,
     };
-  }, [isMergedView, activeCanvas, allCanvases, allNodes, allEdges]);
+  }, [isMergedView, activeCanvas, allCanvases, allNodes, allEdges, sc]);
 
   // Scan results
   const results = useMemo((): ScanResult[] => {
@@ -283,7 +289,7 @@ export function AttributeScanPanel() {
   }
 
   const attrLabel = selectedAttr === "custom"
-    ? (customAttr.trim() || "custom")
+    ? (customAttr.trim() || sc.custom)
     : allAttrs.find((a) => a.key === selectedAttr)?.label ?? selectedAttr;
 
   // Minimised: a compact pill (same idiom as SituationWindow) — click to expand.
@@ -294,13 +300,13 @@ export function AttributeScanPanel() {
     return (
       <button
         onClick={() => setMinimized(false)}
-        title="Attribute Scan"
+        title={m.canvas.attributeScan}
         className="pointer-events-auto fixed left-16 top-16 z-40 flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/95 py-1 pl-1 pr-2.5 shadow-lg backdrop-blur-sm hover:bg-white dark:border-zinc-700 dark:bg-zinc-900/95 dark:hover:bg-zinc-900"
       >
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400">
           <ScanSearch size={13} />
         </span>
-        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Attribute Scan</span>
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{m.canvas.attributeScan}</span>
         {results.length > 0 && (
           <span className="rounded-full bg-zinc-100 px-1.5 text-[10px] font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
             {results.length}
@@ -318,19 +324,19 @@ export function AttributeScanPanel() {
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
             <ScanSearch size={18} className="text-blue-600" />
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Attribute Scan</h2>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{m.canvas.attributeScan}</h2>
           </div>
           <div className="flex items-center gap-0.5">
             <button
               onClick={() => setMinimized(true)}
-              title="Minimise"
+              title={sc.minimise}
               className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
             >
               <Minus size={16} />
             </button>
             <button
               onClick={close}
-              title="Close"
+              title={m.common.close}
               className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
             >
               <X size={16} />
@@ -341,45 +347,45 @@ export function AttributeScanPanel() {
         {/* Controls */}
         <div className="shrink-0 border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <label className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Attribute
+            {sc.attribute}
           </label>
           <select
             value={selectedAttr}
             onChange={(e) => setSelectedAttr(e.target.value)}
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           >
-            <optgroup label="Standard">
-              {STANDARD_ATTRS.map((a) => (
+            <optgroup label={sc.standard}>
+              {standardAttrs.map((a) => (
                 <option key={a.key} value={a.key}>{a.label}</option>
               ))}
             </optgroup>
-            <optgroup label="Structure">
-              {STRUCTURE_ATTRS.map((a) => (
+            <optgroup label={sc.structure}>
+              {structureAttrs.map((a) => (
                 <option key={a.key} value={a.key}>{a.label}</option>
               ))}
             </optgroup>
             {vulnAttrs.length > 0 && (
-              <optgroup label="Vulnerabilities">
+              <optgroup label={sc.vulnerabilities}>
                 {vulnAttrs.map((a) => (
                   <option key={a.key} value={a.key}>{a.label}</option>
                 ))}
               </optgroup>
             )}
             {profileAttrs.length > 0 && (
-              <optgroup label="Category dependency profiles">
+              <optgroup label={sc.profiles}>
                 {profileAttrs.map((a) => (
                   <option key={a.key} value={a.key}>{a.label}</option>
                 ))}
               </optgroup>
             )}
-            <option value="custom">Custom…</option>
+            <option value="custom">{sc.customOption}</option>
           </select>
 
           {selectedAttr === "custom" && (
             <input
               value={customAttr}
               onChange={(e) => setCustomAttr(e.target.value)}
-              placeholder="attribute name (e.g. is_communicating_with_electric_operator)"
+              placeholder={sc.customPlaceholder}
               className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 placeholder-zinc-400 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
             />
           )}
@@ -391,8 +397,8 @@ export function AttributeScanPanel() {
           <div className="sticky top-0 flex items-center justify-between gap-2 border-b border-zinc-100 bg-zinc-50 px-6 py-2 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400">
             <span className="min-w-0 truncate">
               {results.length === 0
-                ? `No elements with non-default "${attrLabel}"`
-                : `${results.length} element${results.length > 1 ? "s" : ""} with non-default "${attrLabel}"`
+                ? sc.none(attrLabel)
+                : sc.count(results.length, attrLabel)
               }
               {scanLabel && (
                 <span className="ml-1 text-zinc-400 dark:text-zinc-500">— {scanLabel}</span>
@@ -401,10 +407,10 @@ export function AttributeScanPanel() {
             {results.length > 1 && (
               <button
                 onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-                title={`Sort by value, ${sortDir === "asc" ? "ascending" : "descending"}`}
+                title={sc.sortTitle(sortDir === "asc")}
                 className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-medium text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
               >
-                Value {sortDir === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
+                {sc.value} {sortDir === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
               </button>
             )}
           </div>
@@ -412,7 +418,7 @@ export function AttributeScanPanel() {
           {results.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-16 text-zinc-400">
               <ScanSearch size={28} className="opacity-40" />
-              <p className="text-sm">All elements use the default value</p>
+              <p className="text-sm">{sc.allDefault}</p>
             </div>
           ) : (
             <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -429,7 +435,7 @@ export function AttributeScanPanel() {
                         ? "bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
                         : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
                     }`}>
-                      {r.kind}
+                      {m.repair.kind[r.kind]}
                     </span>
                     {/* Label */}
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">

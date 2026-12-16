@@ -19,7 +19,7 @@ import { FloatingWindow } from "@/components/ui/floating-window";
 import { TEMPORAL_SIMULATION_ANCHOR_ID } from "@/lib/ui-anchors";
 import { useTemporalSimulationStore, type SimTab } from "@/store/temporal-simulation-store";
 import { useUiStore } from "@/store/ui-store";
-import { EXPLAIN_TAB } from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import { TimelineTab } from "./timeline-tab";
 import { RunTab } from "./run-tab";
 import { CompareTab } from "./compare-tab";
@@ -29,31 +29,33 @@ import { TextTab } from "./text-tab";
 import { SmallButton } from "./fields";
 import { endTemporalSimulationRun } from "@/lib/temporal-simulation-run";
 import { useCanvasStore } from "@/store/canvas-store";
+import { useMessages } from "@/lib/i18n";
 
 /** `definition`: the tab edits the Temporal Simulation, so it is read-only while a run is shown. */
-const TABS: { id: SimTab; label: string; icon: React.ReactNode; definition?: true }[] = [
-  { id: "timeline", label: "Timeline", icon: <ListOrdered size={15} />, definition: true },
-  { id: "run", label: "Run", icon: <Play size={15} /> },
-  { id: "compare", label: "Compare", icon: <GitCompare size={15} /> },
-  { id: "metrics", label: "Metrics", icon: <Sigma size={15} />, definition: true },
-  { id: "series", label: "Series", icon: <Table2 size={15} /> },
-  { id: "text", label: "Text", icon: <Braces size={15} />, definition: true },
+const TABS: { id: SimTab; icon: React.ReactNode; definition?: true }[] = [
+  { id: "timeline", icon: <ListOrdered size={15} />, definition: true },
+  { id: "run", icon: <Play size={15} /> },
+  { id: "compare", icon: <GitCompare size={15} /> },
+  { id: "metrics", icon: <Sigma size={15} />, definition: true },
+  { id: "series", icon: <Table2 size={15} /> },
+  { id: "text", icon: <Braces size={15} />, definition: true },
 ];
 
 /** Whether the definition is in the project, and why not when it is not. */
 function SaveStatus() {
   const unsaved = useTemporalSimulationStore((s) => s.unsaved);
   const started = useTemporalSimulationStore((s) => s.simulations.some((x) => x.id === s.selectedId));
+  const t = useMessages().temporal;
   if (unsaved.length > 0) {
     return (
       <div role="status" className="border-b border-red-200 bg-red-50 px-4 py-1.5 text-[11px] text-red-800 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300">
-        Not saved in the project — {unsaved[0]}{unsaved.length > 1 ? ` (and ${unsaved.length - 1} more)` : ""}. The project keeps the last valid version.
+        {t.notSaved(unsaved[0], unsaved.length - 1)}
       </div>
     );
   }
   return (
     <div role="status" className="border-b border-zinc-200 px-4 py-1.5 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-      {started ? "Saved in the project." : "A starter Timeline. Your first edit saves it into the project."}
+      {started ? t.saved : t.starter}
     </div>
   );
 }
@@ -72,32 +74,34 @@ function SimulationPicker() {
   const canvasLabel = useCanvasStore((s) => (s.activeCanvasId ? s.canvases[s.activeCanvasId]?.label : undefined));
   const { selectSimulation, addSimulation, duplicateSimulation, deleteSimulation } = useTemporalSimulationStore.getState();
   const saved = simulations.some((x) => x.id === selectedId);
+  const msgs = useMessages();
+  const t = msgs.temporal;
 
   return (
     <div data-run-locked className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
       <select
-        aria-label="Temporal Simulation"
+        aria-label={t.title}
         value={selectedId}
         disabled={running}
         onChange={(e) => selectSimulation(e.target.value)}
         className="max-w-[22rem] truncate rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-800 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
       >
-        {!saved && <option value={selectedId}>{name} (not saved)</option>}
+        {!saved && <option value={selectedId}>{t.notSavedOption(name)}</option>}
         {simulations.map((x) => <option key={x.id} value={x.id}>{x.id === selectedId ? name : x.timeline.name}</option>)}
       </select>
-      <SmallButton disabled={running} title="A new Temporal Simulation, from the starter Timeline" onClick={addSimulation}><Plus size={11} /> New</SmallButton>
-      <SmallButton disabled={running || !saved} title="A copy of this Temporal Simulation" onClick={duplicateSimulation}><Copy size={11} /> Duplicate</SmallButton>
+      <SmallButton disabled={running} title={t.newTitle} onClick={addSimulation}><Plus size={11} /> {t.new}</SmallButton>
+      <SmallButton disabled={running || !saved} title={t.duplicateTitle} onClick={duplicateSimulation}><Copy size={11} /> {t.duplicate}</SmallButton>
       <SmallButton
         tone="danger"
         disabled={running || !saved}
-        title="Delete this Temporal Simulation from the project"
-        onClick={() => { if (window.confirm(`Delete the Temporal Simulation "${name}"? Its saved Scorecard entries stay.`)) deleteSimulation(selectedId); }}
+        title={t.deleteTitle}
+        onClick={() => { if (window.confirm(t.confirmDelete(name))) deleteSimulation(selectedId); }}
       >
-        <Trash2 size={11} /> Delete
+        <Trash2 size={11} /> {t.delete}
       </SmallButton>
       <span className="flex-1" />
-      <span className="text-[11px] text-zinc-500 dark:text-zinc-400" title="The scope picker in front of Propagate, Simulate and Analyse sets it">
-        Scope: <span className="font-medium">{scope === "local" ? `local — ${canvasLabel ?? "no Canvas"}` : "global"}</span>
+      <span className="text-[11px] text-zinc-500 dark:text-zinc-400" title={t.scopeTitle}>
+        {t.scope} <span className="font-medium">{scope === "local" ? t.scopeLocal(canvasLabel) : t.scopeGlobal}</span>
       </span>
     </div>
   );
@@ -106,19 +110,20 @@ function SimulationPicker() {
 /** "What this will do": the only subscriber to `explanation`, so explaining re-renders this panel alone. */
 function ExplanationPanel() {
   const explanation = useTemporalSimulationStore((s) => s.explanation);
+  const t = useMessages().temporal;
   return (
     <section
       aria-live="polite"
       className="max-h-[40%] shrink-0 overflow-y-auto border-t border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/60"
     >
       <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-        <Info size={13} className="text-blue-600" /> What this will do — {explanation.title}
+        <Info size={13} className="text-blue-600" /> {t.whatThisWillDo} {explanation.title}
       </p>
       <ul className="list-disc space-y-0.5 pl-5 text-xs text-zinc-600 dark:text-zinc-400">
         {explanation.lines.map((l, i) => <li key={i}>{l}</li>)}
       </ul>
       {explanation.refs.length > 0 && (
-        <p className="mt-1.5 text-[10px] text-zinc-400">Specified in: {explanation.refs.join(" · ")}</p>
+        <p className="mt-1.5 text-[10px] text-zinc-400">{t.specifiedIn} {explanation.refs.join(" · ")}</p>
       )}
     </section>
   );
@@ -129,6 +134,7 @@ export function TemporalSimulationWindow() {
   const tab = useTemporalSimulationStore((s) => s.tab);
   const running = useTemporalSimulationStore((s) => s.running);
   const locked = running && TABS.some((t) => t.id === tab && t.definition);
+  const tm = useMessages().temporal;
   // The window floats above modals; step aside while Config is open ("Create
   // new Event" opens it) and come back when it closes.
   const configModalOpen = useUiStore((s) => s.configModalOpen);
@@ -138,7 +144,7 @@ export function TemporalSimulationWindow() {
     <FloatingWindow
       open={open && !configModalOpen}
       onClose={closeWindow}
-      title="Temporal Simulation"
+      title={tm.title}
       icon={<CalendarClock size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
       flyToOnClose={TEMPORAL_SIMULATION_ANCHOR_ID}
       storageKey="cascade.temporal-simulation.window"
@@ -150,7 +156,7 @@ export function TemporalSimulationWindow() {
           <button
             key={t.id}
             type="button"
-            onClick={() => { setTab(t.id); explain(EXPLAIN_TAB[t.id]); }}
+            onClick={() => { setTab(t.id); explain(explainers().EXPLAIN_TAB[t.id]); }}
             className={cn(
               "flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors",
               tab === t.id
@@ -159,7 +165,7 @@ export function TemporalSimulationWindow() {
             )}
           >
             <span className={cn(tab === t.id ? "text-blue-600" : "text-zinc-400")}>{t.icon}</span>
-            {t.label}
+            {tm.tabs[t.id]}
           </button>
         ))}
       </nav>
@@ -169,8 +175,8 @@ export function TemporalSimulationWindow() {
         <SaveStatus />
         {locked && (
           <div className="flex items-center gap-2 border-b border-blue-200 bg-blue-50 px-4 py-1.5 text-[11px] text-blue-800 dark:border-blue-900 dark:bg-blue-900/20 dark:text-blue-300">
-            <span className="flex-1">A run is shown, so the definition is read-only. End run to edit it; every change over time goes in before the run.</span>
-            <SmallButton onClick={() => endTemporalSimulationRun()}><RotateCcw size={11} /> End run</SmallButton>
+            <span className="flex-1">{tm.lockedNotice}</span>
+            <SmallButton onClick={() => endTemporalSimulationRun()}><RotateCcw size={11} /> {tm.endRun}</SmallButton>
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto p-4">

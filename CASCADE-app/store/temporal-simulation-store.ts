@@ -30,7 +30,7 @@ import { checkDoc, docToDraft, draftToDoc, type MetricEntry, type ProfileRow, ty
 import { periodState, walkPeriods, type RunRecord } from "@/lib/step-operator";
 import type { GraphSnapshot } from "@/lib/schemas/network";
 import type { ComparedRun } from "@/lib/temporal-comparison";
-import { EXPLAIN_INTRO, type Explanation } from "@/lib/temporal-simulation-explainers";
+import { explainers, type Explanation } from "@/lib/temporal-simulation-explainers";
 import { renameSeriesIn } from "@/lib/series-edit";
 import { runWithSnapshots } from "@/lib/history-entry";
 
@@ -239,12 +239,12 @@ export const useTemporalSimulationStore = create<TemporalSimulationState>()(
     shown: null,
     display: "functionality",
     levelReading: "level",
-    explanation: EXPLAIN_INTRO,
+    explanation: explainers().EXPLAIN_INTRO,
     endRunCue: 0,
     compareProgress: null,
     comparison: null,
 
-    openWindow: () => set((s) => { s.open = true; s.explanation = EXPLAIN_INTRO; }),
+    openWindow: () => set((s) => { s.open = true; s.explanation = explainers().EXPLAIN_INTRO; }),
     closeWindow: () => set((s) => { s.open = false; }),
     restoreSimulations: (simulations) => set((s) => {
       s.simulations = simulations;

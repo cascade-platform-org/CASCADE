@@ -412,7 +412,7 @@ by closing the other (`toggleUserManualPanel` / `toggleRulesManualPanel` /
 `npm run docs:manual` generates what the drawer renders, so the drawer holds no
 prose of its own. Edit the markdown, regenerate, commit both — pipeline and
 staleness test in [architecture.md](architecture.md). The Rules Manual is
-hand-written JSX with no `.md` twin, and tracks
+hand-written JSX with no `.md` twin, one body per language (`rules-manual.tsx`, `rules-manual-it.tsx`), and tracks
 `CASCADE-backend/core/rule_parser.py`.
 
 ### 8.5 Guided tours *(implemented)*
@@ -704,7 +704,7 @@ Two families of Analysis Metrics (see CONTEXT.md → *Analysis Metric*):
 - **Topological** (client-side, graphology): degree/in/out/k-core, betweenness, closeness, eigenvector, reachability, community detection, articulation points, percolation.
 - **Model-based** (engine-side): Vitality Centrality (Operativity drop from failing one Element — driven to Functionality 1, a Coalition of one — and re-propagating; failing rather than deleting, because the engine reads a missing input as nominal, so a deletion would leave every rule-based consumer untouched) and Shapley Values (Monte Carlo estimate over sampled failure orders; no exact 2^N path).
 
-Scores render as an **Analysis Heatmap** overlay on the canvas (colours mean scores, not Functionality), applied as soon as the metric finishes: the scores are why the metric was run, and the Analysis window floats, so there is nothing to move out of the way first. The overlay is repainted whenever the scores beneath it change — re-weighting a model-based run (ADR-0018) moves the colours with the numbers. Reset clears it: the colours describe a Scenario that no longer exists, so leaving them on the canvas is a key to numbers nothing on screen has. Closing the Analysis window does not clear it — the window floats over the canvas, so closing it says nothing about the overlay; the explicit **Clear heatmap** control does.
+Scores render as an **Analysis Heatmap** overlay on the canvas (colours mean scores, not Functionality), applied as soon as the metric finishes: the scores are why the metric was run, and the Analysis window floats, so there is nothing to move out of the way first. The overlay is repainted whenever the scores beneath it change — re-weighting a model-based run (ADR-0018) moves the colours with the numbers. Reset clears it: the colours describe a Scenario that no longer exists, so leaving them on the canvas is a key to numbers nothing on screen has. Closing the Analysis window clears it too, as does the explicit **Clear heatmap** control: the scores are read in that window, so once it is closed the canvas returns to the usual Functionality colours. Reset clears it in every case, including when no element needed restoring.
 
 A saved Analysis Scorecard entry repaints its own heatmap from the per-Element scores it stores, so its mini-graph shows the Analysis it was saved with regardless of what is painted on the live canvas.
 
@@ -871,7 +871,7 @@ since that quota — not an app-defined number — is the real storage limit.
 
 ### 13.3a LLM Design — implemented (ADR-0022)
 
-- The Topbar's **LLM Design** (beside Help) shows everything the project file and the Model Configuration save as a tree of sections (Project: info, Canvases, Nodes and Edges by Canvas, Scorecard, Temporal Simulations; Configuration: Events, Categories, Functionality scale, the rest), each editable as JSON at any level, plus Bulk operations: plain changes (a verb on a field name, by id or filter; add, update, delete by id, with what refers to a deleted thing; ADR-0022), compiled into JSON Patch at a path under `/project` or `/config`, which is also accepted directly. `project.update_history` is read-only. Deleting a node in Nodes takes its edges and Canvas places along, and deleting an Event in Events its vulnerability levels; a node added under a Canvas is placed on it.
+- **LLM Design** (Topbar → **AI**) shows everything the project file and the Model Configuration save as a tree of sections (Project: info, Canvases, Nodes and Edges by Canvas, Scorecard, Temporal Simulations; Configuration: Events, Categories, Functionality scale, the rest), each editable as JSON at any level, plus Bulk operations: plain changes (a verb on a field name, by id or filter; add, update, delete by id, with what refers to a deleted thing; ADR-0022), compiled into JSON Patch at a path under `/project` or `/config`, which is also accepted directly. `project.update_history` is read-only. Deleting a node in Nodes takes its edges and Canvas places along, and deleting an Event in Events its vulnerability levels; a node added under a Canvas is placed on it.
 - A change is checked on a copy (size and nesting limits, JSON only, no `__proto__`/`constructor`/`prototype` key, the strict change-set schema, the dry run, the Project and Configuration schemas, the reference checks of §13.3) and previewed change by change; it is written only on confirmation, after the current project is kept as a Local version, and **Undo this edit** restores it. Refused while a Temporal Simulation run is shown.
 - *Copy section* copies any part by path; *Copy with context for an LLM* copies the format and the model's ids and names.
 
@@ -895,14 +895,14 @@ A person describes their organisation or a question in their own words; an LLM, 
 ### 13.3c Expectations and calibration — implemented (release v1.2, ADR-0023)
 
 - A project saves **Expectations** (`Project.expectations`): each is a statement in the person's words and a check run on a copy of the model. A **scenario** check applies Events to the Reset model, propagates, optionally lets hours pass and propagates again, then compares Elements' fields (by id, or every/any match of an Element Filter) with a number, a boolean or a scale label. A **simulation** check runs a Temporal Simulation and compares one Run-table column, at a period or as a statistic, with a number within a tolerance.
-- The Topbar's **Expectations** window lists them with their latest result this session (pass, fail, cannot run), each failing Element's actual value and cause; **Run all** or one, **Confirm** an unconfirmed statement, edit the statement or its check, delete, **Copy results for the LLM**, and **Calibrate with an LLM** (the Recipe of the same name). Running needs the server and `can_propagate`; each Propagation is one Engine Evaluation, and Expectations that share a scenario or a Temporal Simulation in one run share its Propagations. Results are never saved.
+- The **Expectations** window (Topbar → **AI**) lists them with their latest result this session (pass, fail, cannot run), each failing Element's actual value and cause; **Run all** or one, **Confirm** an unconfirmed statement, edit the statement or its check, delete, **Copy results for the LLM**, and **Calibrate with an LLM** (the Recipe of the same name). Running needs the server and `can_propagate`; each Propagation is one Engine Evaluation, and Expectations that share a scenario or a Temporal Simulation in one run share its Propagations. Results are never saved.
 - Added through LLM Design or by an agent, an Expectation carries Provenance and is unconfirmed until the person confirms the statement. Every edit is one undo step.
 
 ### 13.3d An agent in the modelling loop — implemented (release v1.2, ADR-0024)
 
 - **Ownership.** The organisation owns the model, the facilitator operates the app, and an agent only proposes: every change it wants is a **Proposal** a person applies (all or the ticked changes, one undo step) or rejects with an optional reason. What an applied Proposal adds carries Provenance `origin: "agent"`, unconfirmed.
 - **Tools** (run in the tab, on the live model, with the person's session): describe the model, get references, get Elements as stored, propose a change, read a Proposal's outcome, run a scenario on a copy, run the Expectations, run a Temporal Simulation (with Parameter overrides), score with a topological metric, explain the current state, select Elements on the canvas. Runs never write the model; each Propagation is one Engine Evaluation of the person's quota.
-- The Topbar's **Agent** window lists the pending Proposals with LLM Design's preview, the agent's activity this session, the bridge's state and the agents asking to connect (**Approve**/**Decline**), and **Personal tokens** (create, shown once; list with last use and expiry; revoke).
+- The **Agent** window (Topbar → **AI**) lists the pending Proposals with LLM Design's preview, the agent's activity this session, the bridge's state and the agents asking to connect (**Approve**/**Decline**), and **Personal tokens** (create, shown once; list with last use and expiry; revoke).
 - **Agent Kit**: a zip with `AGENTS.md`, `SETUP.md`, the references, this project's context, `cascade-mcp.mjs` and `tools.json`; it also serves the copy/paste route.
 - **Agent Bridge**: `cascade-mcp.mjs` (MCP over stdio, Node ≥ 22, no dependencies) connects with a personal token to `WS /api/agent/bridge/agent`; the tab pairs on `WS /api/agent/bridge/tab` (session cookie, Origin checked). One tab per user, each agent approved by the person, approvals ending with the tab; nothing relayed is stored or logged. Tokens and both sockets need `can_propagate`.
 - Deferred: an in-app assistant with a configurable model endpoint, and headless runs with no tab.
@@ -1127,3 +1127,21 @@ the English.
   plus a self-hosted Inter (SIL OFL).
 - **Motion is optional.** The hero's background crack (`components/site/hero-crack.tsx`)
   freezes on a dim, settled state under `prefers-reduced-motion: reduce`.
+
+## 18. Italian Interface (implemented)
+
+The editor runs in English or Italian. **IT · EN** in the Topbar switches it at
+once, with no reload; the choice is kept in the browser (`localStorage`
+`cascade.locale`), and a first visit follows the browser's language.
+
+| What | Language |
+|---|---|
+| Every label, button, hint, toast, warning, tour, explainer of a Temporal Simulation, the Rules Manual, the Analysis legend | The chosen language |
+| Default names of new things (a new Event, a new Expectation's statement) and a run's standard Metric column names | The language at the moment they are made; afterwards they are data |
+| Saved values: Category Type values, `op` of an Attribute Operation, role ids, field names, the Rule language's keywords, history entry labels | English always: a project opens the same in either language |
+| Text read by an LLM or an agent: Recipes, the Agent Kit, LLM Design's check errors, Expectations' result lines, the format references | English always; Recipes ask the model to answer in the person's language |
+| The User Manual, messages from the server and the engine, the project-file validator | English (not yet translated) |
+
+The Italian terms are the `_IT_:` lines of `CONTEXT.md`, used verbatim.
+Mechanism and the rule for adding a string are in
+[architecture.md](architecture.md) (*Interface language*).

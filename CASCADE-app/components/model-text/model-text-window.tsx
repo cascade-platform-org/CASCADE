@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * ModelTextControl — the Topbar's "LLM Design" button (beside Help) and its window
+ * ModelTextWindow — the LLM Design window, opened from the Topbar's "AI" menu
  * (ADR-0022): everything the project and its configuration save, as a tree of
  * sections, each editable as JSON.
  *
@@ -29,7 +29,7 @@ import { AlertTriangle, ArrowRight, Bot, Braces, Check, ChevronRight, ClipboardC
 import { cn } from "@/lib/utils";
 import { FloatingWindow } from "@/components/ui/floating-window";
 import { SmallButton } from "@/components/temporal/fields";
-import { MODEL_TEXT_ANCHOR_ID } from "@/lib/ui-anchors";
+import { AI_ANCHOR_ID } from "@/lib/ui-anchors";
 import { useCanvasStore } from "@/store/canvas-store";
 import { useConfigStore } from "@/store/config-store";
 import { useScorecardStore } from "@/store/scorecard-store";
@@ -46,6 +46,7 @@ import { PreviewList, type Shown } from "./preview-list";
 import { applyModelBundle, restoreModelBundle } from "@/lib/model-text-apply";
 import { currentBundle } from "@/lib/project-bundle";
 import type { ProjectBundle } from "@/lib/schemas/bundle";
+import { useMessages } from "@/lib/i18n";
 
 type Result =
   | { kind: "errors"; errors: string[] }
@@ -81,6 +82,7 @@ const TreeRow = memo(function Row({ section, depth, selected, open, onSelect, on
   onToggle: (key: string) => void;
 }) {
   const expanded = open.has(section.key);
+  const mt = useMessages().modelText;
   const children = section.children ?? [];
   return (
     <>
@@ -105,7 +107,7 @@ const TreeRow = memo(function Row({ section, depth, selected, open, onSelect, on
         <TreeRow key={c.key} section={c} depth={depth + 1} selected={selected} open={open} onSelect={onSelect} onToggle={onToggle} />
       ))}
       {expanded && children.length > TREE_ROWS && (
-        <p className="py-0.5 text-[11px] text-zinc-400" style={{ paddingLeft: (depth + 1) * 12 + 20 }}>… {children.length - TREE_ROWS} more — use the filter</p>
+        <p className="py-0.5 text-[11px] text-zinc-400" style={{ paddingLeft: (depth + 1) * 12 + 20 }}>{mt.moreFilter(children.length - TREE_ROWS)}</p>
       )}
     </>
   );
@@ -143,6 +145,7 @@ function RecipePanel({ id, input, onInput, focus, onClearFocus, onCopy, onReply 
   onReply: () => void;
 }) {
   const recipe = findRecipe(id);
+  const mt = useMessages().modelText;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{recipe.label}</p>
@@ -157,13 +160,13 @@ function RecipePanel({ id, input, onInput, focus, onClearFocus, onCopy, onReply 
         className="min-h-[120px] flex-1 resize-none rounded-md border border-zinc-200 bg-white p-2 text-xs text-zinc-800 focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
       />
       <ol className="list-decimal space-y-0.5 pl-5 text-[11px] text-zinc-600 dark:text-zinc-300">
-        <li>Copy for the LLM: the instructions, your text and the model.</li>
-        <li>Paste it into your LLM{recipe.reply === "changes" ? " and answer its questions." : "."}</li>
-        <li>{recipe.reply === "changes" ? "Paste its reply into Bulk operations, check it and choose what to apply." : "Read its answer there: nothing comes back here."}</li>
+        <li>{mt.recipeSteps.copy}</li>
+        <li>{mt.recipeSteps.paste(recipe.reply === "changes")}</li>
+        <li>{mt.recipeSteps.reply(recipe.reply === "changes")}</li>
       </ol>
       <div className="flex gap-2">
-        <SmallButton tone="accent" onClick={onCopy}><Bot size={11} /> Copy for the LLM</SmallButton>
-        {recipe.reply === "changes" && <SmallButton onClick={onReply}><ArrowRight size={11} /> Paste the reply in Bulk operations</SmallButton>}
+        <SmallButton tone="accent" onClick={onCopy}><Bot size={11} /> {mt.copyForLlm}</SmallButton>
+        {recipe.reply === "changes" && <SmallButton onClick={onReply}><ArrowRight size={11} /> {mt.pasteReply}</SmallButton>}
       </div>
     </div>
   );
@@ -171,17 +174,21 @@ function RecipePanel({ id, input, onInput, focus, onClearFocus, onCopy, onReply 
 
 function FocusChip({ focus, onClear }: { focus: Focus; onClear: () => void }) {
   const n = focus.nodeIds.length + focus.edgeIds.length;
+  const mt = useMessages().modelText;
   return (
     <p className="flex items-center gap-1 self-start rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-      About the {n} selected Element{n === 1 ? "" : "s"}: the copy includes them as stored.
-      <button type="button" aria-label="Forget the selection" onClick={onClear}><X size={11} /></button>
+      {mt.focus(n)}
+      <button type="button" aria-label={mt.forgetSelection} onClick={onClear}><X size={11} /></button>
     </p>
   );
 }
 
 function ModelTextPanel() {
   const bundle = useBundle();
-  const tree = useMemo(() => sectionTree(bundle), [bundle]);
+  const msgs = useMessages();
+  const mt = msgs.modelText;
+  // The section names are in the editor's language, so a language switch rebuilds the tree.
+  const tree = useMemo(() => sectionTree(bundle, mt.sections), [bundle, mt.sections]);
   const request = useUiStore((s) => s.llmDesignRequest);
   // An empty model starts on the Recipe that builds one.
   const [selectedKey, setSelectedKey] = useState(() => (Object.keys(bundle.project.nodes).length ? BULK_KEY : `${RECIPE_PREFIX}describe`));
@@ -271,15 +278,15 @@ function ModelTextPanel() {
     dropText(section.key);
     setLeaveOut(new Set());
     setResult({ kind: "applied", preview: r.preview, groups, notes, before });
-    pushToast({ message: "LLM Design applied. A version was kept; Undo this edit puts it back.", variant: "success", durationMs: 4000 });
+    pushToast({ message: mt.appliedToast, variant: "success", durationMs: 4000 });
   }
 
   function undo() {
     if (result?.kind !== "applied") return;
-    if (!window.confirm("Put the project and its configuration back as they were before this edit? Changes made since are lost.")) return;
+    if (!window.confirm(mt.undoConfirm)) return;
     if (restoreModelBundle(result.before)) {
       setResult(null);
-      pushToast({ message: "LLM Design edit undone.", variant: "info", durationMs: 3000 });
+      pushToast({ message: mt.undoneToast, variant: "info", durationMs: 3000 });
     }
   }
 
@@ -293,7 +300,7 @@ function ModelTextPanel() {
     <div className="flex h-full min-h-0 flex-1">
       {notice}
       <nav className="flex w-60 shrink-0 flex-col border-r border-zinc-200 dark:border-zinc-800">
-        <p className="mx-3 mt-2 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400"><Sparkles size={11} /> Recipes</p>
+        <p className="mx-3 mt-2 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400"><Sparkles size={11} /> {mt.recipes}</p>
         <div className="px-1">
           {RECIPES.map((r) => (
             <button
@@ -311,8 +318,8 @@ function ModelTextPanel() {
           ))}
         </div>
         <input
-          aria-label="Filter sections"
-          placeholder="Filter: a node, an Event…"
+          aria-label={mt.filterAria}
+          placeholder={mt.filterPlaceholder}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           className="m-2 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
@@ -335,7 +342,7 @@ function ModelTextPanel() {
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
-        <p className="rounded-md bg-blue-50 px-2 py-1.5 text-[11px] leading-4 text-blue-900 dark:bg-blue-900/20 dark:text-blue-200">{USAGE}</p>
+        <p className="rounded-md bg-blue-50 px-2 py-1.5 text-[11px] leading-4 text-blue-900 dark:bg-blue-900/20 dark:text-blue-200">{mt.usage}</p>
         {recipeId ? (
           <RecipePanel
             id={recipeId}
@@ -345,7 +352,7 @@ function ModelTextPanel() {
             onClearFocus={() => setFocus(null)}
             onCopy={() => copyForLlm(
               () => recipeContext(recipeId, currentBundle(), { input: recipeInputs[recipeId], focus: focusText(), analysis: useAnalysisStore.getState().result }),
-              `"${findRecipe(recipeId).label}" for the LLM`,
+              mt.recipeWhat(findRecipe(recipeId).label),
             )}
             onReply={() => { setTexts((m) => ({ ...m, [BULK_KEY]: "" })); select(BULK_KEY); }}
           />
@@ -355,15 +362,15 @@ function ModelTextPanel() {
               <span className="truncate text-xs font-semibold text-zinc-700 dark:text-zinc-200">{section.label}</span>
               {!bulk && <code className="truncate text-[10px] text-zinc-400">{section.pointer}</code>}
               <span className="flex-1" />
-              <SmallButton onClick={() => void copyPlain(text, section.label)}><ClipboardCopy size={11} /> Copy</SmallButton>
-              <SmallButton onClick={() => copyForLlm(llmContext, "the section with context for an LLM")} title="This section, the format and the model's ids and names, to paste into an LLM with your request">
-                <Bot size={11} /> Copy with context for an LLM
+              <SmallButton onClick={() => void copyPlain(text, section.label)}><ClipboardCopy size={11} /> {mt.copy}</SmallButton>
+              <SmallButton onClick={() => copyForLlm(llmContext, mt.sectionWhat)} title={mt.contextTitle}>
+                <Bot size={11} /> {mt.copyContext}
               </SmallButton>
-              <SmallButton disabled={!dirty} onClick={() => { dropText(section.key); resetPreview(); }}><RotateCcw size={11} /> Revert</SmallButton>
-              <SmallButton onClick={check}><Check size={11} /> Check &amp; preview</SmallButton>
+              <SmallButton disabled={!dirty} onClick={() => { dropText(section.key); resetPreview(); }}><RotateCcw size={11} /> {mt.revert}</SmallButton>
+              <SmallButton onClick={check}><Check size={11} /> {mt.check}</SmallButton>
               <span data-run-locked>
-                <SmallButton tone="accent" disabled={result?.kind !== "preview" || changes === 0 || running} onClick={apply} title="Write the previewed changes; a version of the whole project is kept first">
-                  <Upload size={11} /> Apply {changes > 0 ? `${changes} change${changes > 1 ? "s" : ""}` : ""}
+                <SmallButton tone="accent" disabled={result?.kind !== "preview" || changes === 0 || running} onClick={apply} title={mt.applyTitle}>
+                  <Upload size={11} /> {mt.apply(changes)}
                 </SmallButton>
               </span>
             </div>
@@ -372,27 +379,27 @@ function ModelTextPanel() {
             <textarea
               spellCheck={false}
               value={text}
-              placeholder={bulk ? "Paste the LLM's reply here: it is checked and previewed at once." : undefined}
+              placeholder={bulk ? mt.replyPlaceholder : undefined}
               onChange={(e) => { setTexts((m) => ({ ...m, [section.key]: e.target.value })); resetPreview(); }}
               className="min-h-[160px] flex-1 resize-none rounded-md border border-zinc-200 bg-white p-2 font-mono text-[11px] leading-4 text-zinc-800 focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
             />
             <p className="text-[11px] text-zinc-400">
               {bulk
-                ? <>Changes by rule, for many Elements at once: <code>{"{ \"scale\": \"supply\", \"by\": 0.5, \"where\": { \"node_type\": \"Source\" } }"}</code>, and things added, updated or deleted by id. The example below uses this model.</>
+                ? <>{mt.bulkHint} <code>{"{ \"scale\": \"supply\", \"by\": 0.5, \"where\": { \"node_type\": \"Source\" } }"}</code>{mt.bulkHintAfter}</>
                 : section.registry
-                  ? "Edit, add or delete entries. Deleting a node also deletes its edges and takes it off every Canvas; a node added under a Canvas is placed on it."
-                  : "Edit the JSON as it is, or paste an LLM's version of it."}
-              {" "}{dirty ? "Edited — check it to see the changes." : "Shows the model as it is."} Nothing changes until you confirm the preview.
-              {text.length > LARGE_CHARS && " This section is large: a smaller one (a Canvas's Nodes, one node) is quicker to edit."}
+                  ? mt.registryHint
+                  : mt.plainHint}
+              {" "}{dirty ? mt.edited : mt.asIs} {mt.nothingChanges}
+              {text.length > LARGE_CHARS && mt.large}
             </p>
 
             {result?.kind === "errors" && (
               <div role="alert" className="max-h-40 overflow-y-auto rounded-md border border-red-200 bg-red-50 p-2 text-[11px] text-red-800 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300">
                 <div className="mb-1 flex items-center gap-2">
-                  <p className="font-medium">Not applied — {result.errors.length} problem{result.errors.length > 1 ? "s" : ""}:</p>
+                  <p className="font-medium">{mt.notApplied(result.errors.length)}</p>
                   <span className="flex-1" />
-                  <SmallButton onClick={() => copyForLlm(() => repairContext(currentBundle(), text, result.errors, bulk ? undefined : section.label), "the problems for the LLM")} title="The problems, your text and the stored JSON of the Elements they name, for the LLM to fix">
-                    <Bot size={11} /> Copy the problems for the LLM
+                  <SmallButton onClick={() => copyForLlm(() => repairContext(currentBundle(), text, result.errors, bulk ? undefined : section.label), mt.problemsWhat)} title={mt.problemsTitle}>
+                    <Bot size={11} /> {mt.copyProblems}
                   </SmallButton>
                 </div>
                 {result.errors.slice(0, 50).map((e, i) => <p key={i} className="break-all">• {e}</p>)}
@@ -401,21 +408,21 @@ function ModelTextPanel() {
             {result?.kind === "preview" && (
               <>
                 {changes === 0
-                  ? <p className="text-[11px] text-zinc-500">Valid, and it changes nothing{leaveOut.size ? " with the changes left out" : ""}.</p>
+                  ? <p className="text-[11px] text-zinc-500">{mt.noChange(leaveOut.size > 0)}</p>
                   : null}
                 {(changes > 0 || leaveOut.size > 0) && (
                   <PreviewList preview={result.preview} groups={result.groups} notes={result.notes} leaveOut={leaveOut} onToggle={result.groups && result.groups.filter((g) => g.index !== undefined).length > 1 ? toggle : undefined} />
                 )}
-                {added > 0 && <p className="text-[11px] text-zinc-500">What this adds is marked unconfirmed, with its why, until you confirm it in the Inspector or the Events tab.</p>}
+                {added > 0 && <p className="text-[11px] text-zinc-500">{mt.unconfirmed}</p>}
                 {result.warnings.map((w, i) => <p key={i} className="flex gap-1 text-[11px] text-amber-800 dark:text-amber-300"><AlertTriangle size={11} className="mt-0.5 shrink-0" />{w}</p>)}
               </>
             )}
             {result?.kind === "applied" && (
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2 text-[11px] text-green-700 dark:text-green-400">
-                  <Check size={12} /> Applied {result.preview.lines.length} change{result.preview.lines.length > 1 ? "s" : ""}. The version before it is kept in File → Local → Recent saves.
+                  <Check size={12} /> {mt.applied(result.preview.lines.length)}
                   <span className="flex-1" />
-                  <SmallButton onClick={undo}><RotateCcw size={11} /> Undo this edit</SmallButton>
+                  <SmallButton onClick={undo}><RotateCcw size={11} /> {mt.undo}</SmallButton>
                 </div>
                 <PreviewList preview={result.preview} groups={result.groups} notes={result.notes} />
               </div>
@@ -424,7 +431,7 @@ function ModelTextPanel() {
             {bulk && (
               <>
                 <button type="button" className="self-start text-[11px] text-blue-700 hover:underline dark:text-blue-400" onClick={() => setShowRef((v) => !v)}>
-                  {showRef ? "Hide" : "Show"} format reference
+                  {mt.reference(showRef)}
                 </button>
                 {showRef && <pre className="max-h-64 overflow-auto rounded-md bg-zinc-50 p-2 text-[10px] leading-4 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{PLAIN_REFERENCE}</pre>}
               </>
@@ -444,40 +451,22 @@ function toResult({ checked: r, groups, notes }: BulkResult): Result {
   return r.ok ? { kind: "preview", preview: r.preview, warnings: r.warnings, groups, notes } : { kind: "errors", errors: r.errors };
 }
 
-/** What the window is for, in the Topbar button's tooltip and atop the window. */
-const USAGE =
-  "Design the model with an LLM. Start from a Recipe (describe your organisation, paste its data, red-team its Events), " +
-  "or pick a part and Copy with context for an LLM; paste the LLM's reply back and it is checked and previewed at once. " +
-  "Nothing changes until you Apply, and Undo this edit puts it back.";
-
-export function ModelTextControl({ buttonClassName }: { buttonClassName: string }) {
+export function ModelTextWindow() {
   const open = useUiStore((s) => s.llmDesignOpen);
-  const toggle = useUiStore((s) => s.toggleLlmDesign);
   const close = useUiStore((s) => s.closeLlmDesign);
+  const mt = useMessages().modelText;
   return (
-    <>
-      <button
-        id={MODEL_TEXT_ANCHOR_ID}
-        type="button"
-        onClick={toggle}
-        title={USAGE}
-        className={buttonClassName}
-      >
-        <Braces size={15} />
-        <span className="hidden text-xs sm:inline">LLM Design</span>
-      </button>
       <FloatingWindow
         open={open}
         onClose={close}
-        title="LLM Design"
+        title={mt.title}
         icon={<Braces size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
-        flyToOnClose={MODEL_TEXT_ANCHOR_ID}
+        flyToOnClose={AI_ANCHOR_ID}
         storageKey="cascade.model-text.window"
         defaultSize={{ w: 980, h: 660 }}
         minSize={{ w: 640, h: 400 }}
       >
         <ModelTextPanel />
       </FloatingWindow>
-    </>
   );
 }

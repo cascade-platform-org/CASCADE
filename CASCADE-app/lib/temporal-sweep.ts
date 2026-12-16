@@ -7,6 +7,7 @@
 
 import type { StoredTemporalSimulation, Timeline } from "@/lib/schemas/temporal-simulation";
 import { withDecimalPoint } from "@/lib/decimal-comma";
+import { getMessages } from "@/lib/i18n";
 
 /** The most values one swept Parameter takes. */
 export const MAX_SWEEP_VALUES = 50;
@@ -62,10 +63,10 @@ export function parseSweepValues(text: string): { values: number[] } | { error: 
   let values: number[];
   if (range) {
     const [from, to, step] = range.slice(1).map(number);
-    if (![from, to, step].every(Number.isFinite) || step <= 0 || to < from) return { error: "a range is “from to to step s”, with s > 0 and to ≥ from" };
+    if (![from, to, step].every(Number.isFinite) || step <= 0 || to < from) return { error: getMessages().temporal.problems.rangeForm };
     values = [];
     for (let k = 0; from + k * step <= to + step * 1e-9; k++) {
-      if (k >= MAX_SWEEP_VALUES) return { error: `at most ${MAX_SWEEP_VALUES} values` };
+      if (k >= MAX_SWEEP_VALUES) return { error: getMessages().temporal.problems.atMostValues(MAX_SWEEP_VALUES) };
       values.push(round(from + k * step));
     }
   } else {
@@ -74,11 +75,11 @@ export function parseSweepValues(text: string): { values: number[] } | { error: 
     const parts = text.split(separators).map((p) => p.trim()).filter(Boolean);
     values = parts.map(number);
     const bad = parts.find((_, i) => !Number.isFinite(values[i]));
-    if (bad !== undefined) return { error: `"${bad}" is not a number` };
+    if (bad !== undefined) return { error: getMessages().temporal.problems.notANumber(bad) };
   }
   values = [...new Set(values.map(round))];
-  if (values.length === 0) return { error: "give at least one value" };
-  if (values.length > MAX_SWEEP_VALUES) return { error: `at most ${MAX_SWEEP_VALUES} values` };
+  if (values.length === 0) return { error: getMessages().temporal.problems.atLeastOne };
+  if (values.length > MAX_SWEEP_VALUES) return { error: getMessages().temporal.problems.atMostValues(MAX_SWEEP_VALUES) };
   return { values };
 }
 

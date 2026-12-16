@@ -24,6 +24,7 @@ import {
 } from "./primitives";
 import { CanvasMembershipSection } from "./canvas-membership";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // VulnerabilityBatchRow — per-event row with local slider + apply button
@@ -39,6 +40,7 @@ function VulnerabilityBatchRow({
   onApply: (level: number) => void;
 }) {
   const [level, setLevel] = useState(0);
+  const apply = useMessages().common.apply;
   return (
     <Field label={event.label}>
       <div className="flex items-center gap-2">
@@ -57,7 +59,7 @@ function VulnerabilityBatchRow({
           onClick={() => onApply(level)}
           className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
         >
-          Apply
+          {apply}
         </button>
       </div>
       <div className="mt-0.5 text-[10px] text-zinc-400">{vulnHint(level, n)}</div>
@@ -89,6 +91,9 @@ export function MultiSelectPanel({
   const events = useConfigStore(useShallow((s) => s.config.events.filter(isVulnerabilityEvent)));
   const categories = useConfigStore(useShallow((s) => s.config.categories));
   const historyAction = useHistoryAction();
+  const msgs = useMessages();
+  const ins = msgs.inspector;
+  const ms = ins.multi;
 
   const total = nodeIds.length + edgeIds.length;
   const isNodesOnly = nodeIds.length > 0 && edgeIds.length === 0;
@@ -308,33 +313,26 @@ export function MultiSelectPanel({
       <div className="border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
         <div className="text-xs text-zinc-500">
           <span className="font-semibold text-zinc-700 dark:text-zinc-300">{total}</span>{" "}
-          elements selected
+          {ms.selected}
           <span className="ml-1 text-zinc-400">
-            (
-            {isNodesOnly
-              ? `${nodeIds.length} nodes`
-              : isEdgesOnly
-              ? `${edgeIds.length} edges`
-              : `${nodeIds.length} nodes, ${edgeIds.length} edges`}
-            )
+            ({ms.breakdown(nodeIds.length, edgeIds.length)})
           </span>
         </div>
         <p className="mt-0.5 text-[10px] text-zinc-400">
-          Each section applies to all selected elements. Warnings appear when some elements will be
-          skipped.
+          {ms.note}
         </p>
       </div>
 
       {/* ── Identity (nodes only) ── */}
       {isNodesOnly && (
-        <Section title="Identity" defaultOpen>
-          <Field label="Label (same for all)">
+        <Section title={ins.sections.identity} defaultOpen>
+          <Field label={ms.labelSame}>
             <div className="flex gap-1">
               <input
                 type="text"
                 value={labelValue}
                 onChange={(e) => setLabelValue(e.target.value)}
-                placeholder="Node label…"
+                placeholder={`${ins.nodeLabelPlaceholder}…`}
                 className="flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
               <button
@@ -342,12 +340,12 @@ export function MultiSelectPanel({
                 disabled={!labelValue.trim()}
                 className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40 dark:bg-blue-900/20 dark:text-blue-300"
               >
-                Apply
+                {msgs.common.apply}
               </button>
             </div>
           </Field>
 
-          <Field label="Node Type">
+          <Field label={ins.nodeType}>
             <div className="grid grid-cols-2 gap-1">
               {(["Source", "Infrastructure", "Service", "Personnel"] as const).map((t) => (
                 <button
@@ -355,13 +353,13 @@ export function MultiSelectPanel({
                   onClick={() => applyNodeType(t)}
                   className="rounded-md border border-zinc-200 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
-                  {t}
+                  {msgs.domain.nodeType[t.toLowerCase()] ?? t}
                 </button>
               ))}
             </div>
           </Field>
 
-          <Field label="Categories">
+          <Field label={ins.categories}>
             <div className="mb-1 flex flex-wrap gap-1">
               {commonCategories.map((cat) => (
                 <span
@@ -386,7 +384,7 @@ export function MultiSelectPanel({
                   }}
                   className="rounded border border-zinc-200 bg-white px-1 py-0.5 text-xs text-zinc-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 >
-                  <option value="">+ add to all</option>
+                  <option value="">{ms.addToAll}</option>
                   {categories.map((c) => (
                     <option key={c.name} value={c.name}>
                       {c.name}
@@ -397,7 +395,7 @@ export function MultiSelectPanel({
             </div>
             {partialCategories.length > 0 && (
               <div className="text-[10px] text-zinc-400">
-                On some nodes only: {partialCategories.join(", ")}
+                {ms.someOnly(partialCategories.join(", "))}
               </div>
             )}
           </Field>
@@ -405,8 +403,8 @@ export function MultiSelectPanel({
       )}
 
       {/* ── Functionality ── */}
-      <Section title="Functionality" defaultOpen>
-        <Field label={`Functionality (1–${n})`}>
+      <Section title={ins.sections.functionality} defaultOpen>
+        <Field label={ins.functionalityRange(n)}>
           <div className="flex items-center gap-2">
             <input
               type="range"
@@ -431,13 +429,13 @@ export function MultiSelectPanel({
           onClick={applyFunctionality}
           className="mt-1 w-full rounded-md bg-blue-50 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
         >
-          Apply to {total} element{total > 1 ? "s" : ""}
+          {ms.applyTo(total)}
         </button>
       </Section>
 
       {/* ── Functionality Time ── */}
-      <Section title="Functionality Time">
-        <Field label="Hours until degradation (0 = off)">
+      <Section title={msgs.domain.functionalityTime}>
+        <Field label={ms.hoursUntilDegradation}>
           <div className="flex gap-1">
             <input
               type="number"
@@ -450,38 +448,38 @@ export function MultiSelectPanel({
               onClick={applyFuncTime}
               className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
             >
-              Apply
+              {msgs.common.apply}
             </button>
           </div>
         </Field>
       </Section>
 
       {/* ── Direct Damage ── */}
-      <Section title="Direct Damage">
+      <Section title={ms.directDamage}>
         <div className="flex gap-2">
           <button
             onClick={() => applyDirectDamage(true)}
             className="flex-1 rounded-md bg-red-50 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400"
           >
-            Set damaged
+            {ms.setDamaged}
           </button>
           <button
             onClick={() => applyDirectDamage(false)}
             className="flex-1 rounded-md bg-zinc-50 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-400"
           >
-            Clear damage
+            {ms.clearDamage}
           </button>
         </div>
       </Section>
 
       {/* ── Expected Repair Time ── */}
-      <Section title="Expected Repair Time">
+      <Section title={ms.expectedRepairTime}>
         <SkipWarning
           skipped={noDamageCount}
           total={total}
-          reason="no direct damage — repair time only applies to physically damaged elements"
+          reason={ms.noDamageReason}
         />
-        <Field label="Hours">
+        <Field label={ms.hours}>
           <div className="flex gap-1">
             <input
               type="number"
@@ -494,7 +492,7 @@ export function MultiSelectPanel({
               onClick={applyRepairTime}
               className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40 dark:bg-blue-900/20 dark:text-blue-300"
             >
-              Apply
+              {msgs.common.apply}
             </button>
           </div>
         </Field>
@@ -502,8 +500,8 @@ export function MultiSelectPanel({
 
       {/* ── Socioeconomic Values (nodes only) ── */}
       {isNodesOnly && (
-        <Section title="Socioeconomic Values">
-          <Field label="Importance (0–1)">
+        <Section title={ins.sections.socioeconomic}>
+          <Field label={ins.importance}>
             <div className="flex gap-1">
               <input
                 type="number"
@@ -518,11 +516,11 @@ export function MultiSelectPanel({
                 onClick={applyImportance}
                 className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
               >
-                Apply
+                {msgs.common.apply}
               </button>
             </div>
           </Field>
-          <Field label="Cost of disservice / day">
+          <Field label={ins.costOfDisservice}>
             <div className="flex gap-1">
               <input
                 type="number"
@@ -535,7 +533,7 @@ export function MultiSelectPanel({
                 onClick={applyCostOfDisservice}
                 className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
               >
-                Apply
+                {msgs.common.apply}
               </button>
             </div>
           </Field>
@@ -544,8 +542,8 @@ export function MultiSelectPanel({
 
       {/* ── Category Dependency Profiles (nodes only) ── */}
       {isNodesOnly && categories.length > 0 && (
-        <Section title="Category Dependency Profiles">
-          <Field label="Category to edit">
+        <Section title={ins.sections.profiles}>
+          <Field label={ms.categoryToEdit}>
             <select
               value={batchCat}
               onChange={(e) => {
@@ -558,7 +556,7 @@ export function MultiSelectPanel({
               }}
               className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
             >
-              <option value="">— select —</option>
+              <option value="">{ins.membership.select}</option>
               {categories.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
@@ -573,30 +571,30 @@ export function MultiSelectPanel({
                   nodes.filter((nd) => !(nd.node_categories ?? []).includes(batchCat)).length
                 }
                 total={nodeIds.length}
-                reason={`not in category "${batchCat}"`}
+                reason={ms.notInCategory(batchCat)}
               />
-              <Field label={`Dependency level (1–${n})`}>
+              <Field label={ins.dependencyLevel(n)}>
                 <NumberInput value={batchDepLevel} min={1} max={n} onChange={setBatchDepLevel} />
               </Field>
               <div className="mb-2">
-                <Toggle value={batchBackup} onChange={setBatchBackup} label="Has backup" />
+                <Toggle value={batchBackup} onChange={setBatchBackup} label={ins.hasBackup} />
               </div>
               {batchBackup && (
-                <Field label="Backup duration (hours)">
+                <Field label={ins.backupDuration}>
                   <NumberInput value={batchBackupDuration} min={0} onChange={setBatchBackupDuration} />
                 </Field>
               )}
-              <Field label="Demand">
+              <Field label={ins.demand}>
                 <NumberInput value={batchDemand} min={0} onChange={setBatchDemand} />
               </Field>
-              <Field label="Priority (1–10)">
+              <Field label={ms.priority}>
                 <NumberInput value={batchPriority} min={1} max={10} onChange={setBatchPriority} />
               </Field>
               <button
                 onClick={applyBatchProfile}
                 className="mt-1 w-full rounded-md bg-blue-50 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
               >
-                Apply profile to all in &quot;{batchCat}&quot;
+                {ms.applyProfile(batchCat)}
               </button>
             </>
           )}
@@ -605,8 +603,8 @@ export function MultiSelectPanel({
 
       {/* ── Edge Throughput Capacity (edges only) ── */}
       {isEdgesOnly && (
-        <Section title="Capacities">
-          <Field label="Throughput Capacity">
+        <Section title={ins.sections.capacities}>
+          <Field label={ins.edgeThroughput}>
             <div className="flex gap-1">
               <input
                 type="number"
@@ -619,7 +617,7 @@ export function MultiSelectPanel({
                 onClick={applyEdgeCapacity}
                 className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300"
               >
-                Apply
+                {msgs.common.apply}
               </button>
             </div>
           </Field>
@@ -628,7 +626,7 @@ export function MultiSelectPanel({
 
       {/* ── Vulnerability Levels (per event) ── */}
       {events.length > 0 && (
-        <Section title="Vulnerability Levels">
+        <Section title={ins.sections.vulnerability}>
           {events.map((ev) => (
             <VulnerabilityBatchRow
               key={ev.id}
@@ -650,7 +648,7 @@ export function MultiSelectPanel({
           className="flex w-full items-center justify-center gap-1.5 rounded-md bg-red-50 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400"
         >
           <Trash2 size={12} />
-          Delete {total} element{total > 1 ? "s" : ""}
+          {ms.deleteN(total)}
         </button>
       </div>
     </div>

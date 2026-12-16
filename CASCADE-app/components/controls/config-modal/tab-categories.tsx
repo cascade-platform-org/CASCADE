@@ -6,15 +6,13 @@ import { useShallow } from "zustand/react/shallow";
 import { TextInput, ColBtn } from "./primitives";
 import { IconPickerButton } from "./icon-picker";
 import type { CategoryDefinition } from "@/lib/schemas/config";
+import { useMessages } from "@/lib/i18n";
 
 // The closed set of engine heuristics (CategoryTypeSchema in
 // lib/schemas/config.ts, mirroring the backend Literal). A select, not free
 // text: the engine dispatches on exact string equality, so a typo would
 // silently bind the category to no heuristic at all.
-const CATEGORY_TYPES: { value: CategoryDefinition["category_type"]; label: string }[] = [
-  { value: "SourceToDemands", label: "SourceToDemands — flow from sources to consumers" },
-  { value: "Requisite", label: "Requisite — logical dependency on inputs" },
-];
+const CATEGORY_TYPES: CategoryDefinition["category_type"][] = ["SourceToDemands", "Requisite"];
 
 // ---------------------------------------------------------------------------
 // CategoryRow
@@ -33,16 +31,19 @@ function CategoryRow({
   onChangeIcon: (v: string | undefined) => void;
   onRemove: () => void;
 }) {
+  const msgs = useMessages();
   return (
     <div className="flex items-center gap-2 rounded-md border border-zinc-100 p-2 dark:border-zinc-800">
-      <TextInput value={cat.name} onChange={onChangeName} className="w-28" placeholder="name" />
+      <TextInput value={cat.name} onChange={onChangeName} className="w-28" placeholder={msgs.config.categories.namePlaceholder} />
       <select
         value={cat.category_type}
         onChange={(e) => onChangeType(e.target.value as CategoryDefinition["category_type"])}
         className="flex-1 rounded border border-zinc-200 bg-white px-1.5 py-1 text-xs focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
       >
         {CATEGORY_TYPES.map((t) => (
-          <option key={t.value} value={t.value}>{t.label}</option>
+          <option key={t} value={t}>
+            {msgs.domain.categoryType[t]} — {msgs.config.categories.typeHint[t]}
+          </option>
         ))}
       </select>
       <IconPickerButton value={cat.icon} onChange={onChangeIcon} />
@@ -62,15 +63,14 @@ export function TabCategories() {
   const addCategory = useConfigStore((s) => s.addCategory);
   const removeCategoryAt = useConfigStore((s) => s.removeCategoryAt);
   const updateCategoryAt = useConfigStore((s) => s.updateCategoryAt);
+  const ct = useMessages().config.categories;
 
   return (
     <div>
-      <p className="mb-3 text-xs text-zinc-500">
-        Categories define resource types. <code className="font-mono">category_type</code> determines the engine heuristic.
-      </p>
+      <p className="mb-3 text-xs text-zinc-500">{ct.intro}</p>
 
       {categories.length === 0 && (
-        <p className="mb-3 text-xs text-zinc-400 italic">No categories defined yet.</p>
+        <p className="mb-3 text-xs text-zinc-400 italic">{ct.none}</p>
       )}
 
       <div className="space-y-2">
@@ -92,7 +92,7 @@ export function TabCategories() {
         }
         className="mt-3 flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700"
       >
-        <Plus size={12} /> Add category
+        <Plus size={12} /> {ct.add}
       </button>
     </div>
   );

@@ -10,6 +10,7 @@ import type { StoredTemporalSimulation } from "@/lib/schemas/temporal-simulation
 import type { EventDefinition } from "@/lib/schemas/config";
 import type { AttributeOperation } from "@/lib/schemas/attribute-operation";
 import { withDecimalPoint } from "@/lib/decimal-comma";
+import { getMessages } from "@/lib/i18n";
 
 /**
  * A block pasted from a spreadsheet: rows on newlines, cells on tabs (or `;`).
@@ -25,7 +26,7 @@ export function parseBlock(text: string): { cells: (number | null)[][] } | { err
       const t = withDecimalPoint(raw);
       if (t === "") { row.push(null); continue; }
       const n = Number(t);
-      if (!Number.isFinite(n)) return { error: `row ${r + 1}, column ${c + 1}: "${raw.trim()}" is not a number` };
+      if (!Number.isFinite(n)) return { error: getMessages().temporal.problems.cellNotNumber(r + 1, c + 1, raw.trim()) };
       row.push(n);
     }
     cells.push(row);

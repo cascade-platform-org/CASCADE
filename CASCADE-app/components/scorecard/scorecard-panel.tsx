@@ -39,7 +39,8 @@ import { propagateSnapshot } from "@/lib/propagation-call";
 import { usePropagationGate } from "@/hooks/usePropagate";
 import { resetFunctionality } from "@/lib/network-utils";
 import { endTemporalSimulationRun } from "@/lib/temporal-simulation-run";
-import { STANDARD_COLUMNS, formatMetric } from "@/lib/temporal-metrics";
+import { formatMetric } from "@/lib/temporal-metrics";
+import { LOCALES } from "@/lib/i18n/locale";
 import { FloatingWindow } from "@/components/ui/floating-window";
 import { SCORECARD_ANCHOR_ID } from "@/lib/ui-anchors";
 import { SaveScorecardDialog } from "./operativity-scorecard";
@@ -52,6 +53,7 @@ import { elementLabel } from "@/lib/coalition";
 import { brandColor } from "@/lib/brand";
 import { periodEndState } from "@/lib/period-entry";
 import { Segmented } from "@/components/temporal/fields";
+import { messagesFor, useMessages } from "@/lib/i18n";
 
 export function ScorecardPanel() {
   const close = useUiStore((s) => s.closeScorecardPanel);
@@ -68,6 +70,8 @@ export function ScorecardPanel() {
   const oiWeightAttr = useAnalysisStore((s) => s.oiWeightAttr);
   const setOiWeightAttr = useAnalysisStore((s) => s.setOiWeightAttr);
   const oiWeightOptions = buildOiWeightOptions(useCanvasStore.getState().nodes);
+  const msgs = useMessages();
+  const sc = msgs.scorecard;
 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveDialogProps, setSaveDialogProps] = useState<{
@@ -119,7 +123,7 @@ export function ScorecardPanel() {
     try {
       await exportScorecardZip(scorecard, config, projectMeta.name, oiWeightAttr);
     } catch (err) {
-      pushToast({ message: "Export failed — see console for details.", variant: "error", durationMs: 4000 });
+      pushToast({ message: sc.exportFailed, variant: "error", durationMs: 4000 });
       console.error(err);
     } finally {
       setExporting(false);
@@ -131,7 +135,7 @@ export function ScorecardPanel() {
       <FloatingWindow
         open
         onClose={close}
-        title="Scorecard"
+        title={sc.title}
         icon={<BookMarked size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
         flyToOnClose={SCORECARD_ANCHOR_ID}
         storageKey="cascade.scorecard.window"
@@ -140,16 +144,16 @@ export function ScorecardPanel() {
         headerActions={
           <>
             <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              {scorecard.length} {scorecard.length === 1 ? "entry" : "entries"}
+              {sc.entries(scorecard.length)}
             </span>
 
             {/* Operativity weighting selector — controls how every score below is computed */}
             <label className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-              <span className="shrink-0">Weight</span>
+              <span className="shrink-0">{sc.weight}</span>
               <select
                 value={oiWeightAttr}
                 onChange={(e) => setOiWeightAttr(e.target.value)}
-                title="How the Operativity Score is weighted across nodes"
+                title={sc.weightTitle}
                 className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[11px] text-zinc-700 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
               >
                 {oiWeightOptions.map((o) => (
@@ -163,13 +167,13 @@ export function ScorecardPanel() {
               className="flex items-center gap-1 rounded-md bg-blue-600 px-2 py-1 text-[11px] font-medium text-white transition-colors hover:bg-blue-700"
             >
               <PlusCircle size={12} />
-              Save current
+              {sc.saveCurrent}
             </button>
 
             <button
               onClick={handleExport}
               disabled={scorecard.length === 0 || exporting}
-              title="Export as ZIP (scorecard.md + images)"
+              title={sc.exportTitle}
               className={cn(
                 "flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[11px] font-medium transition-colors dark:border-zinc-700",
                 scorecard.length === 0 || exporting
@@ -178,7 +182,7 @@ export function ScorecardPanel() {
               )}
             >
               <Download size={12} />
-              {exporting ? "Exporting…" : "Export ZIP"}
+              {exporting ? sc.exporting : sc.exportZip}
             </button>
           </>
         }
@@ -203,9 +207,9 @@ export function ScorecardPanel() {
                 try {
                   const after = (await propagateSnapshot(entry.before_propagation)).snapshot;
                   updateScorecardEntry(entry.id, { after_propagation: after });
-                  pushToast({ message: `"${entry.label}" updated with propagation result.`, variant: "success", durationMs: 3000 });
+                  pushToast({ message: sc.updated(entry.label), variant: "success", durationMs: 3000 });
                 } catch (err) {
-                  pushToast({ message: `Compute failed — ${err instanceof Error ? err.message : "error"}`, variant: "error", durationMs: 4000 });
+                  pushToast({ message: sc.computeFailed(err instanceof Error ? err.message : sc.error), variant: "error", durationMs: 4000 });
                 }
               }}
               onRunEvent={(ev) => {
@@ -283,21 +287,20 @@ export function ScorecardPanel() {
 // ---------------------------------------------------------------------------
 
 function EmptyState({ onSave }: { onSave: () => void }) {
+  const sc = useMessages().scorecard;
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
       <BookMarked size={40} className="text-zinc-300 dark:text-zinc-600" />
       <div>
-        <p className="text-base font-medium text-zinc-600 dark:text-zinc-400">No entries yet</p>
-        <p className="mt-1 text-sm text-zinc-400 dark:text-zinc-500">
-          Run a Propagation and click <strong>Save to Scorecard</strong> to create the first entry.
-        </p>
+        <p className="text-base font-medium text-zinc-600 dark:text-zinc-400">{sc.noEntries}</p>
+        <p className="mt-1 text-sm text-zinc-400 dark:text-zinc-500">{sc.emptyHint}</p>
       </div>
       <button
         onClick={onSave}
         className="mt-2 flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
       >
         <PlusCircle size={14} />
-        Save current state
+        {sc.saveCurrentState}
       </button>
     </div>
   );
@@ -333,6 +336,8 @@ function GapsSection({
   const [computingIds, setComputingIds] = useState<Set<string>>(new Set());
   // IDs of unsaved runs the user has manually dismissed (session-only).
   const [dismissedRunIds, setDismissedRunIds] = useState<Set<string>>(new Set());
+  const msgs = useMessages();
+  const sc = msgs.scorecard;
 
   const visibleRuns = unsavedRuns.filter((r) => !dismissedRunIds.has(r.eventEntryId));
   const total = visibleRuns.length + incompleteEntries.length + uncoveredEvents.length;
@@ -360,7 +365,7 @@ function GapsSection({
       >
         <AlertTriangle size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
         <span className="flex-1 text-sm font-medium text-amber-800 dark:text-amber-300">
-          {total} gap{total !== 1 ? "s" : ""} detected
+          {sc.gaps(total)}
         </span>
         <ChevronDown size={14} className={cn("text-amber-500 transition-transform", collapsed && "rotate-180")} />
       </button>
@@ -372,14 +377,14 @@ function GapsSection({
             <div className="px-4 py-3">
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-500">
-                  Unrecorded propagation runs
+                  {sc.unrecordedRuns}
                 </p>
                 {visibleRuns.length > 1 && (
                   <button
                     onClick={dismissAllRuns}
                     className="text-[10px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
                   >
-                    Dismiss all
+                    {sc.dismissAll}
                   </button>
                 )}
               </div>
@@ -393,11 +398,11 @@ function GapsSection({
                         className="flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700"
                       >
                         <PlusCircle size={11} />
-                        Save
+                        {sc.save}
                       </button>
                       <button
                         onClick={() => dismissRun(run.eventEntryId)}
-                        title="Dismiss"
+                        title={sc.dismiss}
                         className="rounded p-0.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
                       >
                         <X size={12} />
@@ -413,7 +418,7 @@ function GapsSection({
           {incompleteEntries.length > 0 && (
             <div className={cn("px-4 py-3", visibleRuns.length > 0 && "border-t border-amber-200 dark:border-amber-800/40")}>
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-500">
-                Missing propagation results
+                {sc.missingResults}
               </p>
               <div className="space-y-1.5">
                 {incompleteEntries.map((entry) => (
@@ -422,13 +427,13 @@ function GapsSection({
                     <button
                       onClick={() => handleCompute(entry)}
                       disabled={blocked !== null || computingIds.has(entry.id)}
-                      title={blocked ?? "Run ephemeral propagation"}
+                      title={blocked ?? sc.runEphemeral}
                       className="flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-2.5 py-1 text-xs text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
                     >
                       {computingIds.has(entry.id)
                         ? <Loader2 size={11} className="animate-spin" />
                         : <Play size={11} />}
-                      Compute
+                      {sc.compute}
                     </button>
                   </div>
                 ))}
@@ -440,7 +445,7 @@ function GapsSection({
           {uncoveredEvents.length > 0 && (
             <div className={cn("px-4 py-3", (visibleRuns.length > 0 || incompleteEntries.length > 0) && "border-t border-amber-200 dark:border-amber-800/40")}>
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-500">
-                Never covered events
+                {sc.uncoveredEvents}
               </p>
               <div className="space-y-1.5">
                 {uncoveredEvents.map((ev) => (
@@ -452,7 +457,7 @@ function GapsSection({
                           ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                           : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
                       )}>
-                        {ev.eventType}
+                        {msgs.domain.eventType[ev.eventType] ?? ev.eventType}
                       </span>
                       <span className="truncate text-xs text-zinc-700 dark:text-zinc-300">{ev.eventLabel}</span>
                     </div>
@@ -461,7 +466,7 @@ function GapsSection({
                       className="flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-2.5 py-1 text-xs text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
                     >
                       <Play size={11} />
-                      Run
+                      {sc.run}
                     </button>
                   </div>
                 ))}
@@ -485,6 +490,7 @@ interface AnalysisEntryCardProps {
 
 function AnalysisEntryCard({ entry, onDelete }: AnalysisEntryCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const sc = useMessages().scorecard;
 
   const topEntries = useMemo(
     () => Object.entries(entry.scores).sort(([, a], [, b]) => b - a).slice(0, 5),
@@ -512,7 +518,7 @@ function AnalysisEntryCard({ entry, onDelete }: AnalysisEntryCardProps) {
           <div className="flex items-center gap-2">
             <p className="truncate font-medium text-zinc-900 dark:text-zinc-100">{entry.label}</p>
             <span className="shrink-0 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
-              analysis
+              {sc.analysisTag}
             </span>
           </div>
           <p className="text-xs text-zinc-400">
@@ -522,7 +528,7 @@ function AnalysisEntryCard({ entry, onDelete }: AnalysisEntryCardProps) {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <CardActions expanded={expanded} onToggle={() => setExpanded((v) => !v)} titles={["Collapse", "Show the network and top elements"]} onDelete={onDelete} />
+          <CardActions expanded={expanded} onToggle={() => setExpanded((v) => !v)} titles={[sc.collapse, sc.showNetwork]} onDelete={onDelete} />
         </div>
       </div>
 
@@ -533,16 +539,16 @@ function AnalysisEntryCard({ entry, onDelete }: AnalysisEntryCardProps) {
           <div className="mb-3 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-1.5 dark:border-zinc-800">
               <span className="truncate text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Network at computation &mdash; {entry.metric}
+                {sc.networkAt(entry.metric)}
               </span>
               <span className="ml-2 shrink-0 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
-                {Object.keys(entry.scores).length} scored
+                {sc.scored(Object.keys(entry.scores).length)}
               </span>
             </div>
             <SnapshotFlowView snapshot={entry.snapshot} colors={heatmapColors} heightClass="h-52" />
           </div>
 
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Top Elements by Score</p>
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{sc.topElements}</p>
           <div className="space-y-1">
             {topEntries.map(([id, score], i) => {
               const node = entry.snapshot.nodes[id];
@@ -577,6 +583,7 @@ function EntryCard({ entry, n, config, onDelete }: EntryCardProps) {
   const [expanded, setExpanded] = useState(false);
   // Shared Operativity weighting — keeps card scores in step with the selector.
   const oiWeightAttr = useAnalysisStore((s) => s.oiWeightAttr);
+  const sc = useMessages().scorecard;
 
   // Resolve event name(s): look up in config, fall back to entry label. Several
   // Events may have been stacked before the Propagation this entry captures.
@@ -608,7 +615,7 @@ function EntryCard({ entry, n, config, onDelete }: EntryCardProps) {
             {new Date(entry.created_at).toLocaleString()}
             {entry.event_ids.length > 0 && (
               <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.5 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
-                {entry.event_ids.length > 1 ? `${entry.event_ids.length} events` : "event"}
+                {sc.events(entry.event_ids.length)}
               </span>
             )}
           </p>
@@ -616,11 +623,11 @@ function EntryCard({ entry, n, config, onDelete }: EntryCardProps) {
 
         {/* Score pills */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <ScorePill label="Before" value={scoreBefore} config={config} />
+          <ScorePill label={sc.before} value={scoreBefore} config={config} />
           {scoreAfter !== null && (
             <>
               <span className="text-xs text-zinc-400">→</span>
-              <ScorePill label="After" value={scoreAfter} config={config} />
+              <ScorePill label={sc.after} value={scoreAfter} config={config} />
               {delta !== null && (
                 <span className={cn(
                   "ml-1 text-xs font-medium",
@@ -636,14 +643,14 @@ function EntryCard({ entry, n, config, onDelete }: EntryCardProps) {
           {scoreTemporal !== null && (
             <>
               <span className="text-xs text-zinc-400 ml-1">+{entry.temporal_jump_hours}h→</span>
-              <ScorePill label="Temporal" value={scoreTemporal} config={config} />
+              <ScorePill label={sc.temporal} value={scoreTemporal} config={config} />
             </>
           )}
         </div>
 
         {/* Actions */}
         <div className="flex items-center gap-1 shrink-0">
-          <CardActions expanded={expanded} onToggle={() => setExpanded((v) => !v)} titles={["Collapse snapshots", "Expand canvas snapshots"]} onDelete={onDelete} />
+          <CardActions expanded={expanded} onToggle={() => setExpanded((v) => !v)} titles={[sc.collapseSnapshots, sc.expandSnapshots]} onDelete={onDelete} />
         </div>
       </div>
 
@@ -659,7 +666,7 @@ function EntryCard({ entry, n, config, onDelete }: EntryCardProps) {
             />
             {entry.after_propagation && (
               <SnapshotMiniGraph
-                label="After Propagation"
+                label={sc.afterPropagation}
                 snapshot={entry.after_propagation}
                 score={scoreAfter ?? 0}
                 config={config}
@@ -667,7 +674,7 @@ function EntryCard({ entry, n, config, onDelete }: EntryCardProps) {
             )}
             {entry.after_temporal_jump && (
               <SnapshotMiniGraph
-                label={`+${entry.temporal_jump_hours ?? "?"}h Temporal Jump`}
+                label={sc.jumpLabel(String(entry.temporal_jump_hours ?? "?"))}
                 snapshot={entry.after_temporal_jump}
                 score={scoreTemporal ?? 0}
                 config={config}
@@ -706,6 +713,7 @@ function CardActions({
   onDelete: () => void;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const sc = useMessages().scorecard;
   return (
     <>
       <button
@@ -717,12 +725,12 @@ function CardActions({
       </button>
       {confirmDelete ? (
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-red-600 dark:text-red-400">Delete?</span>
-          <button onClick={onDelete} className="rounded px-2 py-0.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20">Yes</button>
-          <button onClick={() => setConfirmDelete(false)} className="rounded px-2 py-0.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-700">No</button>
+          <span className="text-xs text-red-600 dark:text-red-400">{sc.deleteQ}</span>
+          <button onClick={onDelete} className="rounded px-2 py-0.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20">{sc.yes}</button>
+          <button onClick={() => setConfirmDelete(false)} className="rounded px-2 py-0.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-700">{sc.no}</button>
         </div>
       ) : (
-        <button onClick={() => setConfirmDelete(true)} title="Delete entry" className="rounded-md p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20">
+        <button onClick={() => setConfirmDelete(true)} title={sc.deleteEntry} className="rounded-md p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20">
           <Trash2 size={14} />
         </button>
       )}
@@ -806,18 +814,19 @@ function ImpactedNodesTable({ before, after, n }: { before: GraphSnapshot; after
     .sort((a, b) => b.importance * b.delta - a.importance * a.delta)
     .slice(0, 8);
 
+  const sc = useMessages().scorecard;
   if (rows.length === 0) return null;
 
   return (
     <div className="mt-4">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-zinc-400">Most impacted Elements</p>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-zinc-400">{sc.mostImpacted}</p>
       <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-zinc-50 text-left dark:bg-zinc-800">
-              <th className="px-3 py-1.5 font-semibold text-zinc-500">Element</th>
-              <th className="px-3 py-1.5 font-semibold text-zinc-500 text-right">Importance</th>
-              <th className="px-3 py-1.5 font-semibold text-zinc-500 text-right">Δ Functionality</th>
+              <th className="px-3 py-1.5 font-semibold text-zinc-500">{sc.element}</th>
+              <th className="px-3 py-1.5 font-semibold text-zinc-500 text-right">{sc.importance}</th>
+              <th className="px-3 py-1.5 font-semibold text-zinc-500 text-right">{sc.deltaFunctionality}</th>
             </tr>
           </thead>
           <tbody>
@@ -852,13 +861,15 @@ function ImpactedNodesTable({ before, after, n }: { before: GraphSnapshot; after
 function SimulationEntryCard({ entry, n, onDelete }: { entry: TemporalSimulationScorecardEntry; n: number; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const config = useConfigStore((s) => s.config);
+  const sc = useMessages().scorecard;
   const last = entry.periods.length - 1;
   const [index, setIndex] = useState(last);
   const period = entry.periods[Math.min(index, last)];
   const snapshot = useMemo(() => periodEndState(entry, period), [entry, period]);
   // The run's mean Operativity: the table's, when the run showed that column; else over the saved periods.
   const meanOperativity = useMemo(() => {
-    const fromRun = entry.metric_mean[STANDARD_COLUMNS.operativity];
+    // The column is named in the language the run was in, so look under every language's name.
+    const fromRun = LOCALES.map((l) => entry.metric_mean[messagesFor(l).temporal.columns.operativity]).find((v) => v !== undefined && v !== null);
     if (fromRun !== undefined && fromRun !== null) return fromRun;
     const scores = entry.periods.map((p) => computeOperativityScore(periodEndState(entry, p), n));
     return scores.reduce((a, b) => a + b, 0) / scores.length;
@@ -884,17 +895,17 @@ function SimulationEntryCard({ entry, n, onDelete }: { entry: TemporalSimulation
           <div className="flex items-center gap-2">
             <p className="truncate font-medium text-zinc-900 dark:text-zinc-100">{entry.label}</p>
             <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-              simulation
+              {sc.simulationTag}
             </span>
           </div>
           <p className="text-xs text-zinc-400">
             {new Date(entry.created_at).toLocaleString()}
-            <span className="ml-2 text-zinc-500">{entry.timeline_name} · {entry.periods.length} period{entry.periods.length === 1 ? "" : "s"}</span>
+            <span className="ml-2 text-zinc-500">{entry.timeline_name} · {sc.periods(entry.periods.length)}</span>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <ScorePill label="Mean Operativity across the run" value={meanOperativity} config={config} />
-          <CardActions expanded={expanded} onToggle={() => setExpanded((v) => !v)} titles={["Collapse", "Show the periods' networks and Metrics"]} onDelete={onDelete} />
+          <ScorePill label={sc.meanOperativity} value={meanOperativity} config={config} />
+          <CardActions expanded={expanded} onToggle={() => setExpanded((v) => !v)} titles={[sc.collapse, sc.showPeriods]} onDelete={onDelete} />
         </div>
       </div>
 
@@ -902,21 +913,21 @@ function SimulationEntryCard({ entry, n, onDelete }: { entry: TemporalSimulation
         <div className="border-t border-zinc-200 px-4 py-3 dark:border-zinc-700">
           {entry.periods.length > 1 && (
             <label className="mb-2 flex items-center gap-2 text-xs text-zinc-500">
-              <span className="shrink-0">Period</span>
+              <span className="shrink-0">{sc.period}</span>
               <input type="range" className="flex-1" min={0} max={last} value={Math.min(index, last)} onChange={(e) => setIndex(Number(e.target.value))} />
               <span className="w-28 shrink-0 truncate text-right font-medium text-zinc-700 dark:text-zinc-200">{period.label}</span>
             </label>
           )}
           <div className="mb-3 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <div className="flex items-center gap-2 border-b border-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-              <span className="flex-1">{colouring === "average" ? `Stock average over the ${entry.periods.length} saved periods` : `End of ${period.label}`}</span>
+              <span className="flex-1">{colouring === "average" ? sc.stockAverageOver(entry.periods.length) : sc.endOf(period.label)}</span>
               <Segmented
                 value={colouring}
                 options={[
-                  { id: "functionality", label: "Functionality" },
-                  ...(levels.length > 0 ? [{ id: "level" as const, label: "Stock level" }] : []),
-                  ...(period.stock_values.length > 0 ? [{ id: "change" as const, label: "Stock change" }] : []),
-                  ...(averages.length > 0 && entry.periods.length > 1 ? [{ id: "average" as const, label: "Stock average" }] : []),
+                  { id: "functionality", label: sc.colouring.functionality },
+                  ...(levels.length > 0 ? [{ id: "level" as const, label: sc.colouring.level }] : []),
+                  ...(period.stock_values.length > 0 ? [{ id: "change" as const, label: sc.colouring.change }] : []),
+                  ...(averages.length > 0 && entry.periods.length > 1 ? [{ id: "average" as const, label: sc.colouring.average }] : []),
                 ]}
                 onChange={setColouring}
               />
@@ -926,7 +937,7 @@ function SimulationEntryCard({ entry, n, onDelete }: { entry: TemporalSimulation
           {averages.length > 0 && entry.periods.length > 1 && (
             <div className="mb-3">
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-                Stock average over the {entry.periods.length} saved periods
+                {sc.stockAverageOver(entry.periods.length)}
               </p>
               <table className="w-full text-xs">
                 <tbody>
@@ -941,10 +952,10 @@ function SimulationEntryCard({ entry, n, onDelete }: { entry: TemporalSimulation
                           {elementLabel(snapshot, v.element)}{v.category ? ` · ${v.category}` : ""}
                         </td>
                         <td className="py-0.5 text-right font-mono text-zinc-800 dark:text-zinc-200">{formatMetric(v.value)}</td>
-                        <td className="py-0.5 pl-2 text-right font-mono text-zinc-500" title="Average level ÷ reference">
+                        <td className="py-0.5 pl-2 text-right font-mono text-zinc-500" title={sc.averageRatio}>
                           {v.reference ? (v.value / v.reference).toFixed(2) : "—"}
                         </td>
-                        <td className="truncate py-0.5 pl-2 text-zinc-500">{band?.label ?? "no reference"}</td>
+                        <td className="truncate py-0.5 pl-2 text-zinc-500">{band?.label ?? sc.noReference}</td>
                       </tr>
                     );
                   })}
@@ -955,10 +966,10 @@ function SimulationEntryCard({ entry, n, onDelete }: { entry: TemporalSimulation
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-widest text-zinc-400">
-                <th className="py-1 font-semibold">Metric</th>
-                <th className="py-1 text-right font-semibold">At {period.label}</th>
-                <th className="py-1 text-right font-semibold">Run min</th>
-                <th className="py-1 text-right font-semibold">Run mean</th>
+                <th className="py-1 font-semibold">{sc.metric}</th>
+                <th className="py-1 text-right font-semibold">{sc.at(period.label)}</th>
+                <th className="py-1 text-right font-semibold">{sc.runMin}</th>
+                <th className="py-1 text-right font-semibold">{sc.runMean}</th>
               </tr>
             </thead>
             <tbody>

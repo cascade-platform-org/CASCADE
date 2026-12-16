@@ -22,19 +22,16 @@ import { TabCategories } from "./tab-categories";
 import { TabEvents } from "./tab-events";
 import { TabGraphTypes } from "./tab-graph-types";
 import { TabNodeDefaults } from "./tab-node-defaults";
+import { useMessages } from "@/lib/i18n";
 
-const TABS: { id: ConfigModalTab; label: string }[] = [
-  { id: "functionality-scale", label: "Functionality Scale" },
-  { id: "categories",          label: "Categories" },
-  { id: "events",              label: "Events" },
-  { id: "graph-types",         label: "Graph Types" },
-  { id: "node-defaults",       label: "Node Defaults" },
-];
+const TABS: ConfigModalTab[] = ["functionality-scale", "categories", "events", "graph-types", "node-defaults"];
 
 export function ConfigModal() {
   const tab = useUiStore((s) => s.configModalTab);
   const setTab = useUiStore((s) => s.setConfigModalTab);
   const closeConfigModal = useUiStore((s) => s.closeConfigModal);
+  const msgs = useMessages();
+  const cfg = msgs.config;
 
   const isDirty = useConfigStore((s) => s.isDirty);
   const openDraft = useConfigStore((s) => s.openDraft);
@@ -69,13 +66,13 @@ export function ConfigModal() {
   const problems = useConfigStore(
     useShallow((s) => {
       const scale = levelScaleProblem(s.draft.level_scale);
-      return [...operationProblems(s.draft.events), ...(scale ? [`Level Scale: ${scale}`] : [])];
+      return [...operationProblems(s.draft.events), ...(scale ? [`${cfg.levelScale.problemPrefix}: ${scale}`] : [])];
     }),
   );
 
   function handleClose() {
     if (isDirty) {
-      if (!window.confirm("Unsaved changes — discard?")) return;
+      if (!window.confirm(cfg.discardConfirm)) return;
     }
     discardDraft();
     closeConfigModal();
@@ -112,12 +109,12 @@ export function ConfigModal() {
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-5 py-3 dark:border-zinc-800">
           <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-            Model Configuration
+            {cfg.title}
           </h2>
           <div className="flex items-center gap-2">
             {isDirty && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-                unsaved
+                {cfg.unsaved}
               </span>
             )}
             <button
@@ -131,18 +128,18 @@ export function ConfigModal() {
 
         {/* Tab bar */}
         <div className="flex shrink-0 gap-0 border-b border-zinc-100 px-4 dark:border-zinc-800">
-          {TABS.map((t) => (
+          {TABS.map((id) => (
             <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
+              key={id}
+              onClick={() => setTab(id)}
               className={cn(
                 "border-b-2 px-3 py-2.5 text-xs font-medium transition-colors",
-                tab === t.id
+                tab === id
                   ? "border-blue-500 text-blue-600 dark:text-blue-400"
                   : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300",
               )}
             >
-              {t.label}
+              {cfg.tabs[id]}
             </button>
           ))}
         </div>
@@ -160,20 +157,20 @@ export function ConfigModal() {
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
           {saveTried && problems.length > 0 && (
             <p className="mr-auto text-xs text-red-600 dark:text-red-400">
-              Fix before saving — {problems.slice(0, 2).join("; ")}{problems.length > 2 ? "; …" : ""}
+              {cfg.fixBeforeSaving(problems.slice(0, 2).join("; ") + (problems.length > 2 ? "; …" : ""))}
             </p>
           )}
           <button
             onClick={handleClose}
             className="rounded px-4 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
-            Cancel
+            {msgs.common.cancel}
           </button>
           <button
             onClick={handleSave}
             className="rounded bg-blue-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-600 disabled:opacity-50"
           >
-            Save
+            {msgs.common.save}
           </button>
         </div>
       </div>

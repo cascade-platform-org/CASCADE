@@ -16,6 +16,7 @@ import { useConfigStore } from "@/store/config-store";
 import { useShallow } from "zustand/react/shallow";
 import { categoryToIcon } from "@/lib/category-icons";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // DirectDamageEditor
@@ -38,6 +39,8 @@ export function DirectDamageEditor({ defaultRepairTime, effects, onChangeDefault
   const [filterCat, setFilterCat] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkValue, setBulkValue] = useState("");
+  const msgs = useMessages();
+  const tb = msgs.config.elementTable;
 
   const allElements = useMemo(() => [
     ...Object.values(allNodes).map((n) => ({
@@ -97,20 +100,20 @@ export function DirectDamageEditor({ defaultRepairTime, effects, onChangeDefault
   }
 
   if (allElements.length === 0) return (
-    <p className="mt-2 text-xs text-zinc-400 italic">No nodes or edges in project yet.</p>
+    <p className="mt-2 text-xs text-zinc-400 italic">{tb.noElements}</p>
   );
 
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">
-        <label className="text-xs text-zinc-500 w-36 shrink-0">Default repair time</label>
+        <label className="text-xs text-zinc-500 w-36 shrink-0">{tb.defaultRepairTime}</label>
         <NumberInput
           value={defaultRepairTime}
           min={0}
           className="w-20"
           onChange={(v) => onChangeDefault(v)}
         />
-        <span className="text-xs text-zinc-400">h &nbsp;(blank = no damage by default)</span>
+        <span className="text-xs text-zinc-400">{tb.defaultRepairHint}</span>
         {defaultRepairTime !== undefined && (
           <button onClick={() => onChangeDefault(undefined)} className="text-xs text-zinc-400 hover:text-red-500">
             <Trash2 size={11} />
@@ -124,7 +127,7 @@ export function DirectDamageEditor({ defaultRepairTime, effects, onChangeDefault
             className={cn("rounded px-2 py-0.5 text-xs transition-colors",
               filterType === opt ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
             )}>
-            {opt === "all" ? "All" : opt === "nodes" ? "Nodes" : "Edges"}
+            {tb.filter[opt]}
           </button>
         ))}
         {categories.map((cat) => {
@@ -144,25 +147,25 @@ export function DirectDamageEditor({ defaultRepairTime, effects, onChangeDefault
           );
         })}
         <input type="text" value={filterName} onChange={(e) => setFilterName(e.target.value)}
-          placeholder="name…"
+          placeholder={tb.namePlaceholder}
           className="w-24 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
       </div>
 
       {selected.size > 0 && (
         <div className="mb-2 flex items-center gap-2 rounded bg-blue-50 px-2 py-1.5 dark:bg-blue-900/20">
-          <span className="text-xs text-blue-700 dark:text-blue-300">{selected.size} selected</span>
+          <span className="text-xs text-blue-700 dark:text-blue-300">{tb.selected(selected.size)}</span>
           <input type="number" min={0} value={bulkValue} onChange={(e) => setBulkValue(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") applyBulk(); }}
-            placeholder="repair time (h)"
+            placeholder={tb.repairPlaceholder}
             className="w-28 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none dark:border-blue-800 dark:bg-zinc-800 dark:text-zinc-200" />
-          <button onClick={applyBulk} className="text-xs text-blue-600 hover:text-blue-800">Apply</button>
-          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-zinc-400 hover:text-zinc-600">Clear</button>
+          <button onClick={applyBulk} className="text-xs text-blue-600 hover:text-blue-800">{msgs.common.apply}</button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-zinc-400 hover:text-zinc-600">{msgs.common.clear}</button>
         </div>
       )}
 
       <div className="max-h-52 overflow-y-auto rounded border border-zinc-100 dark:border-zinc-800">
         {filtered.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-zinc-400 italic">No elements match filter.</p>
+          <p className="px-3 py-2 text-xs text-zinc-400 italic">{tb.noMatch}</p>
         ) : (
           <table className="w-full text-xs">
             <thead>
@@ -170,8 +173,8 @@ export function DirectDamageEditor({ defaultRepairTime, effects, onChangeDefault
                 <th className="w-6 px-2 py-1 text-left">
                   <input type="checkbox" checked={allFilteredSelected} onChange={toggleSelectAll} className="h-3 w-3" />
                 </th>
-                <th className="px-2 py-1 text-left font-medium text-zinc-500">Element</th>
-                <th className="w-28 px-2 py-1 text-left font-medium text-zinc-500">Repair time (h)</th>
+                <th className="px-2 py-1 text-left font-medium text-zinc-500">{tb.element}</th>
+                <th className="w-28 px-2 py-1 text-left font-medium text-zinc-500">{tb.repairTime}</th>
               </tr>
             </thead>
             <tbody>
@@ -185,7 +188,7 @@ export function DirectDamageEditor({ defaultRepairTime, effects, onChangeDefault
                     </td>
                     <td className="px-2 py-1">
                       <span className="text-zinc-700 dark:text-zinc-300">{el.label}</span>
-                      {el.kind === "edge" && <span className="ml-1 text-zinc-400">(edge)</span>}
+                      {el.kind === "edge" && <span className="ml-1 text-zinc-400">{tb.edgeTag}</span>}
                     </td>
                     <td className="px-2 py-1">
                       <div className="flex items-center gap-1">
@@ -239,6 +242,8 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
   const [filterCat, setFilterCat] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkLevel, setBulkLevel] = useState("");
+  const msgs = useMessages();
+  const tb = msgs.config.elementTable;
 
   const allElements = useMemo(() => [
     ...Object.values(allNodes).map((nd) => ({
@@ -302,12 +307,12 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
   }
 
   if (allElements.length === 0) return (
-    <p className="mt-2 text-xs text-zinc-400 italic">No nodes or edges in project yet.</p>
+    <p className="mt-2 text-xs text-zinc-400 italic">{tb.noElements}</p>
   );
 
   return (
     <div>
-      <p className="mb-2 text-[10px] text-zinc-400">0 = immune · 1–{n - 1} = progressively more affected</p>
+      <p className="mb-2 text-[10px] text-zinc-400">{tb.levelScaleHint(n - 1)}</p>
 
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         {(["all", "nodes", "edges"] as const).map((opt) => (
@@ -315,7 +320,7 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
             className={cn("rounded px-2 py-0.5 text-xs transition-colors",
               filterType === opt ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
             )}>
-            {opt === "all" ? "All" : opt === "nodes" ? "Nodes" : "Edges"}
+            {tb.filter[opt]}
           </button>
         ))}
         {categories.map((cat) => (
@@ -328,25 +333,25 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
           </button>
         ))}
         <input type="text" value={filterName} onChange={(e) => setFilterName(e.target.value)}
-          placeholder="name…"
+          placeholder={tb.namePlaceholder}
           className="w-24 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
       </div>
 
       {selected.size > 0 && (
         <div className="mb-2 flex items-center gap-2 rounded bg-blue-50 px-2 py-1.5 dark:bg-blue-900/20">
-          <span className="text-xs text-blue-700 dark:text-blue-300">{selected.size} selected</span>
+          <span className="text-xs text-blue-700 dark:text-blue-300">{tb.selected(selected.size)}</span>
           <input type="number" min={0} max={n - 1} value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") applyBulk(); }}
             placeholder={`0–${n - 1}`}
             className="w-16 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none dark:border-blue-800 dark:bg-zinc-800 dark:text-zinc-200" />
-          <button onClick={applyBulk} className="text-xs text-blue-600 hover:text-blue-800">Apply</button>
-          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-zinc-400 hover:text-zinc-600">Clear</button>
+          <button onClick={applyBulk} className="text-xs text-blue-600 hover:text-blue-800">{msgs.common.apply}</button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-zinc-400 hover:text-zinc-600">{msgs.common.clear}</button>
         </div>
       )}
 
       <div className="max-h-52 overflow-y-auto rounded border border-zinc-100 dark:border-zinc-800">
         {filtered.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-zinc-400 italic">No elements match filter.</p>
+          <p className="px-3 py-2 text-xs text-zinc-400 italic">{tb.noMatch}</p>
         ) : (
           <table className="w-full text-xs">
             <thead>
@@ -354,8 +359,8 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
                 <th className="w-6 px-2 py-1 text-left">
                   <input type="checkbox" checked={allFilteredSelected} onChange={toggleSelectAll} className="h-3 w-3" />
                 </th>
-                <th className="px-2 py-1 text-left font-medium text-zinc-500">Element</th>
-                <th className="w-24 px-2 py-1 text-left font-medium text-zinc-500">Level (0–{n - 1})</th>
+                <th className="px-2 py-1 text-left font-medium text-zinc-500">{tb.element}</th>
+                <th className="w-24 px-2 py-1 text-left font-medium text-zinc-500">{tb.levelColumn(n - 1)}</th>
               </tr>
             </thead>
             <tbody>
@@ -369,7 +374,7 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
                     </td>
                     <td className="px-2 py-1">
                       <span className="text-zinc-700 dark:text-zinc-300">{el.label}</span>
-                      {el.kind === "edge" && <span className="ml-1 text-zinc-400">(edge)</span>}
+                      {el.kind === "edge" && <span className="ml-1 text-zinc-400">{tb.edgeTag}</span>}
                     </td>
                     <td className="px-2 py-1">
                       <div className="flex items-center gap-1">
@@ -390,7 +395,7 @@ export function VulnerabilityLevelsEditor({ eventId }: { eventId: string }) {
                           )}
                         />
                         {hasLevel && (
-                          <button onClick={() => setLevel(el.id, el.kind === "node", 0)} className="text-zinc-300 hover:text-red-500" title="Reset to 0 (immune)">
+                          <button onClick={() => setLevel(el.id, el.kind === "node", 0)} className="text-zinc-300 hover:text-red-500" title={tb.resetImmune}>
                             <Trash2 size={10} />
                           </button>
                         )}

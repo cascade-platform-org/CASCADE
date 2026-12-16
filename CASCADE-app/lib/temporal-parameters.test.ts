@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useTemporalSimulationStore } from "@/store/temporal-simulation-store";
 import { handFiringNotes } from "@/components/controls/config-modal/attribute-operations-editor";
-import { describeOperand } from "./temporal-simulation-explainers";
+import { describeOperand } from "./temporal-explainers/en";
 import { EXAMPLE_DOC, checkDoc, llmContext, serializeDoc } from "./temporal-simulation-text";
 import { DEFAULT_CONFIG } from "@/store/config-store";
 

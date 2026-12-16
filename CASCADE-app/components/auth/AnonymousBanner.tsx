@@ -22,6 +22,7 @@
  */
 
 import { useState } from "react";
+import { useMessages } from "@/lib/i18n";
 
 interface AnonymousBannerProps {
   onSignIn: () => void;
@@ -29,6 +30,7 @@ interface AnonymousBannerProps {
 
 export function AnonymousBanner({ onSignIn }: AnonymousBannerProps) {
   const [dismissed, setDismissed] = useState(false);
+  const a = useMessages().auth;
 
   if (dismissed) return null;
 
@@ -37,9 +39,9 @@ export function AnonymousBanner({ onSignIn }: AnonymousBannerProps) {
       <span className="shrink-0 text-amber-500" aria-hidden>⚠</span>
 
       <p className="flex-1 text-sm text-amber-800 dark:text-amber-200">
-        <span className="font-medium">Anonymous mode —</span>{" "}
-        editing, analysis, and local file save are fully available.{" "}
-        <span className="font-medium">Propagation and server sync require sign-in.</span>
+        <span className="font-medium">{a.anonymousMode}</span>{" "}
+        {a.anonymousAvailable}{" "}
+        <span className="font-medium">{a.anonymousNeeds}</span>
       </p>
 
       <div className="flex shrink-0 items-center gap-2">
@@ -47,11 +49,11 @@ export function AnonymousBanner({ onSignIn }: AnonymousBannerProps) {
           onClick={onSignIn}
           className="rounded-md bg-amber-600 px-3 py-1 text-xs font-medium text-white hover:bg-amber-700"
         >
-          Sign in
+          {a.signIn}
         </button>
         <button
           onClick={() => setDismissed(true)}
-          aria-label="Dismiss"
+          aria-label={a.dismiss}
           className="text-amber-400 hover:text-amber-700 dark:hover:text-amber-200"
         >
           ✕

@@ -22,9 +22,10 @@
  */
 
 import type { ReactNode } from "react";
-import { TOURS, TOUR_IDS, type TourId } from "@/lib/tour/registry";
+import { TOUR_IDS, type TourId } from "@/lib/tour/registry";
 import { USER_MANUAL } from "@/lib/generated/user-manual";
 import type { ManualBlock, ManualSpan } from "@/lib/manual/types";
+import { useMessages } from "@/lib/i18n";
 
 /** Actions the manual can name in a link, instead of a destination. */
 const ACTION_PREFIX = "cascade:";
@@ -304,16 +305,15 @@ export function UserManual({
         if (action === "rules-manual") onOpenRulesManual();
       }
     : undefined;
+  const msgs = useMessages();
 
   return (
     <div className="space-y-6 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
       <header className="space-y-1">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          User Manual
+          {msgs.help.userManual}
         </h2>
-        <p className="text-xs text-zinc-500">
-          Setting up elements, writing rules, running a scenario.
-        </p>
+        <p className="text-xs text-zinc-500">{msgs.help.manualSubtitle}</p>
       </header>
 
       <Contents />
@@ -324,13 +324,13 @@ export function UserManual({
       {onStartTour && (
         <div className="space-y-1">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-            Platform Tutorials
+            {msgs.help.tutorials}
           </p>
           {TOUR_IDS.map((id) => (
             <TourLine
               key={id}
-              name={TOURS[id].label}
-              blurb={TOURS[id].blurb}
+              name={msgs.onboarding.tours[id].label}
+              blurb={msgs.onboarding.tours[id].blurb}
               onStart={() => onStartTour(id)}
             />
           ))}

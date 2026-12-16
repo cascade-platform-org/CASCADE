@@ -10,6 +10,8 @@ import { buildScopedGraph } from "@/lib/analysis-utils";
 import { effectiveScope, metricById, metricsForSection } from "@/lib/analysis-metrics";
 import type { StructuralMetric } from "@/store/analysis-store";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
+import { metricText } from "@/lib/analysis-metric-text";
 
 const METRICS = metricsForSection("structural");
 
@@ -27,6 +29,10 @@ export function SectionStructural() {
   const canvases = useCanvasStore((s) => s.canvases);
 
   const currentDef = metricById(activeMetric);
+  const msgs = useMessages();
+  const an = msgs.analysis;
+  const metrics = METRICS.map((m) => metricText(m, msgs));
+  const currentText = currentDef && metricText(currentDef, msgs);
 
   async function handleCompute() {
     if (!currentDef) return;
@@ -49,7 +55,7 @@ export function SectionStructural() {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        {METRICS.map((m) => (
+        {metrics.map((m) => (
           <button
             key={m.id}
             onClick={() => { setActiveMetric(m.id as StructuralMetric); setResult(null); setNofNMetrics(null); }}
@@ -76,14 +82,14 @@ export function SectionStructural() {
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
       >
         {computing ? <RefreshCw size={13} className="animate-spin" /> : <Network size={13} />}
-        {computing ? "Computing…" : `Compute ${currentDef?.label ?? ""}`}
+        {computing ? an.computing : an.compute(currentText?.label ?? "")}
       </button>
 
       {/* Standard result (articulation points + communities) */}
       {result && (
         <div className="space-y-4">
           <HeatmapControls
-            title={METRICS.find((m) => m.id === result.metric)?.label ?? result.metric}
+            title={metrics.find((m) => m.id === result.metric)?.label ?? result.metric}
             result={result}
           />
           <ResultsList result={result} />
@@ -95,7 +101,7 @@ export function SectionStructural() {
         <div className="space-y-4">
           {/* Interdependency Ratio */}
           <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Interdependency Ratio per Canvas</p>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.interdependencyRatio}</p>
             <div className="space-y-1">
               {canvasList.map((canvas) => {
                 const ratio = nofnMetrics.interdependencyRatio[canvas.id] ?? 0;
@@ -115,7 +121,7 @@ export function SectionStructural() {
           {/* Coupling Strength */}
           {Object.keys(nofnMetrics.couplingStrength).length > 0 && (
             <div>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Coupling Strength</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.couplingStrength}</p>
               <div className="space-y-1">
                 {Object.entries(nofnMetrics.couplingStrength).map(([pair, strength]) => (
                   <div key={pair} className="flex items-center gap-2 text-xs">
@@ -131,24 +137,24 @@ export function SectionStructural() {
           {nofnMetrics.feedbackLoops.length > 0 && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-900/20">
               <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                <AlertTriangle size={11} /> Feedback Loops Detected
+                <AlertTriangle size={11} /> {an.feedbackLoops}
               </p>
               {nofnMetrics.feedbackLoops.map((loop, i) => (
                 <p key={i} className="text-[10px] font-mono text-amber-600 dark:text-amber-400">
-                  {loop.join(" → ")} → (cycle)
+                  {loop.join(" → ")} → {an.cycle}
                 </p>
               ))}
               <p className="mt-1 text-[10px] text-amber-500">
-                Mutually dependent canvas pairs are known to exhibit abrupt collapse at a critical threshold.
+                {an.abruptCollapse}
               </p>
             </div>
           )}
 
           {/* Meta-graph summary */}
           <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Meta-Graph Inter-Canvas Edges</p>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.metaGraphEdges}</p>
             {nofnMetrics.metaGraph.edges.length === 0 ? (
-              <p className="text-xs text-zinc-400">No inter-canvas edges found.</p>
+              <p className="text-xs text-zinc-400">{an.noInterCanvas}</p>
             ) : (
               <div className="space-y-1">
                 {nofnMetrics.metaGraph.edges.map((e, i) => (
@@ -170,7 +176,7 @@ export function SectionStructural() {
       {!result && !nofnMetrics && !computing && (
         <div className="py-8 text-center text-xs text-zinc-400">
           <Network className="mx-auto mb-2 opacity-30" size={28} />
-          Select a metric and click Compute.
+          {an.selectAndCompute}
         </div>
       )}
     </div>

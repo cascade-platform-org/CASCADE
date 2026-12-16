@@ -31,6 +31,7 @@ import {
   type Geometry,
   type ResizeDir,
 } from "@/lib/window-geometry";
+import { useMessages } from "@/lib/i18n";
 
 interface FloatingWindowProps {
   open: boolean;
@@ -138,6 +139,7 @@ export function FloatingWindow({
   /** Non-null while the window is flying back into its anchor. */
   const [flight, setFlight] = useState<CSSProperties | null>(null);
   const id = useId();
+  const w = useMessages().common.window;
   const order = useSyncExternalStore(subscribe, getStack, getStack);
   // Opening puts the window on top; closing takes it out of the stack.
   useEffect(() => {
@@ -323,14 +325,14 @@ export function FloatingWindow({
               a cross to close. Collapsed, the minimize button becomes a chevron
               pointing the way the body will come back. */}
           <WindowButton
-            label={collapsed ? "Expand" : "Collapse to title bar"}
+            label={collapsed ? w.expand : w.collapse}
             onClick={() => setCollapsed((v) => !v)}
           >
             {collapsed ? <ChevronDown size={14} /> : <Minus size={14} />}
           </WindowButton>
 
           <WindowButton
-            label={maximized ? "Restore down" : "Maximize"}
+            label={maximized ? w.restore : w.maximize}
             onClick={() => {
               setMaximized((v) => !v);
               setCollapsed(false);
@@ -339,7 +341,7 @@ export function FloatingWindow({
             {maximized ? <Copy size={12} /> : <Square size={12} />}
           </WindowButton>
 
-          <WindowButton label="Close" onClick={requestClose} danger>
+          <WindowButton label={w.close} onClick={requestClose} danger>
             <X size={14} />
           </WindowButton>
         </div>

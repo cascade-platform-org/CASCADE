@@ -2853,7 +2853,7 @@ export const USER_MANUAL: ManualDoc = {
           "spans": [
             {
               "kind": "text",
-              "text": "Scores are painted onto the elements as soon as the metric finishes. The canvas legend swaps its Functionality scale for the metric's own key, because the colours no longer mean Functionality. The overlay stays until "
+              "text": "Scores are painted onto the elements as soon as the metric finishes. The canvas legend swaps its Functionality scale for the metric's own key, because the colours no longer mean Functionality. "
             },
             {
               "kind": "strong",
@@ -2861,7 +2861,7 @@ export const USER_MANUAL: ManualDoc = {
             },
             {
               "kind": "text",
-              "text": " or a Reset; closing the Analysis window leaves it alone, and the Analyse button carries a dot while a heatmap is live."
+              "text": ", a Reset, or closing the Analysis window brings back the usual Functionality colours."
             }
           ]
         },
@@ -3055,6 +3055,47 @@ export const USER_MANUAL: ManualDoc = {
           ]
         },
         {
+          "type": "paragraph",
+          "spans": [
+            {
+              "kind": "text",
+              "text": "The "
+            },
+            {
+              "kind": "strong",
+              "text": "AI"
+            },
+            {
+              "kind": "text",
+              "text": " menu in the Topbar holds the three windows that work with an LLM or an agent: "
+            },
+            {
+              "kind": "strong",
+              "text": "LLM Design"
+            },
+            {
+              "kind": "text",
+              "text": " (§7.1), "
+            },
+            {
+              "kind": "strong",
+              "text": "Expectations"
+            },
+            {
+              "kind": "text",
+              "text": " (§7.2) and "
+            },
+            {
+              "kind": "strong",
+              "text": "Agent"
+            },
+            {
+              "kind": "text",
+              "text": " (§7.3)."
+            }
+          ]
+        },
+        {
           "type": "sub",
           "title": "7.1 LLM Design",
           "blocks": [
@@ -3063,11 +3104,11 @@ export const USER_MANUAL: ManualDoc = {
               "spans": [
                 {
                   "kind": "strong",
-                  "text": "LLM Design"
+                  "text": "AI → LLM Design"
                 },
                 {
                   "kind": "text",
-                  "text": " in the Topbar, beside Help, shows everything the project and its configuration save as a tree, each part as JSON you can edit by hand or with an LLM:"
+                  "text": " in the Topbar shows everything the project and its configuration save as a tree, each part as JSON you can edit by hand or with an LLM:"
                 }
               ]
             },
@@ -3340,7 +3381,7 @@ export const USER_MANUAL: ManualDoc = {
               "spans": [
                 {
                   "kind": "strong",
-                  "text": "Expectations"
+                  "text": "AI → Expectations"
                 },
                 {
                   "kind": "text",
@@ -3482,7 +3523,7 @@ export const USER_MANUAL: ManualDoc = {
                 },
                 {
                   "kind": "strong",
-                  "text": "Agent"
+                  "text": "AI → Agent"
                 },
                 {
                   "kind": "text",
@@ -4843,6 +4884,19 @@ export const USER_MANUAL: ManualDoc = {
                     }
                   ]
                 ]
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "kind": "strong",
+                  "text": "IT · EN"
+                },
+                {
+                  "kind": "text",
+                  "text": ", at the right of the Topbar, switches the interface between Italian and English. The model, its rules and the files it saves stay as written."
+                }
               ]
             }
           ]

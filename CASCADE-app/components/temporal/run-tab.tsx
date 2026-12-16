@@ -10,18 +10,12 @@ import { useConfigStore, selectN } from "@/store/config-store";
 import { brandColor } from "@/lib/brand";
 import { cancelTemporalSimulationRun, endTemporalSimulationRun, exportRunCsv, saveRunToScorecard, startTemporalSimulationRun } from "@/lib/temporal-simulation-run";
 import type { RunRecord } from "@/lib/step-operator";
-import { STANDARD_COLUMNS, columnSummaries, formatMetric, runTable } from "@/lib/temporal-metrics";
-import {
-  EXPLAIN_END_RUN,
-  EXPLAIN_EXPORT_CSV,
-  EXPLAIN_SAVE_SCORECARD,
-  explainDisplay,
-  explainRun,
-  explainSelectPeriod,
-} from "@/lib/temporal-simulation-explainers";
+import { columnSummaries, formatMetric, runTable } from "@/lib/temporal-metrics";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import { Notices, Segmented, SmallButton, useEventLookup, usePlan } from "./fields";
 import { CUE_CLASS, useEndRunCue } from "./end-run-cue";
 import { RunResults } from "./run-results";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 
 const NONE: ReadonlySet<number> = new Set();
@@ -43,7 +37,10 @@ export function RunTab() {
   const metrics = useTemporalSimulationStore((s) => s.metrics);
   const standard = useTemporalSimulationStore((s) => s.standardMetrics);
   // Before a run: the shown standard Metrics' names, a column each before the custom ones.
-  const standardNames = standard.map((m) => STANDARD_COLUMNS[m]);
+  const msgs = useMessages();
+  const t = msgs.temporal;
+  const r = t.run;
+  const standardNames = standard.map((m) => t.columns[m]);
   const levelScale = useConfigStore((s) => s.config.level_scale);
   const record = useTemporalSimulationStore((s) => s.runRecord);
   const n = useConfigStore(selectN);
@@ -69,31 +66,31 @@ export function RunTab() {
         <SmallButton
           tone="accent"
           disabled={running || comparing || plan.periods.length === 0 || errors.length > 0 || blocked !== null}
-          title={blocked ?? (comparing ? "A comparison is computing (Compare tab)" : undefined)}
+          title={blocked ?? (comparing ? r.comparing : undefined)}
           onClick={() => {
-            explain(explainRun(plan, eventLabel));
+            explain(explainers().explainRun(plan, eventLabel));
             void startTemporalSimulationRun();
           }}
         >
-          <Play size={11} /> Run
+          <Play size={11} /> {r.run}
         </SmallButton>
         <span className="text-xs text-zinc-500">
-          {plan.periods.length} periods · {plan.engineCalls} Propagations ({plan.engineCalls} Engine Evaluations)
+          {r.plan(plan.periods.length, plan.engineCalls)}
         </span>
         <span className="flex-1" />
         <span ref={endRunRef} className={cn(endRunCued && CUE_CLASS)}>
-          <SmallButton disabled={!running} onClick={() => { endTemporalSimulationRun(); explain(EXPLAIN_END_RUN); }} title="Reset does the same">
-            <RotateCcw size={11} /> End run
+          <SmallButton disabled={!running} onClick={() => { endTemporalSimulationRun(); explain(explainers().EXPLAIN_END_RUN); }} title={r.resetSame}>
+            <RotateCcw size={11} /> {t.endRun}
           </SmallButton>
         </span>
       </div>
 
       {progress && (
         <div role="status" className="flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-900/20 dark:text-blue-300">
-          <span className="shrink-0">Running {progress.label && `· ${progress.label}`}</span>
+          <span className="shrink-0">{r.running} {progress.label && `· ${progress.label}`}</span>
           <progress className="h-1.5 flex-1" max={Math.max(1, progress.total)} value={progress.done} />
-          <span className="shrink-0 tabular-nums">{progress.done} / {progress.total} Propagations</span>
-          <SmallButton onClick={cancelTemporalSimulationRun}><Square size={10} /> Cancel</SmallButton>
+          <span className="shrink-0 tabular-nums">{r.propagations(progress.done, progress.total)}</span>
+          <SmallButton onClick={cancelTemporalSimulationRun}><Square size={10} /> {r.cancel}</SmallButton>
         </div>
       )}
 
@@ -104,20 +101,20 @@ export function RunTab() {
 
       {hasRun && (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-zinc-200 p-2 dark:border-zinc-700">
-          <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Canvas colours</span>
+          <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{r.canvasColours}</span>
           <Segmented
             value={display}
-            options={[{ id: "functionality", label: "Functionality" }, { id: "level", label: "Level" }]}
-            onChange={(d) => { setDisplay(d); explain(explainDisplay(d, reading)); }}
+            options={[{ id: "functionality", label: r.functionality }, { id: "level", label: r.level }]}
+            onChange={(d) => { setDisplay(d); explain(explainers().explainDisplay(d, reading)); }}
           />
           {display === "level" && (
             <>
               <Segmented
                 value={reading}
-                options={[{ id: "level", label: "Level" }, { id: "change", label: "Change" }]}
-                onChange={(r) => { setLevelReading(r); explain(explainDisplay("level", r)); }}
+                options={[{ id: "level", label: r.level }, { id: "change", label: r.change }]}
+                onChange={(v) => { setLevelReading(v); explain(explainers().explainDisplay("level", v)); }}
               />
-              <div className="flex items-center gap-1" onClick={() => explain(explainDisplay("level", reading))}>
+              <div className="flex items-center gap-1" onClick={() => explain(explainers().explainDisplay("level", reading))}>
                 {levelScale.map((b) => (
                   <span key={b.label} className="flex items-center gap-1 text-[10px] text-zinc-500">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: brandColor(b.role, b.step) }} />{b.label}
@@ -127,18 +124,18 @@ export function RunTab() {
             </>
           )}
           <span className="flex-1" />
-          <SmallButton onClick={() => { explain(EXPLAIN_EXPORT_CSV); if (table) void exportRunCsv(table); }}><Download size={11} /> Export CSV</SmallButton>
+          <SmallButton onClick={() => { explain(explainers().EXPLAIN_EXPORT_CSV); if (table) void exportRunCsv(table); }}><Download size={11} /> {r.exportCsv}</SmallButton>
           <SmallButton
             onClick={() => {
-              explain(EXPLAIN_SAVE_SCORECARD);
+              explain(explainers().EXPLAIN_SAVE_SCORECARD);
               if (table) void saveRunToScorecard(table, toSave).then((label) => {
-                if (label) useUiStore.getState().pushToast({ message: `Saved to the Scorecard: ${label}`, variant: "success", durationMs: 3000 });
+                if (label) useUiStore.getState().pushToast({ message: getMessages().temporal.run.savedToast(label), variant: "success", durationMs: 3000 });
               });
             }}
             disabled={toSave.length === 0}
-            title="Saves the ticked periods together, as one Scorecard entry"
+            title={r.saveTitle}
           >
-            <Save size={11} /> Save {toSave.length} period{toSave.length === 1 ? "" : "s"} to Scorecard
+            <Save size={11} /> {r.save(toSave.length)}
           </SmallButton>
         </div>
       )}
@@ -151,7 +148,7 @@ export function RunTab() {
           onSelect={(number) => {
             selectPeriod(number);
             const period = plan.periods[number - 1];
-            if (period) explain(explainSelectPeriod(period, eventLabel));
+            if (period) explain(explainers().explainSelectPeriod(period, eventLabel));
           }}
         />
       )}
@@ -164,25 +161,25 @@ export function RunTab() {
                 <th className="py-1 pr-1">
                   <input
                     type="checkbox"
-                    title="Tick or untick every period for Save to Scorecard"
+                    title={r.tickAll}
                     checked={skipped.size === 0}
                     onChange={(e) => tick(plan.periods.map((p) => p.number), e.target.checked)}
                   />
                 </th>
               )}
               <th className="py-1 pr-2 font-semibold">#</th>
-              <th className="py-1 pr-2 font-semibold">Period</th>
-              <th className="py-1 pr-2 font-semibold">Phases</th>
+              <th className="py-1 pr-2 font-semibold">{r.period}</th>
+              <th className="py-1 pr-2 font-semibold">{r.phases}</th>
               {table
                 ? table.columns.map((c) => <th key={c.key} className="py-1 pr-2 font-semibold">{c.label}</th>)
-                : [...standardNames, ...metrics.map((m) => m.metric.name || "metric")].map((m, i) => <th key={i} className="py-1 pr-2 font-semibold">{m}</th>)}
+                : [...standardNames, ...metrics.map((m) => m.metric.name || r.metric)].map((m, i) => <th key={i} className="py-1 pr-2 font-semibold">{m}</th>)}
             </tr>
           </thead>
           <tbody>
             {plan.periods.map((p) => (
               <tr
                 key={p.number}
-                onClick={() => { if (hasRun) selectPeriod(p.number); explain(explainSelectPeriod(p, eventLabel)); }}
+                onClick={() => { if (hasRun) selectPeriod(p.number); explain(explainers().explainSelectPeriod(p, eventLabel)); }}
                 className={cn(
                   "cursor-pointer border-b border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60",
                   selected === p.number && hasRun && "bg-blue-50 dark:bg-blue-900/20",
@@ -190,7 +187,7 @@ export function RunTab() {
               >
                 {hasRun && (
                   <td className="py-1 pr-1" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" title="Save this period to the Scorecard" checked={!skipped.has(p.number)} onChange={(e) => tick([p.number], e.target.checked)} />
+                    <input type="checkbox" title={r.tickOne} checked={!skipped.has(p.number)} onChange={(e) => tick([p.number], e.target.checked)} />
                   </td>
                 )}
                 <td className="py-1 pr-2 text-zinc-400">{p.number}</td>
@@ -200,7 +197,7 @@ export function RunTab() {
                     {p.phases.map((ph) => (
                       <span
                         key={ph.index}
-                        title={ph.events.map(eventLabel).join(", ") || "no Events"}
+                        title={ph.events.map(eventLabel).join(", ") || r.noEvents}
                         className={cn(
                           "rounded px-1.5 py-0.5 text-[10px]",
                           ph.propagate ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800",
@@ -213,12 +210,12 @@ export function RunTab() {
                 </td>
                 {table
                   ? table.rows[p.number - 1]?.values.map((v, i) => <td key={i} className="py-1 pr-2 tabular-nums text-zinc-700 dark:text-zinc-200">{formatMetric(v)}</td>)
-                  : [...standardNames, ...metrics].map((_, i) => <td key={i} className="py-1 pr-2 text-zinc-300" title="Computed from the run record after a run">—</td>)}
+                  : [...standardNames, ...metrics].map((_, i) => <td key={i} className="py-1 pr-2 text-zinc-300" title={r.afterRun}>—</td>)}
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-[11px] text-zinc-400">▶ propagates · ·n Events. After a run, click a period to show its end state on the canvas; the Metric columns are computed from the run record.</p>
+        <p className="mt-2 text-[11px] text-zinc-400">{r.legend}</p>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@
 import { cn } from "@/lib/utils";
 import type { Preview } from "@/lib/model-text";
 import type { PreviewGroup } from "@/lib/model-text-v2";
+import { useMessages } from "@/lib/i18n";
 
 /** A checked change's preview, grouped by change, with the LLM's notes. */
 export type Shown = { preview: Preview; groups?: PreviewGroup[]; notes?: string };
@@ -25,6 +26,7 @@ const TONE = {
 const MARK = { add: "+", remove: "−", change: "~" } as const;
 
 function Lines({ lines }: { lines: Preview["lines"] }) {
+  const mt = useMessages().modelText;
   return (
     <>
       {lines.slice(0, PREVIEW_LINES).map((l, i) => (
@@ -34,7 +36,7 @@ function Lines({ lines }: { lines: Preview["lines"] }) {
           {l.kind !== "change" && (l.after ?? l.before) !== undefined && <span className="text-zinc-500">: {l.after ?? l.before}</span>}
         </p>
       ))}
-      {lines.length > PREVIEW_LINES && <p className="text-zinc-400">… {lines.length - PREVIEW_LINES} more</p>}
+      {lines.length > PREVIEW_LINES && <p className="text-zinc-400">{mt.more(lines.length - PREVIEW_LINES)}</p>}
     </>
   );
 }
@@ -45,11 +47,12 @@ function Lines({ lines }: { lines: Preview["lines"] }) {
  */
 export function PreviewList({ preview, groups, notes, leaveOut, onToggle, className }: Shown & { leaveOut?: ReadonlySet<number>; onToggle?: (index: number) => void; className?: string }) {
   const { counts } = preview;
+  const mt = useMessages().modelText;
   return (
     <div className={cn("max-h-64 overflow-y-auto rounded-md border border-zinc-200 p-2 font-mono text-[11px] leading-4 dark:border-zinc-700", className)}>
       {notes && <p className="mb-1 font-sans italic text-zinc-600 dark:text-zinc-300">“{notes}”</p>}
       <p className="mb-1 font-sans font-medium text-zinc-700 dark:text-zinc-200">
-        {counts.add} added · {counts.change} changed · {counts.remove} removed
+        {mt.counts(counts.add, counts.change, counts.remove)}
       </p>
       {groups
         ? groups.map((g, i) => (
@@ -58,7 +61,7 @@ export function PreviewList({ preview, groups, notes, leaveOut, onToggle, classN
               {onToggle && g.index !== undefined && (
                 <input
                   type="checkbox"
-                  aria-label={`Include: ${g.title}`}
+                  aria-label={mt.include(g.title)}
                   checked={!leaveOut?.has(g.index)}
                   onChange={() => onToggle(g.index!)}
                   className="mr-1 align-middle"
@@ -66,11 +69,11 @@ export function PreviewList({ preview, groups, notes, leaveOut, onToggle, classN
               )}
               {g.subjects.length || g.lines.length ? (CIRCLED[i] ?? `${i + 1}.`) : "·"} {g.title}
               {g.why && <span className="font-normal text-zinc-500"> — {g.why}</span>}
-              {g.left_out && <span className="ml-1 font-normal no-underline"> (left out)</span>}
+              {g.left_out && <span className="ml-1 font-normal no-underline">{mt.leftOut}</span>}
             </p>
             {g.skipped.length > 0 && (
               <p className="font-sans text-amber-800 dark:text-amber-300">
-                Skipped: {g.skipped.slice(0, 8).map((x) => `${x.id} (${x.reason})`).join("; ")}{g.skipped.length > 8 ? ` … ${g.skipped.length - 8} more` : ""}
+                {mt.skipped} {g.skipped.slice(0, 8).map((x) => `${x.id} (${x.reason})`).join("; ")}{g.skipped.length > 8 ? ` ${mt.more(g.skipped.length - 8)}` : ""}
               </p>
             )}
             <div className="pl-3"><Lines lines={g.lines} /></div>

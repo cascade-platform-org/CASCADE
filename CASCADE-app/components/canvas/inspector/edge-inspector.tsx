@@ -20,12 +20,14 @@ import { CauseBanner } from "./cause-banner";
 import { StockEditor, toggleStock } from "./stock-editor";
 import { RulesEditor, PropertiesEditor } from "./editors";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 export function EdgeInspector({ edge }: { edge: Edge }) {
   const allNodes = useCanvasStore((s) => s.nodes);
   const n = useConfigStore(selectN);
   const scaleLevels = useConfigStore(useShallow(selectScaleLevels));
   const events = useConfigStore(useShallow((s) => s.config.events.filter(isVulnerabilityEvent)));
+  const ins = useMessages().inspector;
 
   // Every edit is undoable; a run of edits to one field is one undo step (lib/element-edit.ts).
   const patch = useCallback(
@@ -47,7 +49,7 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
     <div className="overflow-y-auto">
       <CauseBanner element={edge} n={n} allNodes={allNodes} events={events} />
 
-      <Section title="Identity" defaultOpen>
+      <Section title={ins.sections.identity} defaultOpen>
         <div className="text-xs text-zinc-600 dark:text-zinc-400">
           <span className="font-medium">{srcLabel}</span>
           <span className="mx-1 text-zinc-400">→</span>
@@ -55,8 +57,8 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
         </div>
       </Section>
 
-      <Section title="Functionality" defaultOpen>
-        <Field label={`Functionality (1–${n})`}>
+      <Section title={ins.sections.functionality} defaultOpen>
+        <Field label={ins.functionalityRange(n)}>
           <div className="flex items-center gap-2">
             <input
               type="range"
@@ -82,7 +84,7 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
             </span>
           </div>
         </Field>
-        <Field label="Functionality Time (hours)">
+        <Field label={ins.functionalityTimeHours}>
           <NumberInput
             value={edge.functionality_time}
             min={0}
@@ -95,11 +97,11 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
           <Toggle
             value={edge.direct_damage ?? false}
             onChange={(v) => patchCondition({ direct_damage: v })}
-            label="Direct damage"
+            label={ins.directDamageShort}
           />
         </div>
         {edge.direct_damage && (
-          <Field label="Expected repair time (hours)">
+          <Field label={ins.expectedRepairTime}>
             <NumberInput
               value={edge.expected_repair_time}
               min={0}
@@ -111,10 +113,10 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
 
       {/* Same name as the node field: an edge only ever passes flow through,
           which is exactly what a node's Throughput Capacity means. */}
-      <Section title="Capacities">
+      <Section title={ins.sections.capacities}>
         <Field
-          label="Throughput Capacity"
-          hint="How much can pass along this edge. Scales with the edge's Functionality."
+          label={ins.edgeThroughput}
+          hint={ins.edgeThroughputHint}
         >
           {typeof edge.capacity === "object" ? (
             <StockEditor stock={edge.capacity} storageAllowed={false} onChange={(capacity) => patch({ capacity })} />
@@ -129,13 +131,13 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
             }
           >
             <Database size={11} />
-            {typeof edge.capacity === "object" ? "Back to a plain number (keeps the rate)" : "Make it a Stock: a balance that persists across periods"}
+            {typeof edge.capacity === "object" ? ins.backToNumber : ins.edgeMakeStock}
           </button>
         </Field>
       </Section>
 
       {events.length > 0 && (
-        <Section title="Vulnerability Levels">
+        <Section title={ins.sections.vulnerability}>
           {events.map((ev) => {
             const level = edge.vulnerability_levels?.[ev.id] ?? 0;
             return (
@@ -167,14 +169,14 @@ export function EdgeInspector({ edge }: { edge: Edge }) {
         </Section>
       )}
 
-      <Section title="Rules">
+      <Section title={ins.sections.rules}>
         <RulesEditor
           rules={edge.rules ?? []}
           onChange={(rules, step) => editElement("edge", edge.id, { rules }, step ? { label: step, coalesce: false } : {})}
         />
       </Section>
 
-      <Section title="Properties">
+      <Section title={ins.sections.properties}>
         <PropertiesEditor
           properties={edge.properties ?? {}}
           onChange={(properties) => patch({ properties })}

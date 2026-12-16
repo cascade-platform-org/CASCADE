@@ -6,6 +6,7 @@ import { useConfigStore } from "@/store/config-store";
 import { useShallow } from "zustand/react/shallow";
 import { TextInput, NumberInput, ColBtn, CollapsibleSection } from "./primitives";
 import { LevelScaleEditor } from "./level-scale-editor";
+import { useMessages } from "@/lib/i18n";
 
 export function TabFunctionalityScale() {
   const levels = useConfigStore(useShallow((s) => s.draft.functionality_scale));
@@ -15,6 +16,7 @@ export function TabFunctionalityScale() {
   const reorderScaleLevels = useConfigStore((s) => s.reorderScaleLevels);
   const thresholds = useConfigStore(useShallow((s) => s.draft.flow_ratio_thresholds));
   const setFlowRatioThresholds = useConfigStore((s) => s.setFlowRatioThresholds);
+  const sc = useMessages().config.scale;
 
   // Worst first, which is the order the numbers run in.
   const ordered = [...levels].sort((a, b) => a.level - b.level);
@@ -49,11 +51,7 @@ export function TabFunctionalityScale() {
 
   return (
     <div>
-      <p className="mb-3 text-xs text-zinc-500">
-        Ordered levels: 1 = worst (critical), N = fully operational. Min 2 levels. Each
-        band spans the delivered-ratio range that reads as that level — drag a divider to
-        move the bound, click a band to recolour it.
-      </p>
+      <p className="mb-3 text-xs text-zinc-500">{sc.intro}</p>
 
       <ScaleBar
         levels={ordered}
@@ -70,7 +68,7 @@ export function TabFunctionalityScale() {
               <button
                 onClick={() => move(i, -1)}
                 disabled={i === 0}
-                title="Move down the scale (towards critical)"
+                title={sc.moveDown}
                 className="rounded px-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 disabled:invisible dark:hover:bg-zinc-800"
               >
                 <ChevronUp size={11} />
@@ -78,7 +76,7 @@ export function TabFunctionalityScale() {
               <button
                 onClick={() => move(i, 1)}
                 disabled={i === ordered.length - 1}
-                title="Move up the scale (towards operational)"
+                title={sc.moveUp}
                 className="rounded px-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 disabled:invisible dark:hover:bg-zinc-800"
               >
                 <ChevronDown size={11} />
@@ -88,7 +86,7 @@ export function TabFunctionalityScale() {
               value={l.label}
               onChange={(v) => updateScaleLevel(l.level, { label: v })}
               className="flex-1"
-              placeholder="label"
+              placeholder={sc.labelPlaceholder}
             />
             <input
               type="color"
@@ -103,13 +101,12 @@ export function TabFunctionalityScale() {
               className="flex w-24 items-center gap-1 text-xs"
               title={
                 l.level === scaleSize
-                  ? `Level ${l.level} is any delivered ratio above the bound below it.`
-                  : `A starved consumer reads as level ${l.level} when its delivered/demand ` +
-                    `ratio is at most this. Default ${linearAt(l.level).toFixed(2)}.`
+                  ? sc.topLevelTitle(l.level)
+                  : sc.boundTitle(l.level, linearAt(l.level).toFixed(2))
               }
             >
               {l.level === scaleSize ? (
-                <span className="w-full text-right text-zinc-400">ratio &gt; below</span>
+                <span className="w-full text-right text-zinc-400">{sc.aboveBelow}</span>
               ) : (
                 <>
                   <span className="text-zinc-400">≤</span>
@@ -139,19 +136,19 @@ export function TabFunctionalityScale() {
           onClick={addScaleLevel}
           className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700"
         >
-          <Plus size={12} /> Add level
+          <Plus size={12} /> {sc.addLevel}
         </button>
         {thresholds !== undefined && (
           <button
             onClick={() => setFlowRatioThresholds(null)}
             className="text-xs text-blue-500 hover:text-blue-700"
           >
-            Reset bounds to linear
+            {sc.resetBounds}
           </button>
         )}
       </div>
       <div className="mt-5">
-        <CollapsibleSection label="Level Scale — Stocks in a Temporal Simulation run">
+        <CollapsibleSection label={sc.levelScaleSection}>
           <LevelScaleEditor />
         </CollapsibleSection>
       </div>
@@ -184,6 +181,7 @@ function ScaleBar({
   onBound: (level: number, value: number) => void;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
+  const sc = useMessages().config.scale;
 
   /** Pointer x → ratio, clamped to stay inside the neighbouring bounds so a
    *  drag can never reorder the table or push a band past its siblings. */
@@ -204,7 +202,7 @@ function ScaleBar({
         return (
           <div
             key={l.level}
-            title={`${l.label} — ratio ${(i === 0 ? 0 : bounds[i - 1]).toFixed(2)} to ${bounds[i].toFixed(2)}`}
+            title={sc.bandTitle(l.label, (i === 0 ? 0 : bounds[i - 1]).toFixed(2), bounds[i].toFixed(2))}
             className="relative min-w-0"
             style={{ flexGrow: Math.max(span, 0), flexBasis: 0, backgroundColor: l.color }}
           >
@@ -212,7 +210,7 @@ function ScaleBar({
               type="color"
               value={l.color}
               onChange={(e) => onColor(l.level, e.target.value)}
-              aria-label={`Colour for ${l.label}`}
+              aria-label={sc.colourFor(l.label)}
               className="h-full w-full cursor-pointer opacity-0"
             />
           </div>
@@ -225,8 +223,8 @@ function ScaleBar({
         <div
           key={`div-${l.level}`}
           role="separator"
-          aria-label={`Bound between ${l.label} and ${levels[i + 1].label}`}
-          title={`≤ ${bounds[i].toFixed(2)} reads as ${l.label} — drag to move`}
+          aria-label={sc.boundBetween(l.label, levels[i + 1].label)}
+          title={sc.dividerTitle(bounds[i].toFixed(2), l.label)}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             e.preventDefault();

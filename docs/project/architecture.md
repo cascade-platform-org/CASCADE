@@ -72,7 +72,7 @@ The core modelling primitive is a **multi-canvas**: multiple Canvases, each repr
 
 ### State Management — Zustand
 
-All application state is managed through fourteen Zustand stores:
+All application state is managed through fifteen Zustand stores:
 
 - **`canvas-store`** — global element registry (`nodes`, `edges`), Canvas list, active Canvas, serialisation to/from `Project`. Hosts `undo()`/`redo()` (they must write the registry) but the history data itself lives in `history-store`.
 - **`history-store`** — the Any Graph Update ring buffer (`update_history`) plus the session-only redo stack. Capped at 20 entries **and** at a byte budget, because entries are variable-size Graph Diffs and one bulk deletion can exceed twenty ordinary edits (ADR-0017). Evicted entries are retired into a Scenario Baseline map on the way out, so a scenario can outlive the buffer (ADR-0016).
@@ -88,6 +88,7 @@ All application state is managed through fourteen Zustand stores:
 - **`playback-store`** — the Propagation Playback (ADR-0027): the Animate preference (localStorage, per browser) and the open session — the frames `lib/propagation-playback.ts` laid out from the engine's `rounds`, and the frame shown. Never persisted with a project. `components/canvas/playback-paint.tsx` paints the frame through the SnapshotColors context; it never writes the model, and any model change other than a move ends the session.
 - **`auth-store`** — user profile, current role, session lifecycle. Holds no tokens — the session lives in httpOnly cookies set by the backend; JavaScript never sees a token. UI permission gating uses the `permissions` list served by `GET /api/auth/me` (computed in `auth/rbac.py`) — there is no client-side role→permission map to drift.
 - **`ui-store`** — panel visibility, active tool, propagation scope, category filter, toast queue.
+- **`locale-store`** — the interface language (`en`/`it`), a preference of the browser (localStorage `cascade.locale`), never part of a project. See *Interface language*.
 
 The stores are the single source of truth. Components subscribe to slices they need.
 
@@ -229,6 +230,13 @@ claimed grey. `lib/analysis-legend.test.ts` compares the key against
 ### Shared inputs
 
 - **`components/ui/number-input.tsx`** — the one numeric field, re-exported by both `inspector/primitives.tsx` and `config-modal/primitives.tsx` (which each had their own copy). A controlled `<input type="number">` bound straight to a number fights the person typing: a field showing `0` typed into without clearing reads `05` and never corrects itself, `0.5` is wiped on the way through `0.`, and clearing to retype writes `Number("") === 0`. The component keeps the text locally while the field has focus, publishes a number only when the text is a complete one, and drops the text on blur so the canonical value is what remains.
+
+### Interface language
+
+- **`lib/i18n/`** holds one typed dictionary per language, split into namespaces (`en/topbar.ts`, `it/topbar.ts`, …). `en` is the reference: `Messages` is its type and every `it` file is typed against it, so a string added in English fails `tsc` until Italian has it. A message that needs a value is a function, which keeps plurals and word order right per language without a template parser.
+- Components read `useMessages()`, which re-renders on a switch; code outside React (a warning built in `lib/`, a store's toast) reads `getMessages()`, the language at the call. The store starts in English, the language the static export pre-renders, and **`components/locale-sync.tsx`** moves it to the remembered or browser language after mount (`initialLocale` in `lib/i18n/locale.ts`), so hydration matches the HTML.
+- Prose too long for a dictionary is one module per language behind a selector: **`lib/temporal-explainers/{en,it}.ts`** behind `explainers()` in `lib/temporal-simulation-explainers.ts` (the `it` module is typed by the `en` one), the Rules Manual (`components/rules/rules-manual{,-it}.tsx`), and the tours (`lib/i18n/it/tour-steps.ts`, keyed by tour and English step title in `lib/tour/localize.ts`, whose test fails on a step with no entry).
+- What never changes with the language — saved values, the Rule language, text an LLM or agent reads — is listed in requirements §18. A label for a saved value is looked up by the value (`msgs.domain.…[value]`), never stored. The Italian words are CONTEXT.md's `_IT_:` lines.
 
 ### The User Manual is one file
 
@@ -643,12 +651,13 @@ CASCADE-v2/
 │   ├── lib/
 │   │   ├── schemas/            # Zod schemas (network, config, api, primitives, audit)
 │   │   ├── site-copy/          # Website copy, one typed object per locale (en, it)
+│   │   ├── i18n/               # Editor interface text, one typed dictionary per locale (en, it)
 │   │   └── …                   # Utilities, API client, rule parser, file I/O
 │   ├── shared/
 │   │   ├── schemas/            # Generated JSON Schema bridge files (do not edit manually)
 │   │   └── rule-grammar.json   # Rule DSL grammar spec — shared seam (functions, operators, attributes, disabled prefix)
 │   └── store/                  # Zustand stores (canvas, history, network, config,
-│                               #   scorecard, analysis, clipboard, auth, ui)
+│                               #   scorecard, analysis, clipboard, auth, ui, locale, …)
 ├── CASCADE-backend/            # FastAPI backend
 │   ├── api/                    # Route handlers
 │   ├── auth/                   # OAuth2/OIDC + RBAC

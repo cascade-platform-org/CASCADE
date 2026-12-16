@@ -6,6 +6,7 @@ import { formatMetric } from "@/lib/temporal-metrics";
 import { sweepMap, sweptParameters, sweptValues, type Comparison, type Statistic } from "@/lib/temporal-comparison";
 import { cn } from "@/lib/utils";
 import { inputCls } from "./fields";
+import { useMessages } from "@/lib/i18n";
 
 const GRADIENT = [0, 0.25, 0.5, 0.75, 1].map(scoreToColor).join(", ");
 
@@ -20,6 +21,7 @@ export function SweepMap({ comparison, metric, statistic, statisticLabel }: { co
   const [pickedX, setX] = useState<string | null>(null);
   const [pickedY, setY] = useState<string | null>(null);
   const [held, setHeld] = useState<Record<string, number>>({});
+  const t = useMessages().temporal;
   const x = pickedX && swept.includes(pickedX) ? pickedX : swept[0];
   const y = pickedY && swept.includes(pickedY) && pickedY !== x ? pickedY : swept.find((p) => p !== x);
   if (y === undefined) return null;
@@ -44,10 +46,10 @@ export function SweepMap({ comparison, metric, statistic, statisticLabel }: { co
   return (
     <figure className="rounded-md border border-zinc-200 p-2 dark:border-zinc-700">
       <figcaption className="mb-1 flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        {metric} — {statisticLabel.toLowerCase()} of the run, over {select(x, pickX)} across and {select(y, pickY)} up
+        {t.map.over(metric, statisticLabel.toLowerCase())} {select(x, pickX)} {t.map.across} {select(y, pickY)} {t.map.up}
         {others.map((p) => (
           <span key={p} className="flex items-center gap-1">
-            at <span className="font-mono">{p}</span> =
+            {t.map.at} <span className="font-mono">{p}</span> =
             <select className={cn(inputCls, "w-auto font-mono")} value={fixed[p]} onChange={(e) => setHeld({ ...held, [p]: Number(e.target.value) })}>
               {sweptValues(comparison, p).map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
@@ -63,7 +65,7 @@ export function SweepMap({ comparison, metric, statistic, statisticLabel }: { co
           className="grid h-48 flex-1 gap-px"
           style={{ gridTemplateColumns: `repeat(${map.xs.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${map.ys.length}, minmax(0, 1fr))` }}
           role="img"
-          aria-label={`${metric} over ${x} and ${y}`}
+          aria-label={t.compare.overAria(metric, x, y)}
         >
           {/* The highest value of y on top. */}
           {[...map.cells].reverse().flatMap((row, r) => row.map((v, j) => {
@@ -71,7 +73,7 @@ export function SweepMap({ comparison, metric, statistic, statisticLabel }: { co
             return (
               <span
                 key={`${r}-${j}`}
-                title={`${at}: ${v === null ? "no value" : formatMetric(v)}`}
+                title={`${at}: ${v === null ? t.compare.noValue : formatMetric(v)}`}
                 className={cn("rounded-[1px]", v === null && "bg-zinc-100 dark:bg-zinc-800")}
                 style={v === null ? undefined : { backgroundColor: color(v) }}
               />

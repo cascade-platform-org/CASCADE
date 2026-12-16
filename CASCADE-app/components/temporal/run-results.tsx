@@ -2,6 +2,7 @@
 
 import { brandColor } from "@/lib/brand";
 import { formatMetric, type ColumnSummary, type RunTable } from "@/lib/temporal-metrics";
+import { useMessages } from "@/lib/i18n";
 
 /**
  * A finished run's Metrics, one card each: the value at the selected period,
@@ -21,11 +22,12 @@ export function RunResults({
   onSelect: (period: number) => void;
 }) {
   const label = table.rows[selected - 1]?.label ?? "";
+  const t = useMessages().temporal.results;
   return (
-    <section aria-label="Run results" className="rounded-md border border-zinc-200 p-2 dark:border-zinc-700">
+    <section aria-label={t.aria} className="rounded-md border border-zinc-200 p-2 dark:border-zinc-700">
       <p className="mb-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        Results at <span className="text-zinc-900 dark:text-zinc-100">{label}</span>
-        <span className="ml-2 font-normal text-zinc-400">click a period row or a sparkline to move</span>
+        {t.at} <span className="text-zinc-900 dark:text-zinc-100">{label}</span>
+        <span className="ml-2 font-normal text-zinc-400">{t.hint}</span>
       </p>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
         {table.columns.map((c, i) => {
@@ -36,7 +38,7 @@ export function RunResults({
               <p className="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{formatMetric(s.values[selected - 1] ?? null)}</p>
               <Sparkline values={s.values} selected={selected} onSelect={onSelect} />
               <p className="text-[10px] tabular-nums text-zinc-400">
-                min {formatMetric(s.min)} · mean {formatMetric(s.mean)} · max {formatMetric(s.max)}
+                {t.summary(formatMetric(s.min), formatMetric(s.mean), formatMetric(s.max))}
               </p>
             </div>
           );
@@ -50,6 +52,7 @@ const W = 100;
 const H = 24;
 
 function Sparkline({ values, selected, onSelect }: { values: readonly (number | null)[]; selected: number; onSelect: (period: number) => void }) {
+  const t = useMessages().temporal.results;
   const present = values.filter((v): v is number => v !== null);
   if (present.length === 0) return <div className="h-6" />;
   const lo = Math.min(...present);
@@ -71,7 +74,7 @@ function Sparkline({ values, selected, onSelect }: { values: readonly (number | 
       preserveAspectRatio="none"
       className="h-6 w-full cursor-pointer"
       role="img"
-      aria-label="The Metric across the run"
+      aria-label={t.sparkline}
       onClick={(e) => {
         const box = e.currentTarget.getBoundingClientRect();
         const ratio = (e.clientX - box.left) / Math.max(1, box.width);

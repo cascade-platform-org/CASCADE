@@ -19,6 +19,7 @@ import type { AttributeOperation } from "@/lib/schemas/attribute-operation";
 import type { EventDefinition } from "@/lib/schemas/config";
 import { parameterValues, type TemporalSimulation } from "@/lib/schemas/temporal-simulation";
 import type { Series } from "@/lib/schemas/series";
+import { getMessages } from "@/lib/i18n";
 
 type Rec = Record<string, unknown>;
 
@@ -60,13 +61,13 @@ export function dryRunProblems(
     for (const phase of period.phases) {
       for (const eventId of phase.events) {
         const event = byId.get(eventId);
-        if (event?.attribute_operations) run(`Event "${event.label}"`, event.attribute_operations, period.label, eventContext(ctx, event));
+        if (event?.attribute_operations) run(getMessages().temporal.problems.eventPrefix(event.label), event.attribute_operations, period.label, eventContext(ctx, event));
       }
     }
   }
 
   const out = [...refused].map(([key, { names, first }]) =>
-    `${key} — ${names.length} Element${names.length > 1 ? "s" : ""} (${some(names)}), first in ${first}. A run refuses it and keeps the old value.`);
+    getMessages().temporal.problems.refused(key, names.length, some(names), first));
   doc.metrics.forEach((m, i) => {
     const matched = matchElements(m.target, model);
     if (matched.length === 0) return; // reported by docWarnings
@@ -74,7 +75,7 @@ export function dryRunProblems(
       const r = readPath(current(id), m.path);
       return "value" in r && typeof r.value === "number";
     });
-    if (!holds) out.push(`metrics[${i}] ("${m.name}"): none of its ${matched.length} Element${matched.length > 1 ? "s" : ""} holds a number at ${m.path.join(" › ")}, so it shows "—".`);
+    if (!holds) out.push(getMessages().temporal.problems.noNumber(i, m.name, matched.length, m.path.join(" › ")));
   });
   return out;
 }

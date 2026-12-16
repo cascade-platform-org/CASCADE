@@ -26,6 +26,7 @@ import { CATEGORY_COLORS, scoreToColor } from "@/lib/colors";
 import type { AnalysisResult } from "@/lib/topological-analysis";
 import type { Edge, Node } from "@/lib/schemas/network";
 import { brandColor } from "@/lib/brand";
+import { getMessages } from "@/lib/i18n";
 
 /** Not exported: consumers reach it through `Legend`, the shape they render. */
 type LegendItem = { color: string; label: string };
@@ -117,6 +118,7 @@ function canonicalMetric(metric: string): string {
 }
 
 export function buildLegend(result: AnalysisResult): Legend {
+  const t = getMessages().analysis.legend;
   const { scores } = result;
   const metric = canonicalMetric(result.metric);
   switch (metric) {
@@ -124,41 +126,41 @@ export function buildLegend(result: AnalysisResult): Legend {
       return {
         type: "swatches",
         items: [
-          { color: brandColor("danger", 500), label: "Articulation point" },
-          { color: brandColor("neutral", 400), label: "Non-critical" },
+          { color: brandColor("danger", 500), label: t.articulationPoint },
+          { color: brandColor("neutral", 400), label: t.nonCritical },
         ],
       };
     case "bridge_edges":
       return {
         type: "swatches",
         items: [
-          { color: brandColor("danger", 500), label: "Bridge" },
-          { color: brandColor("neutral", 400), label: "Non-bridge" },
+          { color: brandColor("danger", 500), label: t.bridge },
+          { color: brandColor("neutral", 400), label: t.nonBridge },
         ],
       };
     case "downstream_cone":
       return {
         type: "swatches",
         items: [
-          { color: brandColor("accent", 800), label: "Source" },
-          { color: brandColor("accent", 400), label: "In downstream cone" },
-          { color: brandColor("neutral", 200), label: "Outside cone" },
+          { color: brandColor("accent", 800), label: t.source },
+          { color: brandColor("accent", 400), label: t.inDownstream },
+          { color: brandColor("neutral", 200), label: t.outsideCone },
         ],
       };
     case "upstream_cone":
       return {
         type: "swatches",
         items: [
-          { color: brandColor("accent", 800), label: "Target" },
-          { color: brandColor("accent", 400), label: "In upstream cone" },
-          { color: brandColor("neutral", 200), label: "Outside cone" },
+          { color: brandColor("accent", 800), label: t.target },
+          { color: brandColor("accent", 400), label: t.inUpstream },
+          { color: brandColor("neutral", 200), label: t.outsideCone },
         ],
       };
     case "community": {
       const uniqueVals = [...new Set(Object.values(scores))].sort((a, b) => a - b);
       const items: LegendItem[] = uniqueVals
         .slice(0, MAX_LISTED_COMMUNITIES)
-        .map((_, i) => ({ color: CATEGORY_COLORS[i], label: `Community ${i + 1}` }));
+        .map((_, i) => ({ color: CATEGORY_COLORS[i], label: t.community(i + 1) }));
       if (uniqueVals.length > MAX_LISTED_COMMUNITIES) {
         // The overflow does NOT get a colour of its own: the colour map wraps,
         // so community 11 is painted exactly like community 1. The legend used
@@ -166,7 +168,7 @@ export function buildLegend(result: AnalysisResult): Legend {
         // draws. Say what actually happens instead.
         items.push({
           color: CATEGORY_COLORS[0],
-          label: `+${uniqueVals.length - MAX_LISTED_COMMUNITIES} more (colours repeat)`,
+          label: t.moreCommunities(uniqueVals.length - MAX_LISTED_COMMUNITIES),
         });
       }
       return { type: "swatches", items };
@@ -178,8 +180,8 @@ export function buildLegend(result: AnalysisResult): Legend {
       return {
         type: "swatches",
         items: [
-          { color: GRADIENT_LOW, label: "k=0 (peripheral)" },
-          { color: GRADIENT_HIGH, label: `k=${maxK} (core)` },
+          { color: GRADIENT_LOW, label: t.peripheral },
+          { color: GRADIENT_HIGH, label: t.core(maxK) },
         ],
       };
     }
@@ -194,7 +196,7 @@ export function buildLegend(result: AnalysisResult): Legend {
         // divisor makes the normalised score 0 for all of them.
         return {
           type: "swatches",
-          items: [{ color: GRADIENT_LOW, label: `All ${formatScore(min)}` }],
+          items: [{ color: GRADIENT_LOW, label: t.all(formatScore(min)) }],
         };
       }
       return {

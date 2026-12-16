@@ -22,6 +22,7 @@ import { importXfmv } from "@/lib/api-client";
 import { openBundle } from "@/lib/project-bundle";
 import { decodeXfmv } from "@/lib/xfmv-decode";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 export function ImportXfmvSection() {
   const pushToast = useUiStore((s) => s.pushToast);
@@ -33,6 +34,8 @@ export function ImportXfmvSection() {
   const canImport = !authEnabled || authMode === "oidc";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const im = useMessages().importers;
+  const t = im.xfmv;
   const [file, setFile] = useState<{ name: string; content: string } | null>(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,14 +47,14 @@ export function ImportXfmvSection() {
 
   async function handleImport() {
     if (!file || importing) return;
-    if (!window.confirm(`Import "${file.name}"? The current project will be replaced.`)) return;
+    if (!window.confirm(im.replaceConfirm(file.name))) return;
     setImporting(true);
     setError(null);
     try {
       const result = await importXfmv(file.name, file.content);
       openBundle(result.bundle);
       pushToast({
-        message: `Imported "${file.name}": ${result.functions} functions, ${result.couplings} couplings.`,
+        message: t.imported(file.name, result.functions, result.couplings),
         variant: "success",
         durationMs: 6000,
       });
@@ -60,7 +63,7 @@ export function ImportXfmvSection() {
       }
       closeFileIoPanel();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed.");
+      setError(err instanceof Error ? err.message : im.importFailed);
     } finally {
       setImporting(false);
     }
@@ -68,7 +71,7 @@ export function ImportXfmvSection() {
 
   const heading = (
     <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-      <Hexagon size={12} /> Import FRAM model (.xfmv)
+      <Hexagon size={12} /> {t.heading}
     </h3>
   );
 
@@ -77,7 +80,7 @@ export function ImportXfmvSection() {
       <section>
         {heading}
         <p className="rounded-md border border-zinc-100 px-3 py-2 text-xs text-zinc-400 dark:border-zinc-800">
-          The FMV conversion runs on the server and requires a signed-in account.
+          {t.signInNeeded}
         </p>
       </section>
     );
@@ -93,7 +96,7 @@ export function ImportXfmvSection() {
         {file ? (
           <span className="font-medium text-zinc-700 dark:text-zinc-300">{file.name}</span>
         ) : (
-          "Choose an FMV model (.xfmv)"
+          t.choose
         )}
       </button>
       <input
@@ -110,15 +113,12 @@ export function ImportXfmvSection() {
 
       {file && (
         <div className="mt-2 space-y-2">
-          <p className="text-[10px] text-zinc-400">
-            The file holds no scenario: add Events (which functions deviate, and how much) and any rule your
-            analysis states in prose after importing.
-          </p>
+          <p className="text-[10px] text-zinc-400">{t.note}</p>
 
           <button
             onClick={() => void handleImport()}
             disabled={importing || !serverReachable}
-            title={serverReachable ? undefined : "Server unreachable — import runs on the backend"}
+            title={serverReachable ? undefined : im.serverUnreachable}
             className={cn(
               "flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors",
               importing || !serverReachable
@@ -127,7 +127,7 @@ export function ImportXfmvSection() {
             )}
           >
             {importing ? <Loader2 size={12} className="animate-spin" /> : <Hexagon size={12} />}
-            {importing ? "Converting…" : "Import FRAM model"}
+            {importing ? im.converting : t.importModel}
           </button>
 
           {error && <p className="text-xs text-red-500">{error}</p>}

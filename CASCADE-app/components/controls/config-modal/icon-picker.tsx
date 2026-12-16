@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { ICON_REGISTRY, primeIconRegistry } from "@/lib/category-icons";
 import { cn } from "./primitives";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Type
@@ -57,6 +58,7 @@ export function IconPickerButton({
   const [iconPool, setIconPool] = useState<IconMap>(ICON_REGISTRY);
   const ref = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const ic = useMessages().config.icons;
 
   // No stored icon (or one that no longer resolves) shows an empty button.
   const CurrentIcon = value
@@ -107,7 +109,7 @@ export function IconPickerButton({
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        title={value ? `Icon: ${value}` : "No icon — choose one"}
+        title={value ? ic.current(value) : ic.none}
         className={cn(
           "flex h-7 w-7 items-center justify-center rounded border bg-white hover:bg-zinc-50 dark:bg-zinc-800 dark:hover:bg-zinc-700",
           CurrentIcon ? "border-zinc-200 dark:border-zinc-700" : "border-dashed border-zinc-300 dark:border-zinc-600",
@@ -126,16 +128,16 @@ export function IconPickerButton({
               ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search all Lucide icons…"
+              placeholder={ic.search}
               className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
             />
             {value && (
               <button
                 onClick={() => { onChange(undefined); setOpen(false); }}
-                title="Remove the icon"
+                title={ic.remove}
                 className="shrink-0 rounded px-1.5 py-1 text-[10px] text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
               >
-                None
+                {ic.noneButton}
               </button>
             )}
           </div>
@@ -160,13 +162,13 @@ export function IconPickerButton({
               );
             })}
             {displayNames.length === 0 && (
-              <p className="col-span-6 py-3 text-center text-xs text-zinc-400">No icons found.</p>
+              <p className="col-span-6 py-3 text-center text-xs text-zinc-400">{ic.noneFound}</p>
             )}
           </div>
 
           {iconPool === ICON_REGISTRY && !search && (
             <p className="border-t border-zinc-100 px-2 py-1.5 text-xs text-zinc-400 dark:border-zinc-800">
-              Loading icons…
+              {ic.loading}
             </p>
           )}
         </div>

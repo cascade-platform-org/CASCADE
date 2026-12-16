@@ -10,6 +10,7 @@ import { loadRecoveryDir } from "@/lib/recovery-dir";
 import { openBundle } from "@/lib/project-bundle";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
+import { useMessages } from "@/lib/i18n";
 
 type AppState = "wizard" | "restore-prompt" | "editor";
 /**
@@ -24,6 +25,7 @@ type WizardOrigin = "startup" | "editor";
 
 export default function Home() {
   const [appState, setAppState] = useState<AppState>("wizard");
+  const a = useMessages().auth;
   const [wizardOrigin, setWizardOrigin] = useState<WizardOrigin>("startup");
   const [pendingSave, setPendingSave] = useState<BeforeUnloadSave | null>(null);
   const [pathCopied, setPathCopied] = useState(false);
@@ -111,7 +113,7 @@ export default function Home() {
   if (!authInitialized) {
     return (
       <div className="flex h-screen items-center justify-center bg-zinc-50 text-sm text-zinc-400 dark:bg-zinc-950">
-        Loading…
+        {a.loading}
       </div>
     );
   }
@@ -128,35 +130,35 @@ export default function Home() {
       <div className="flex h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
         <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-xl dark:bg-zinc-900">
           <h2 className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-            Restore last session?
+            {a.restoreTitle}
           </h2>
           <p className="mb-1 text-sm text-zinc-500">
             <span className="font-medium text-zinc-700 dark:text-zinc-300">{projectName}</span>
           </p>
-          <p className="mb-1 text-xs text-zinc-400">Saved {savedAt}</p>
+          <p className="mb-1 text-xs text-zinc-400">{a.savedAt(savedAt)}</p>
           {pendingSave.folder_name && pendingSave.recovery_filename ? (
             <button
               onClick={handleOpenRecoveryFile}
               className="mb-6 block font-mono text-xs text-blue-500 underline-offset-2 hover:underline"
-              title="Click to download the recovery file"
+              title={a.downloadRecovery}
             >
-              {pathCopied ? "Path copied!" : `${pendingSave.folder_name}/${pendingSave.recovery_filename}`}
+              {pathCopied ? a.pathCopied : `${pendingSave.folder_name}/${pendingSave.recovery_filename}`}
             </button>
           ) : (
-            <p className="mb-6 text-xs text-zinc-400 italic">Stored in browser cache</p>
+            <p className="mb-6 text-xs text-zinc-400 italic">{a.browserCache}</p>
           )}
           <div className="flex gap-3">
             <button
               onClick={handleRestore}
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
-              Restore
+              {a.restore}
             </button>
             <button
               onClick={handleDiscard}
               className="flex-1 rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
             >
-              Start fresh
+              {a.startFresh}
             </button>
           </div>
         </div>

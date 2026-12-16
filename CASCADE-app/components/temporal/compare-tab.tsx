@@ -13,11 +13,11 @@ import { MAX_SWEEP_RUNS, compareRequests, parameterReads, parseSweepValues, poin
 import { useConfigStore } from "@/store/config-store";
 import { cn } from "@/lib/utils";
 import type { StoredTemporalSimulation } from "@/lib/schemas/temporal-simulation";
-import { EXPLAIN_COMPARE, explainStatistic } from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import { Notices, Segmented, SmallButton, inputCls } from "./fields";
 import { SweepMap } from "./sweep-map";
+import { useMessages } from "@/lib/i18n";
 
-const STATISTIC_LABEL: Record<Statistic, string> = { end: "End", mean: "Mean", min: "Min", max: "Max", total: "Total" };
 // Three hues apart (the palette is ten even hues), so neighbouring rows never get neighbouring colours.
 const colorOf = (i: number) => CATEGORY_COLORS[(i * 3) % CATEGORY_COLORS.length];
 
@@ -39,6 +39,8 @@ export function CompareTab() {
   const result = useTemporalSimulationStore((s) => s.comparison);
   const blocked = usePropagationGate();
   const { explain } = useTemporalSimulationStore.getState();
+  const c = useMessages().temporal.compare;
+  const r = useMessages().temporal.run;
 
   // Unticked Simulations; every saved one starts ticked.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
@@ -55,7 +57,7 @@ export function CompareTab() {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Temporal Simulations to compare</p>
+        <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{c.toCompare}</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {simulations.map((x) => (
             <label key={x.id} className="flex items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-200">
@@ -71,7 +73,7 @@ export function CompareTab() {
               {x.timeline.name || x.id}
             </label>
           ))}
-          {simulations.length === 0 && <span className="text-xs text-zinc-400">This project has no saved Temporal Simulation yet.</span>}
+          {simulations.length === 0 && <span className="text-xs text-zinc-400">{c.noneSaved}</span>}
         </div>
       </div>
 
@@ -81,43 +83,43 @@ export function CompareTab() {
         <SmallButton
           tone="accent"
           disabled={requests.length < 2 || progress !== null || runBusy || blocked !== null}
-          title={blocked ?? (requests.length < 2 ? "Tick at least two, or sweep a Parameter" : undefined)}
-          onClick={() => { explain(EXPLAIN_COMPARE); void startComparison(requests); }}
+          title={blocked ?? (requests.length < 2 ? c.tickTwo : undefined)}
+          onClick={() => { explain(explainers().EXPLAIN_COMPARE); void startComparison(requests); }}
         >
-          <GitCompare size={11} /> Compare {requests.length}
+          <GitCompare size={11} /> {c.compare(requests.length)}
         </SmallButton>
-        <span className="text-xs text-zinc-500">Each runs from the Reset model at the shared scope; the Run View and the model are untouched.</span>
+        <span className="text-xs text-zinc-500">{c.note}</span>
       </div>
 
       {progress && (
         <div role="status" className="flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-900/20 dark:text-blue-300">
-          <span className="min-w-0 shrink truncate">Comparing {progress.label && `· ${progress.label}`}</span>
+          <span className="min-w-0 shrink truncate">{c.comparing} {progress.label && `· ${progress.label}`}</span>
           <progress className="h-1.5 flex-1" max={Math.max(1, progress.total)} value={progress.done} />
-          <span className="shrink-0 tabular-nums">{progress.done} / {progress.total} Propagations</span>
-          <SmallButton onClick={cancelComparison}><Square size={10} /> Cancel</SmallButton>
+          <span className="shrink-0 tabular-nums">{r.propagations(progress.done, progress.total)}</span>
+          <SmallButton onClick={cancelComparison}><Square size={10} /> {r.cancel}</SmallButton>
         </div>
       )}
 
-      {stale && <Notices tone="warning" items={["The Temporal Simulations changed since this comparison. Compare again to update it."]} />}
+      {stale && <Notices tone="warning" items={[c.stale]} />}
 
       {comparison && comparison.rows.length > 0 && (
         <>
           <Notices tone="error" items={comparison.rows.filter((r) => r.error).map((r) => `${r.name}: ${r.error}`)} />
-          <Notices tone="warning" items={comparison.rows.filter((r) => r.warnings.length > 0).map((r) => `${r.name}: ${r.warnings.length} warning${r.warnings.length > 1 ? "s" : ""}, first: ${r.warnings[0]}`)} />
+          <Notices tone="warning" items={comparison.rows.filter((r) => r.warnings.length > 0).map((row) => c.warnings(row.name, row.warnings.length, row.warnings[0]))} />
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Each cell is the run&apos;s</span>
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{c.eachCell}</span>
             <Segmented
               value={statistic}
-              options={STATISTICS.map((id) => ({ id, label: STATISTIC_LABEL[id] }))}
-              onChange={(v) => { setStatistic(v); explain(explainStatistic(v)); }}
+              options={STATISTICS.map((id) => ({ id, label: c.statistics[id] }))}
+              onChange={(v) => { setStatistic(v); explain(explainers().explainStatistic(v)); }}
             />
             <span className="flex-1" />
-            <SmallButton onClick={() => void exportComparisonCsv(comparison)}><Download size={11} /> Export CSV</SmallButton>
+            <SmallButton onClick={() => void exportComparisonCsv(comparison)}><Download size={11} /> {r.exportCsv}</SmallButton>
           </div>
           <SummaryTable comparison={comparison} statistic={statistic} metric={metric} onPick={setChosen} />
           {metric && <ComparisonChart comparison={comparison} metric={metric} />}
           {metric && comparison.rows.some((r) => r.sweep) && <SweepChart comparison={comparison} metric={metric} statistic={statistic} />}
-          {metric && sweptParameters(comparison).length >= 2 && <SweepMap comparison={comparison} metric={metric} statistic={statistic} statisticLabel={STATISTIC_LABEL[statistic]} />}
+          {metric && sweptParameters(comparison).length >= 2 && <SweepMap comparison={comparison} metric={metric} statistic={statistic} statisticLabel={c.statistics[statistic]} />}
         </>
       )}
     </div>
@@ -125,21 +127,22 @@ export function CompareTab() {
 }
 
 function SummaryTable({ comparison, statistic, metric, onPick }: { comparison: Comparison; statistic: Statistic; metric: string | null; onPick: (m: string) => void }) {
+  const c = useMessages().temporal.compare;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-[10px] uppercase tracking-wider text-zinc-400 dark:border-zinc-700">
-            <th className="py-1 pr-2 font-semibold">Temporal Simulation</th>
-            {comparison.columns.map((c) => (
-              <th key={c} className="py-1 pr-2 text-right font-semibold">
+            <th className="py-1 pr-2 font-semibold">{c.simulation}</th>
+            {comparison.columns.map((col) => (
+              <th key={col} className="py-1 pr-2 text-right font-semibold">
                 <button
                   type="button"
-                  title="Show this Metric over time in the chart"
-                  onClick={() => onPick(c)}
-                  className={c === metric ? "text-blue-700 underline dark:text-blue-300" : "hover:text-zinc-600 dark:hover:text-zinc-200"}
+                  title={c.chartTitle}
+                  onClick={() => onPick(col)}
+                  className={col === metric ? "text-blue-700 underline dark:text-blue-300" : "hover:text-zinc-600 dark:hover:text-zinc-200"}
                 >
-                  {c}
+                  {col}
                 </button>
               </th>
             ))}
@@ -161,7 +164,7 @@ function SummaryTable({ comparison, statistic, metric, onPick }: { comparison: C
           ))}
         </tbody>
       </table>
-      <p className="mt-1 text-[11px] text-zinc-400">Click a Metric&apos;s name to chart it. A Metric a Temporal Simulation does not define shows —.</p>
+      <p className="mt-1 text-[11px] text-zinc-400">{c.tableFooter}</p>
     </div>
   );
 }
@@ -196,6 +199,7 @@ function ChartFrame({ caption, lo, hi, from, to, children, footer }: { caption: 
 
 /** One Metric over time, a line per Temporal Simulation, on a shared scale. */
 function ComparisonChart({ comparison, metric }: { comparison: Comparison; metric: string }) {
+  const c = useMessages().temporal.compare;
   const lines = comparison.rows.map((row, i) => ({ key: `${i}-${row.id}`, row, color: colorOf(i), values: row.values[metric] ?? [] }));
   const all = lines.flatMap((l) => l.values.filter((v): v is number => v !== null));
   if (all.length === 0) return null;
@@ -224,7 +228,7 @@ function ComparisonChart({ comparison, metric }: { comparison: Comparison; metri
         </div>
       }
     >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-40 w-full" role="img" aria-label={`${metric} over time, one line per Temporal Simulation`}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-40 w-full" role="img" aria-label={c.overTime(metric)}>
           {zero !== null && <line x1={0} x2={W} y1={zero} y2={zero} stroke={brandColor("neutral", 300)} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
           {lines.map(({ key, color, values }) => {
             const segments: string[] = [];
@@ -274,9 +278,10 @@ function SweepRow({
   onChange: (s: SweepDraft | null) => void;
 }) {
   const events = useConfigStore((s) => s.config.events);
+  const c = useMessages().temporal.compare;
   const withParameters = simulations.filter((x) => x.parameters.length > 0);
   if (withParameters.length === 0) {
-    return <p className="text-[11px] text-zinc-400">To sweep a Parameter, declare one in a Temporal Simulation (Timeline tab → Parameters).</p>;
+    return <p className="text-[11px] text-zinc-400">{c.declareFirst}</p>;
   }
   const chosen = withParameters.find((x) => x.id === sweep?.simulationId);
   const pick = (simulationId: string) => {
@@ -292,14 +297,14 @@ function SweepRow({
   return (
     <div className="space-y-1 rounded-md border border-zinc-200 p-2 dark:border-zinc-700">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-medium text-zinc-600 dark:text-zinc-300">Sweep Parameters</span>
+        <span className="font-medium text-zinc-600 dark:text-zinc-300">{c.sweep}</span>
         <select className={cn(inputCls, "w-auto")} value={sweep?.simulationId ?? ""} onChange={(e) => pick(e.target.value)}>
-          <option value="">none</option>
+          <option value="">{c.none}</option>
           {withParameters.map((x) => <option key={x.id} value={x.id}>{x.timeline.name || x.id}</option>)}
         </select>
         {axes && (
           <span className={runs > MAX_SWEEP_RUNS ? "text-red-600 dark:text-red-400" : "text-zinc-500"}>
-            {runs} run{runs === 1 ? "" : "s"}{runs > MAX_SWEEP_RUNS && ` — at most ${MAX_SWEEP_RUNS}`}
+            {c.runs(runs, MAX_SWEEP_RUNS)}
           </span>
         )}
       </div>
@@ -317,24 +322,24 @@ function SweepRow({
               <input
                 className={cn(inputCls, "w-64")}
                 value={axis.text}
-                placeholder="0.10, 0.15, 0.20 — or 0.1 to 0.3 step 0.05"
+                placeholder={c.valuesPlaceholder}
                 onChange={(e) => setAxis(i, { text: e.target.value })}
               />
-              {read && "values" in read && <span className="text-zinc-500">{read.values.length} value{read.values.length === 1 ? "" : "s"}</span>}
+              {read && "values" in read && <span className="text-zinc-500">{c.values(read.values.length)}</span>}
               {sweep.axes.length > 1 && (
-                <SmallButton title="Stop sweeping this Parameter" onClick={() => onChange({ ...sweep, axes: sweep.axes.filter((_, k) => k !== i) })}>
+                <SmallButton title={c.stopSweeping} onClick={() => onChange({ ...sweep, axes: sweep.axes.filter((_, k) => k !== i) })}>
                   <X size={10} />
                 </SmallButton>
               )}
             </div>
             {read && "error" in read && <p className="text-[11px] text-red-600 dark:text-red-400">{read.error}</p>}
-            {reads === 0 && <p className="text-[11px] text-amber-700 dark:text-amber-400">Nothing in this Simulation reads {axis.parameter}: its values would give the same runs.</p>}
+            {reads === 0 && <p className="text-[11px] text-amber-700 dark:text-amber-400">{c.nothingReads(axis.parameter)}</p>}
           </div>
         );
       })}
       {chosen && sweep && free.length > 0 && (
-        <SmallButton title="Sweep another Parameter too: every combination of the values is one run" onClick={() => onChange({ ...sweep, axes: [...sweep.axes, { parameter: free[0].name, text: "" }] })}>
-          <Plus size={10} /> Parameter
+        <SmallButton title={c.sweepAnother} onClick={() => onChange({ ...sweep, axes: [...sweep.axes, { parameter: free[0].name, text: "" }] })}>
+          <Plus size={10} /> {c.parameter}
         </SmallButton>
       )}
     </div>
@@ -348,6 +353,7 @@ function SweepRow({
 function SweepChart({ comparison, metric, statistic }: { comparison: Comparison; metric: string; statistic: Statistic }) {
   const swept = sweptParameters(comparison);
   const [picked, setPicked] = useState<string | null>(null);
+  const c = useMessages().temporal.compare;
   const along = picked && swept.includes(picked) ? picked : swept[0];
   const groups = new Map<string, { x: number; y: number }[]>();
   for (const r of comparison.rows) {
@@ -370,7 +376,7 @@ function SweepChart({ comparison, metric, statistic }: { comparison: Comparison;
   const py = yScale(yl, yh);
   const caption = (
     <span className="flex flex-wrap items-center gap-2">
-      {metric} — {STATISTIC_LABEL[statistic].toLowerCase()} of the run, against
+      {c.against(metric, c.statistics[statistic].toLowerCase())}
       {swept.length > 1 ? (
         <select className={cn(inputCls, "w-auto font-mono")} value={along} onChange={(e) => setPicked(e.target.value)}>
           {swept.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -396,7 +402,7 @@ function SweepChart({ comparison, metric, statistic }: { comparison: Comparison;
       )}
     >
         <div className="relative h-40 w-full">
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label={`${metric} against ${along}`}>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label={c.againstAria(metric, along)}>
             {lines.map(({ key, color, points }) => (
               <polyline key={key} points={points.map((p) => `${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(" ")} fill="none" stroke={color} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
             ))}

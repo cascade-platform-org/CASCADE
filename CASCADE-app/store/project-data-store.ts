@@ -12,6 +12,7 @@ import { confirmed } from "@/lib/provenance";
 import { freshOperandName } from "@/lib/schemas/operand";
 import { useTemporalSimulationStore } from "@/store/temporal-simulation-store";
 import { runWithSnapshots } from "@/lib/history-entry";
+import { getMessages } from "@/lib/i18n";
 
 /** The project file's lists this store holds. */
 interface ProjectLists {
@@ -48,7 +49,7 @@ function locked(): string | null {
   const sim = useTemporalSimulationStore.getState();
   if (!sim.running) return null;
   sim.cueEndRun();
-  return "A Temporal Simulation run is shown: End run to edit Series.";
+  return getMessages().temporal.problems.seriesLocked;
 }
 
 export const useProjectDataStore = create<ProjectDataState>()((set, get) => {
@@ -77,14 +78,14 @@ return {
     const why = locked();
     if (why) return why;
     const parsed = SeriesSchema.safeParse(next);
-    if (!parsed.success) return parsed.error.issues[0]?.message ?? "invalid Series";
-    if (next.name !== name && get().series.some((x) => x.name === next.name)) return `a Series named ${next.name} exists`;
+    if (!parsed.success) return parsed.error.issues[0]?.message ?? getMessages().temporal.problems.invalidSeries;
+    if (next.name !== name && get().series.some((x) => x.name === next.name)) return getMessages().temporal.problems.seriesExists(next.name);
     set({ series: get().series.map((x) => (x.name === name ? parsed.data : x)) });
     return null;
   }, "auto"),
   renameSeries: (from, to) => recorded(`Rename Series ${from} to ${to}`, () => {
     const current = get().series.find((x) => x.name === from);
-    if (!current) return `no Series ${from}`;
+    if (!current) return getMessages().temporal.problems.noSeries(from);
     if (from === to) return null;
     const why = get().setSeries(from, { ...current, name: to });
     if (why) return why;
@@ -101,7 +102,7 @@ return {
   expectations: [],
   addExpectation: (check) => {
     const id = freshOperandName("expectation", get().expectations.map((x) => x.id));
-    get().putExpectation({ id, statement: "What you know your system does", check });
+    get().putExpectation({ id, statement: getMessages().expectations.newStatement, check });
     return id;
   },
   putExpectation: (next) => {

@@ -7,6 +7,7 @@ import { buildColorMap } from "@/lib/analysis-legend";
 import { buildHeatmapLegend } from "@/lib/analysis-legend";
 import { LegendView } from "./legend-view";
 import type { AnalysisResult } from "@/lib/topological-analysis";
+import { useMessages } from "@/lib/i18n";
 
 interface HeatmapControlsProps {
   /**
@@ -63,6 +64,7 @@ export function HeatmapControls({ title, result, edgeResult }: HeatmapControlsPr
   }
 
   const legend = useAnalysisStore((s) => s.heatmapLegend);
+  const an = useMessages().analysis;
   const hasMultiple = !!(legend?.nodes && legend?.edges);
 
   return (
@@ -76,13 +78,13 @@ export function HeatmapControls({ title, result, edgeResult }: HeatmapControlsPr
         }`}
       >
         {heatmapActive ? <X size={13} /> : <Palette size={13} />}
-        {heatmapActive ? "Clear heatmap" : "Apply heatmap to canvas"}
+        {heatmapActive ? an.clearHeatmap : an.applyHeatmap}
       </button>
 
       {heatmapActive && legend?.nodes && (
         <div className="rounded-lg border border-zinc-100 p-2 dark:border-zinc-800">
           {hasMultiple && (
-            <p className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">Nodes</p>
+            <p className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">{an.nodes}</p>
           )}
           <LegendView legend={legend.nodes} />
         </div>
@@ -90,7 +92,7 @@ export function HeatmapControls({ title, result, edgeResult }: HeatmapControlsPr
       {heatmapActive && legend?.edges && (
         <div className="rounded-lg border border-zinc-100 p-2 dark:border-zinc-800">
           {hasMultiple && (
-            <p className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">Edges</p>
+            <p className="mb-1 text-[9px] font-semibold uppercase tracking-widest text-zinc-400">{an.edges}</p>
           )}
           <LegendView legend={legend.edges} />
         </div>

@@ -21,12 +21,16 @@ import {
   type AdminUser,
 } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 export default function AdminPage() {
   const mode = useAuthStore((s) => s.mode);
   const initialized = useAuthStore((s) => s.initialized);
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const me = useAuthStore((s) => s.user);
+  const msgs = useMessages();
+  const a = msgs.auth;
+  const t = a.admin;
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [roles, setRoles] = useState<AdminRole[]>([]);
@@ -42,7 +46,7 @@ export default function AdminPage() {
       setUsers(u);
       setRoles(r);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load users.");
+      setError(e instanceof Error ? e.message : getMessages().auth.admin.loadFailed);
     } finally {
       setLoading(false);
     }
@@ -65,10 +69,7 @@ export default function AdminPage() {
 
   async function removeUser(user: AdminUser) {
     if (
-      !window.confirm(
-        `Delete ${user.email || user.display_name || user.id} permanently? ` +
-          "This erases the account in both the app and the identity provider.",
-      )
+      !window.confirm(t.deleteConfirm(user.email || user.display_name || user.id))
     )
       return;
     setBusyId(user.id);
@@ -81,7 +82,7 @@ export default function AdminPage() {
   if (!initialized) {
     return (
       <div className="flex h-screen items-center justify-center bg-zinc-50 text-sm text-zinc-400 dark:bg-zinc-950">
-        Loading…
+        {a.loading}
       </div>
     );
   }
@@ -92,10 +93,10 @@ export default function AdminPage() {
         <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-xl dark:bg-zinc-900">
           <ShieldAlert className="mx-auto mb-3 text-amber-500" size={28} />
           <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-300">
-            User management requires a signed-in manager or admin account.
+            {t.needsRole}
           </p>
           <Link href="/app" className="text-sm font-medium text-blue-600 hover:underline">
-            Back to CASCADE
+            {a.backToCascade}
           </Link>
         </div>
       </div>
@@ -111,17 +112,17 @@ export default function AdminPage() {
               href="/app"
               className="flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
             >
-              <ArrowLeft size={16} /> Back
+              <ArrowLeft size={16} /> {t.back}
             </Link>
             <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              User management
+              {t.title}
             </h1>
           </div>
           <button
             onClick={() => void reload()}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
-            <RefreshCw size={14} /> Refresh
+            <RefreshCw size={14} /> {t.refresh}
           </button>
         </div>
 
@@ -135,22 +136,22 @@ export default function AdminPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-zinc-100 text-xs uppercase tracking-wide text-zinc-400 dark:border-zinc-800">
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t.user}</th>
+                <th className="px-4 py-3">{t.role}</th>
+                <th className="px-4 py-3 text-right">{t.actions}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-6 text-center text-zinc-400">
-                    Loading users…
+                    {t.loadingUsers}
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-6 text-center text-zinc-400">
-                    No users yet.
+                    {t.noUsers}
                   </td>
                 </tr>
               ) : (
@@ -166,7 +167,7 @@ export default function AdminPage() {
                           {u.display_name || u.email || u.id}
                           {isSelf && (
                             <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                              you
+                              {t.you}
                             </span>
                           )}
                         </p>
@@ -178,7 +179,7 @@ export default function AdminPage() {
                           disabled={busyId === u.id || isSelf}
                           title={
                             isSelf
-                              ? "You cannot change your own role — ask another admin (avoids locking yourself out)."
+                              ? t.ownRole
                               : undefined
                           }
                           onChange={(e) => void changeRole(u, e.target.value)}
@@ -186,7 +187,7 @@ export default function AdminPage() {
                         >
                           {roles.map((r) => (
                             <option key={r.name} value={r.name}>
-                              {r.name}
+                              {msgs.domain.role[r.name] ?? r.name}
                             </option>
                           ))}
                         </select>
@@ -197,8 +198,8 @@ export default function AdminPage() {
                           disabled={busyId === u.id || isSelf}
                           title={
                             isSelf
-                              ? "Use 'Delete account' in your own profile menu instead."
-                              : "Delete account (app + identity provider)"
+                              ? t.ownDelete
+                              : t.deleteTitle
                           }
                           className="rounded-md p-1.5 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-red-950/40"
                         >
@@ -214,9 +215,7 @@ export default function AdminPage() {
         </div>
 
         <p className="mt-3 text-xs text-zinc-400">
-          Role changes and deletions are audited. Granting or removing{" "}
-          <span className="font-mono">admin</span> requires an admin account;
-          deletion erases the user in the identity provider too (GDPR).
+          {t.note}
         </p>
       </div>
     </div>

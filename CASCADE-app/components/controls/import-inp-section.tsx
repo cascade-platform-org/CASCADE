@@ -37,6 +37,7 @@ import { importInp } from "@/lib/api-client";
 import { remapConfigEventIds } from "@/lib/merge-import";
 import { openBundle } from "@/lib/project-bundle";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 type ImportMode = "replace" | "merge";
 
@@ -54,6 +55,8 @@ export function ImportInpSection() {
   const canImport = !authEnabled || authMode === "oidc";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const im = useMessages().importers;
+  const t = im.inp;
   const [file, setFile] = useState<{ name: string; content: string } | null>(null);
   const [mode, setMode] = useState<ImportMode>("replace");
   // The Temporal Simulation importer; replace only, since a project holds one Temporal Simulation.
@@ -92,8 +95,8 @@ export function ImportInpSection() {
     if (!file || importing || !formValid) return;
     const confirmMessage =
       mode === "replace"
-        ? `Import "${file.name}"? The current project will be replaced.`
-        : `Import "${file.name}" as a new canvas in the current project?`;
+        ? im.replaceConfirm(file.name)
+        : t.mergeConfirm(file.name);
     if (!window.confirm(confirmMessage)) return;
 
     setImporting(true);
@@ -114,7 +117,7 @@ export function ImportInpSection() {
 
       const reduced =
         result.original_nodes !== result.imported_nodes
-          ? ` (skeletonized ${result.original_nodes} → ${result.imported_nodes} nodes)`
+          ? t.skeletonized(result.original_nodes, result.imported_nodes)
           : "";
 
       // Embed the original .inp content + demand_mode onto every canvas the
@@ -134,7 +137,7 @@ export function ImportInpSection() {
       if (mode === "replace") {
         openBundle({ project: projectWithSource, config: result.bundle.config });
         pushToast({
-          message: `Imported "${file.name}"${reduced}.`,
+          message: t.imported(file.name, reduced),
           variant: "success",
           durationMs: 6000,
         });
@@ -148,13 +151,13 @@ export function ImportInpSection() {
         );
         const summary = mergeConfig(remappedConfig);
         pushToast({
-          message: `Added "${file.name}"${reduced} as a new canvas.`,
+          message: t.added(file.name, reduced),
           variant: "success",
           durationMs: 6000,
         });
         if (summary.skippedCategories.length > 0 || summary.skippedGraphTypes.length > 0) {
           pushToast({
-            message: `Kept existing config for: ${[...summary.skippedCategories, ...summary.skippedGraphTypes].join(", ")}.`,
+            message: t.keptConfig([...summary.skippedCategories, ...summary.skippedGraphTypes].join(", ")),
             variant: "warning",
             durationMs: 8000,
           });
@@ -166,7 +169,7 @@ export function ImportInpSection() {
       }
       closeFileIoPanel();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed.");
+      setError(err instanceof Error ? err.message : im.importFailed);
     } finally {
       setImporting(false);
     }
@@ -176,11 +179,10 @@ export function ImportInpSection() {
     return (
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-          <Waves size={12} /> Import EPANET .inp
+          <Waves size={12} /> {t.heading}
         </h3>
         <p className="rounded-md border border-zinc-100 px-3 py-2 text-xs text-zinc-400 dark:border-zinc-800">
-          The .inp conversion runs on the server and requires a signed-in
-          account. Sign in to import water networks.
+          {t.signInNeeded}
         </p>
       </section>
     );
@@ -189,7 +191,7 @@ export function ImportInpSection() {
   return (
     <section>
       <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-        <Waves size={12} /> Import EPANET .inp
+        <Waves size={12} /> {t.heading}
       </h3>
 
       <button
@@ -199,7 +201,7 @@ export function ImportInpSection() {
         {file ? (
           <span className="font-medium text-zinc-700 dark:text-zinc-300">{file.name}</span>
         ) : (
-          "Choose a water-network .inp file"
+          t.choose
         )}
       </button>
       <input
@@ -228,7 +230,7 @@ export function ImportInpSection() {
                     : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800",
                 )}
               >
-                {m === "replace" ? "Replace project" : "Add as extra canvas"}
+                {t.modes[m]}
               </button>
             ))}
           </div>
@@ -236,17 +238,14 @@ export function ImportInpSection() {
           {mode === "replace" && (
             <label className="flex items-start gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
               <input type="checkbox" checked={forSimulation} onChange={(e) => setForSimulation(e.target.checked)} className="mt-0.5" />
-              <span>
-                For a Temporal Simulation: tanks become storage, and the file&apos;s duration, demand patterns and timed
-                controls become the project&apos;s simulation. Level-based controls are listed as skipped.
-              </span>
+              <span>{t.forSimulation}</span>
             </label>
           )}
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">
-                Max nodes (skeletonize)
+                {t.maxNodes}
               </span>
               <input
                 type="number"
@@ -263,7 +262,7 @@ export function ImportInpSection() {
             </label>
             <label className="block">
               <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">
-                Coordinate CRS
+                {t.crs}
               </span>
               {/* Curated list of CRS we know real .inp exports use; guidance
                   only — the backend (pyproj) accepts any valid EPSG code, so
@@ -293,15 +292,15 @@ export function ImportInpSection() {
                   }}
                   className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-sky-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
-                  <option value="EPSG:3004">EPSG:3004 — Gauss-Boaga Est (NE Italy)</option>
-                  <option value="EPSG:3003">EPSG:3003 — Gauss-Boaga Ovest (W Italy)</option>
+                  <option value="EPSG:3004">EPSG:3004 — {t.crsEast}</option>
+                  <option value="EPSG:3003">EPSG:3003 — {t.crsWest}</option>
                   <option value="EPSG:32632">EPSG:32632 — UTM 32N (WGS84)</option>
                   <option value="EPSG:32633">EPSG:32633 — UTM 33N (WGS84)</option>
                   <option value="EPSG:25832">EPSG:25832 — ETRS89 / UTM 32N</option>
                   <option value="EPSG:25833">EPSG:25833 — ETRS89 / UTM 33N</option>
                   <option value="EPSG:3857">EPSG:3857 — Web Mercator</option>
                   <option value="EPSG:4326">EPSG:4326 — WGS84 lon/lat</option>
-                  <option value="__custom__">Custom EPSG code…</option>
+                  <option value="__custom__">{t.customCrs}</option>
                 </select>
               )}
             </label>
@@ -309,15 +308,15 @@ export function ImportInpSection() {
 
           <div className="flex items-center gap-3">
             <label className="block flex-1">
-              <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">Demand</span>
+              <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">{t.demand}</span>
               <select
                 value={demandMode}
                 onChange={(e) => setDemandMode(e.target.value as "peak" | "base" | "avg")}
                 className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-sky-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               >
-                <option value="peak">Peak (base × max pattern)</option>
-                <option value="avg">Average</option>
-                <option value="base">Base only</option>
+                <option value="peak">{t.demandModes.peak}</option>
+                <option value="avg">{t.demandModes.avg}</option>
+                <option value="base">{t.demandModes.base}</option>
               </select>
             </label>
           </div>
@@ -325,7 +324,7 @@ export function ImportInpSection() {
           {mode === "replace" ? (
             <label className="block">
               <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">
-                Functionality scale size
+                {t.scaleSize}
               </span>
               <input
                 type="number"
@@ -342,15 +341,13 @@ export function ImportInpSection() {
             </label>
           ) : (
             <p className="rounded-md border border-zinc-100 px-2 py-1.5 text-[10px] text-zinc-400 dark:border-zinc-800">
-              Functionality scale: {currentNLevels} levels (matches the current
-              project — its scale stays as-is, only new categories/events are
-              added).
+              {t.scaleKept(currentNLevels)}
             </p>
           )}
 
           <label className="block">
             <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">
-              Capacity margin
+              {t.capacityMargin}
             </span>
             <input
               type="number"
@@ -366,20 +363,19 @@ export function ImportInpSection() {
               )}
             />
             <span className="mt-0.5 block text-[10px] text-zinc-400">
-              Multiplier on sweep-derived pipe capacity (default 2). Lower = more
-              conservative; higher = more optimistic.
+              {t.capacityMarginHint}
             </span>
           </label>
 
           <label className="block">
             <span className="mb-0.5 block text-[10px] font-medium text-zinc-400">
-              Max velocity (m/s, optional)
+              {t.maxVelocity}
             </span>
             <input
               type="number"
               min={0}
               step={0.5}
-              placeholder="uncapped"
+              placeholder={t.uncapped}
               value={maxVelocity}
               onChange={(e) => setMaxVelocity(e.target.value)}
               className={cn(
@@ -390,15 +386,14 @@ export function ImportInpSection() {
               )}
             />
             <span className="mt-0.5 block text-[10px] text-zinc-400">
-              Physical ceiling so the margin can&apos;t imply an unphysically
-              fast pipe (water mains ~2.5–3 m/s). Blank = uncapped.
+              {t.maxVelocityHint}
             </span>
           </label>
 
           <button
             onClick={() => void handleImport()}
             disabled={importing || !formValid || !serverReachable}
-            title={serverReachable ? undefined : "Server unreachable — import runs on the backend"}
+            title={serverReachable ? undefined : im.serverUnreachable}
             className={cn(
               "flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors",
               importing || !formValid || !serverReachable
@@ -407,7 +402,7 @@ export function ImportInpSection() {
             )}
           >
             {importing ? <Loader2 size={12} className="animate-spin" /> : <Waves size={12} />}
-            {importing ? "Converting… (skeletonization + hydraulics)" : "Import network"}
+            {importing ? t.convertingLong : t.importNetwork}
           </button>
 
           {error && <p className="text-xs text-red-500">{error}</p>}

@@ -15,7 +15,7 @@ import { useTemporalSimulationStore } from "@/store/temporal-simulation-store";
 import { planTimeline, type TimelinePlan } from "@/lib/timeline-plan";
 import { countTargets } from "@/lib/element-filter";
 import { rowOperation, type ProfileRow } from "@/lib/temporal-simulation-text";
-import { explainProfileCarry, explainProfileOp, explainProfileRow } from "@/lib/temporal-simulation-explainers";
+import { explainers } from "@/lib/temporal-simulation-explainers";
 import type { EventDefinition } from "@/lib/schemas/config";
 import { withDecimalPoint } from "@/lib/decimal-comma";
 
@@ -172,7 +172,7 @@ export function usePlan(): TimelinePlan {
 /** Explain a profile row: what it acts on and how many periods hold a value. */
 export function describeRow(row: ProfileRow): void {
   useTemporalSimulationStore.getState().explain(
-    explainProfileRow(row, countTargets(row, useCanvasStore.getState()), Object.keys(row.values).length),
+    explainers().explainProfileRow(row, countTargets(row, useCanvasStore.getState()), Object.keys(row.values).length),
   );
 }
 
@@ -180,7 +180,7 @@ export function describeRow(row: ProfileRow): void {
 export function describeCell(row: ProfileRow, label: string, carried: string | undefined): void {
   useTemporalSimulationStore.getState().explain(
     label in row.values
-      ? explainProfileOp(label, rowOperation(row, row.values[label]), countTargets(row, useCanvasStore.getState()))
-      : explainProfileCarry(label, row.op, carried),
+      ? explainers().explainProfileOp(label, rowOperation(row, row.values[label]), countTargets(row, useCanvasStore.getState()))
+      : explainers().explainProfileCarry(label, row.op, carried),
   );
 }

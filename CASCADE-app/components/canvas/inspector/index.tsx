@@ -28,6 +28,7 @@ import { MultiSelectPanel } from "./multi-select-panel";
 import { CanvasMeta, AllCanvasesMeta } from "./canvas-meta";
 import { ProvenanceBanner } from "./provenance-banner";
 import { encodePointerKey as pointerKey } from "@/lib/model-text";
+import { useMessages } from "@/lib/i18n";
 
 export function Inspector() {
   const inspectorOpen = useUiStore((s) => s.inspectorOpen);
@@ -41,6 +42,7 @@ export function Inspector() {
   const { nodes: allNodes, edges: allEdges } = useShownElements();
   // In the Run View the Inspector shows the selected period, read-only.
   const runShown = useTemporalSimulationStore((s) => s.running);
+  const ins = useMessages().inspector;
 
   const nodeIdArr = [...selectedNodeIds];
   const edgeIdArr = [...selectedEdgeIds];
@@ -70,13 +72,14 @@ export function Inspector() {
     useUiStore.getState().setInspectorOpen(false);
   }
 
-  const headerLabel = singleNode
-    ? "Node"
+  const headerKind = singleNode
+    ? "node"
     : singleEdge
-    ? "Edge"
+    ? "edge"
     : isMulti
-    ? "Selection"
-    : "Canvas";
+    ? "selection"
+    : "canvas";
+  const headerLabel = ins.header[headerKind];
 
   const canDelete = !!(singleNode || singleEdge) && !runShown;
 
@@ -106,7 +109,7 @@ export function Inspector() {
             <span className="flex-1" />
             <button
               onClick={askLlm}
-              title={totalSelected > 0 ? "Edit this with an LLM (LLM Design)" : "Design the model with an LLM (LLM Design)"}
+              title={totalSelected > 0 ? ins.editWithLlm : ins.designWithLlm}
               className="rounded p-1 text-zinc-400 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-zinc-500 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
             >
               <Bot size={13} />
@@ -114,7 +117,7 @@ export function Inspector() {
             {canDelete && (
               <button
                 onClick={handleDeleteSelected}
-                title={`Delete ${headerLabel.toLowerCase()}`}
+                title={ins.deleteWhat[headerKind]}
                 className="rounded p-1 text-zinc-300 transition-colors hover:bg-red-50 hover:text-red-500 dark:text-zinc-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
               >
                 <Trash2 size={13} />
@@ -124,7 +127,7 @@ export function Inspector() {
 
           {runShown && (
             <p className="border-b border-blue-100 bg-blue-50 px-4 py-1.5 text-[11px] text-blue-800 dark:border-blue-900 dark:bg-blue-900/20 dark:text-blue-300">
-              Run View: the selected period, read-only.
+              {ins.runViewNote}
             </p>
           )}
           <fieldset data-run-locked disabled={runShown} className="contents">

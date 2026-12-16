@@ -19,14 +19,8 @@ export const TEMPORAL_ANCHOR_ID = "cascade-temporal-anchor";
 /** The Action Bar's "Simulate" button — home of the Temporal Simulation window. */
 export const TEMPORAL_SIMULATION_ANCHOR_ID = "cascade-temporal-simulation-anchor";
 
-/** The Topbar's "LLM Design" button — home of the LLM Design window. */
-export const MODEL_TEXT_ANCHOR_ID = "cascade-model-text-anchor";
-
-/** The Topbar's "Agent" button — home of the Agent window. */
-export const AGENT_ANCHOR_ID = "cascade-agent-anchor";
-
-/** The Topbar's "Expectations" button — home of the Expectations window. */
-export const EXPECTATIONS_ANCHOR_ID = "cascade-expectations-anchor";
+/** The Topbar's "AI" menu — home of the LLM Design, Agent and Expectations windows. */
+export const AI_ANCHOR_ID = "cascade-ai-anchor";
 
 /** The Topbar's "Help" button — home of the User Manual window. */
 export const HELP_ANCHOR_ID = "cascade-help-anchor";

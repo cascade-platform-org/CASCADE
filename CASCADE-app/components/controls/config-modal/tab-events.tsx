@@ -16,6 +16,7 @@ import {
   DirectDamageEditor,
   VulnerabilityLevelsEditor,
 } from "./event-editors";
+import { useMessages } from "@/lib/i18n";
 
 export function TabEvents() {
   const events = useConfigStore(useShallow((s) => s.draft.events));
@@ -24,6 +25,8 @@ export function TabEvents() {
   const updateEvent = useConfigStore((s) => s.updateEvent);
   const focusEventId = useUiStore((s) => s.configModalFocusEventId);
   const isDirty = useConfigStore((s) => s.isDirty);
+  const msgs = useMessages();
+  const et = msgs.config.events;
 
   // Red-team in LLM Design; the modal closes, so its unsaved edits would be lost.
   function redTeam() {
@@ -39,22 +42,19 @@ export function TabEvents() {
 
   return (
     <div>
-      <p className="mb-3 text-xs text-zinc-500">
-        The first 5 Scenario events appear in the Action Bar, the rest in &ldquo;More ▼&rdquo;.
-        Events marked <em>Temporal Simulation only</em> are hidden there and used in Timelines.
-      </p>
+      <p className="mb-3 text-xs text-zinc-500">{et.intro}</p>
       <button
         type="button"
         onClick={redTeam}
         disabled={isDirty}
-        title={isDirty ? "Save or discard your edits first: this closes the Configuration" : "An LLM with no stake in the organisation proposes Events across sectors (LLM Design)"}
+        title={isDirty ? et.redTeamDirty : et.redTeamTitle}
         className="mb-3 flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 disabled:cursor-not-allowed disabled:text-zinc-400 dark:text-blue-400"
       >
-        <Bot size={12} /> Red-team Events with an LLM
+        <Bot size={12} /> {et.redTeam}
       </button>
 
       {events.length === 0 && (
-        <p className="mb-3 text-xs text-zinc-400 italic">No events defined yet.</p>
+        <p className="mb-3 text-xs text-zinc-400 italic">{et.none}</p>
       )}
 
       <div className="space-y-3">
@@ -77,14 +77,14 @@ export function TabEvents() {
               <ProvenanceNote
                 provenance={ev.provenance}
                 onConfirm={() => updateEvent(ev.id, { provenance: confirmed(ev.provenance!) })}
-                unconfirmedNote="its frequency is an estimate"
+                unconfirmedNote={et.frequencyEstimate}
                 className="mb-2 rounded px-2 py-1"
               />
             )}
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-0.5 block text-xs text-zinc-400">Label</label>
+                <label className="mb-0.5 block text-xs text-zinc-400">{et.label}</label>
                 <TextInput
                   value={ev.label}
                   onChange={(v) => updateEvent(ev.id, { label: v })}
@@ -92,7 +92,7 @@ export function TabEvents() {
                 />
               </div>
               <div>
-                <label className="mb-0.5 block text-xs text-zinc-400">Type</label>
+                <label className="mb-0.5 block text-xs text-zinc-400">{et.type}</label>
                 <select
                   value={ev.type}
                   onChange={(e) =>
@@ -100,26 +100,26 @@ export function TabEvents() {
                   }
                   className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
-                  <option value="hazard">Hazard</option>
-                  <option value="disservice">Disservice</option>
-                  <option value="restorative">Restorative</option>
+                  {(["hazard", "disservice", "restorative"] as const).map((t) => (
+                    <option key={t} value={t}>{msgs.domain.eventType[t]}</option>
+                  ))}
                 </select>
               </div>
               <div>
-                <label className="mb-0.5 block text-xs text-zinc-400">Used in</label>
+                <label className="mb-0.5 block text-xs text-zinc-400">{et.usedIn}</label>
                 <select
                   value={ev.temporal_simulation_only ? "temporal-simulation" : "scenario"}
                   onChange={(e) => updateEvent(ev.id, { temporal_simulation_only: e.target.value === "temporal-simulation" || undefined })}
                   className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
-                  <option value="scenario">Scenario (Action Bar)</option>
-                  <option value="temporal-simulation">Temporal Simulation only</option>
+                  <option value="scenario">{et.usedScenario}</option>
+                  <option value="temporal-simulation">{et.usedTemporal}</option>
                 </select>
               </div>
               {/* Frequency belongs to an Event that strikes; a Restorative Event has none. */}
               {isVulnerabilityEvent(ev) && (
                 <div>
-                  <label className="mb-0.5 block text-xs text-zinc-400">Frequency / 10y{ev.provenance && !ev.provenance.confirmed ? " (estimate)" : ""}</label>
+                  <label className="mb-0.5 block text-xs text-zinc-400">{et.frequency}{ev.provenance && !ev.provenance.confirmed ? et.estimate : ""}</label>
                   <NumberInput
                     value={ev.frequency_per_10y}
                     min={0}
@@ -131,7 +131,7 @@ export function TabEvents() {
               )}
               {ev.type === "disservice" && (
                 <div>
-                  <label className="mb-0.5 block text-xs text-zinc-400">Recovery time (h)</label>
+                  <label className="mb-0.5 block text-xs text-zinc-400">{et.recoveryTime}</label>
                   <NumberInput
                     value={ev.expected_recovery_time}
                     min={0}
@@ -144,7 +144,7 @@ export function TabEvents() {
 
             {isVulnerabilityEvent(ev) && (
               <CollapsibleSection
-                label="Vulnerability levels"
+                label={et.vulnerabilityLevels}
                 badgeFromStore={ev.id}
               >
                 <VulnerabilityLevelsEditor eventId={ev.id} />
@@ -153,7 +153,7 @@ export function TabEvents() {
 
             {ev.type === "hazard" && (
               <CollapsibleSection
-                label="Direct damage"
+                label={et.directDamage}
                 badge={
                   (ev.default_repair_time !== undefined ? 1 : 0) +
                   Object.keys(ev.direct_damage_effects ?? {}).length || undefined
@@ -169,7 +169,7 @@ export function TabEvents() {
             )}
 
             <CollapsibleSection
-              label="Attribute operations"
+              label={et.attributeOperations}
               badge={ev.attribute_operations?.length || undefined}
             >
               <AttributeOperationsEditor
@@ -187,14 +187,14 @@ export function TabEvents() {
       <button
         onClick={() =>
           addEvent({
-            label: "New Event",
+            label: et.newEvent,
             type: "hazard",
             frequency_per_10y: 0,
           })
         }
         className="mt-3 flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700"
       >
-        <Plus size={12} /> Add event
+        <Plus size={12} /> {et.add}
       </button>
     </div>
   );

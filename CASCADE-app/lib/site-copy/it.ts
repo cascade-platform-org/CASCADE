@@ -2,9 +2,8 @@
  * Italian copy for the public website.
  *
  * A translation of the argument, rather than of the sentences. Platform nouns
- * that the reader will meet in the interface stay in English (Canvas, Element,
- * Category, Event, Propagation), because the editor itself is in English and
- * an invented Italian label would map to nothing on screen.
+ * the reader will meet in the editor use the editor's Italian terms (CONTEXT.md,
+ * the `_IT_:` lines), so a word on this page is the word on screen.
  *
  * The same prose rules as the English file: the positive claim on its own, and
  * nothing written against an alternative the reader has not been shown.

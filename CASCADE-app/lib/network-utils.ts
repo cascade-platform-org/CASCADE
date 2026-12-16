@@ -61,6 +61,10 @@ export function resetFunctionality(): number {
   // A Temporal Jump run belongs to the scenario being ended — see `endRun`.
   endRun();
 
+  // Reset always brings back the usual Functionality colouring, also when no
+  // Element moved (only an Analysis was run): the Heatmap goes either way.
+  useAnalysisStore.getState().clearHeatmap();
+
   if (changed === 0) return 0;
 
   runWithHistory(
@@ -79,10 +83,6 @@ export function resetFunctionality(): number {
   // The scenario is over, so entries retired past the history cap go with it —
   // otherwise a second Reset would revert to values from a session that ended.
   historyStore.clearRetiredBaseline();
-
-  // The Analysis Heatmap colours mean scores from a Scenario that no longer
-  // exists. Leaving it on the canvas is a key to numbers nothing on screen has.
-  useAnalysisStore.getState().clearHeatmap();
 
   return changed;
 }

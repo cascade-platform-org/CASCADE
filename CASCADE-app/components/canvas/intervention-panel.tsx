@@ -14,6 +14,7 @@ import {
 import type { GraphSnapshot } from "@/lib/schemas/network";
 import { levelColor } from "@/lib/colors";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 type SortMode = "efficiency" | "importance" | "cost";
 
@@ -24,6 +25,7 @@ export function InterventionPanel() {
   const config = useConfigStore((s) => s.config);
   const N = Math.max(...config.functionality_scale.map((l) => l.level));
   const [sort, setSort] = useState<SortMode>("importance");
+  const r = useMessages().repair;
   const [atRiskOpen, setAtRiskOpen] = useState(false);
 
   const snapshot = useMemo(
@@ -68,9 +70,9 @@ export function InterventionPanel() {
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
             <Wrench size={18} className="text-amber-600" />
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Repair Priority</h2>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{r.title}</h2>
             <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              {summary.byValue.length} candidate{summary.byValue.length !== 1 ? "s" : ""}
+              {r.candidates(summary.byValue.length)}
             </span>
           </div>
           <button
@@ -105,7 +107,7 @@ export function InterventionPanel() {
                   >
                     <Clock size={13} className="text-violet-500" />
                     <span className="flex-1">
-                      At Risk — {summary.atRisk.length} element{summary.atRisk.length !== 1 ? "s" : ""} on backup countdown
+                      {r.atRisk(summary.atRisk.length)}
                     </span>
                     <span className={cn("text-zinc-400 transition-transform", atRiskOpen && "rotate-180")}>▼</span>
                   </button>
@@ -128,23 +130,23 @@ export function InterventionPanel() {
           <div className="shrink-0 border-t border-zinc-100 px-6 py-3 dark:border-zinc-800">
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-500">
               <span>
-                <span className="font-medium text-zinc-700 dark:text-zinc-300">Total loss</span>{" "}
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">{r.totalLoss}</span>{" "}
                 {summary.totalLoss.toFixed(2)}
               </span>
               <span>
-                <span className="font-medium text-amber-600 dark:text-amber-400">Recovery value</span>{" "}
+                <span className="font-medium text-amber-600 dark:text-amber-400">{r.recoveryValue}</span>{" "}
                 {recoverySum.toFixed(2)}
               </span>
               {summary.nonRepairableLoss > 0 && (
                 <span>
-                  <span className="font-medium text-zinc-500">Non-repairable</span>{" "}
+                  <span className="font-medium text-zinc-500">{r.nonRepairable}</span>{" "}
                   {summary.nonRepairableLoss.toFixed(2)}
                 </span>
               )}
               {summary.unattributedLoss > 0 && (
-                <span title="Loss cut by cycle detection">
+                <span title={r.unattributedTitle}>
                   <AlertTriangle size={11} className="mr-0.5 inline text-orange-400" />
-                  <span className="font-medium text-orange-500">Unattributed</span>{" "}
+                  <span className="font-medium text-orange-500">{r.unattributed}</span>{" "}
                   {summary.unattributedLoss.toFixed(2)}
                 </span>
               )}
@@ -207,12 +209,13 @@ function CandidateTable({
   levelColor: (level: number) => string;
   N: number;
 }) {
+  const r = useMessages().repair;
   if (candidates.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <Wrench size={32} className="mb-3 text-zinc-300 dark:text-zinc-600" />
-        <p className="text-sm text-zinc-500">No physically damaged elements.</p>
-        <p className="mt-1 text-xs text-zinc-400">Apply a hazard and run Propagation first.</p>
+        <p className="text-sm text-zinc-500">{r.noDamaged}</p>
+        <p className="mt-1 text-xs text-zinc-400">{r.applyHazardFirst}</p>
       </div>
     );
   }
@@ -222,18 +225,18 @@ function CandidateTable({
       <thead>
         <tr className="border-b border-zinc-100 bg-zinc-50 text-left dark:border-zinc-800 dark:bg-zinc-800/40">
           <th className="w-8 px-4 py-2.5 font-semibold text-zinc-400">#</th>
-          <th className="px-4 py-2.5 font-semibold text-zinc-500">Element</th>
+          <th className="px-4 py-2.5 font-semibold text-zinc-500">{r.element}</th>
           <th className="px-3 py-2.5 text-center font-semibold text-zinc-500">f</th>
           <SortTh mode="importance" sort={sort} onSort={onSort}>
-            <span className="block text-[9px] font-normal leading-tight opacity-60">Expected Recovery By</span>
-            Importance
+            <span className="block text-[9px] font-normal leading-tight opacity-60">{r.expectedRecoveryBy}</span>
+            {r.importance}
           </SortTh>
           <SortTh mode="cost" sort={sort} onSort={onSort}>
-            <span className="block text-[9px] font-normal leading-tight opacity-60">Expected Recovery By</span>
-            Value
+            <span className="block text-[9px] font-normal leading-tight opacity-60">{r.expectedRecoveryBy}</span>
+            {r.value}
           </SortTh>
-          <th className="px-3 py-2.5 text-right font-semibold text-zinc-500">Repair Time</th>
-          <SortTh mode="efficiency" sort={sort} onSort={onSort}>Value / h</SortTh>
+          <th className="px-3 py-2.5 text-right font-semibold text-zinc-500">{r.repairTime}</th>
+          <SortTh mode="efficiency" sort={sort} onSort={onSort}>{r.valuePerHour}</SortTh>
         </tr>
       </thead>
       <tbody>
@@ -280,7 +283,7 @@ function CandidateTable({
             {/* Repair time */}
             <td className="px-3 py-2.5 text-right text-zinc-500">
               {c.expectedRepairTime === undefined ? (
-                <span className="text-orange-400" title="No repair estimate">—</span>
+                <span className="text-orange-400" title={r.noEstimate}>—</span>
               ) : c.expectedRepairTime === 0 ? (
                 "~0h"
               ) : (
@@ -291,9 +294,9 @@ function CandidateTable({
             {/* Value / h */}
             <td className={cn("px-4 py-2.5 text-right", sort === "efficiency" ? "font-semibold text-amber-700 dark:text-amber-400" : "text-zinc-600 dark:text-zinc-300")}>
               {c.valuePerHour === undefined ? (
-                <span className="font-normal text-orange-400" title="No repair estimate">—</span>
+                <span className="font-normal text-orange-400" title={r.noEstimate}>—</span>
               ) : c.valuePerHour === Infinity ? (
-                <span title="Instantaneous repair">∞</span>
+                <span title={r.instantaneous}>∞</span>
               ) : (
                 c.valuePerHour.toFixed(2)
               )}
@@ -320,18 +323,19 @@ function AtRiskTable({
   levelColor: (level: number) => string;
   N: number;
 }) {
+  const r = useMessages().repair;
   return (
     <>
       <p className="px-6 pb-2 text-xs text-zinc-400">
-        Sorted by time remaining (most urgent first). Upstream attribution for deferred drops requires the propagation engine.
+        {r.atRiskNote}
       </p>
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-zinc-100 bg-zinc-50 text-left dark:border-zinc-800 dark:bg-zinc-800/40">
-            <th className="px-4 py-2 font-semibold text-zinc-500">Element</th>
+            <th className="px-4 py-2 font-semibold text-zinc-500">{r.element}</th>
             <th className="px-3 py-2 text-center font-semibold text-zinc-500">f</th>
-            <th className="px-3 py-2 text-right font-semibold text-zinc-500">Time Left ▲</th>
-            <th className="px-3 py-2 text-center font-semibold text-zinc-500">Direct Damage</th>
+            <th className="px-3 py-2 text-right font-semibold text-zinc-500">{r.timeLeft}</th>
+            <th className="px-3 py-2 text-center font-semibold text-zinc-500">{r.directDamage}</th>
           </tr>
         </thead>
         <tbody>
@@ -346,7 +350,7 @@ function AtRiskTable({
                     className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white"
                     style={{ backgroundColor: item.kind === "node" ? brandColor("accent", 500) : brandColor("accent", 700) }}
                   >
-                    {item.kind}
+                    {r.kind[item.kind]}
                   </span>
                   <span className="max-w-[240px] truncate font-medium text-zinc-800 dark:text-zinc-200">
                     {elementLabel(item.id)}
@@ -389,12 +393,13 @@ function AtRiskTable({
 // ---------------------------------------------------------------------------
 
 function EmptyState() {
+  const r = useMessages().repair;
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
       <Wrench size={40} className="mb-4 text-zinc-300 dark:text-zinc-600" />
-      <p className="text-sm font-medium text-zinc-500">Nothing to prioritise</p>
+      <p className="text-sm font-medium text-zinc-500">{r.nothing}</p>
       <p className="mt-1 text-xs text-zinc-400">
-        Apply a hazard and run Propagation to generate repair candidates.
+        {r.nothingHint}
       </p>
     </div>
   );

@@ -23,6 +23,7 @@ import { useConfigStore } from "@/store/config-store";
 import { useUiStore } from "@/store/ui-store";
 import { deriveSituation } from "@/lib/situation";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 type EventType = EventDefinition["type"] | undefined;
 
@@ -52,6 +53,7 @@ export function SituationWindow() {
   const openScorecardSaveDialog = useUiStore((s) => s.openScorecardSaveDialog);
   const getEventById = useConfigStore((s) => s.getEventById);
   const [minimized, setMinimized] = useState(false);
+  const sm = useMessages().canvas.situation;
 
   // Re-render once the full icon cache is ready so a configured Event icon shows.
   const [, forceRender] = React.useReducer((n: number) => n + 1, 0);
@@ -83,13 +85,13 @@ export function SituationWindow() {
     return (
       <button
         onClick={() => setMinimized(false)}
-        title={`Situation — ${combinedLabel}`}
+        title={sm.titleWith(combinedLabel)}
         className="pointer-events-auto absolute right-4 top-4 z-30 flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/95 py-1 pl-1 pr-2.5 shadow-lg backdrop-blur-sm hover:bg-white dark:border-zinc-700 dark:bg-zinc-900/95 dark:hover:bg-zinc-900"
       >
         <span className={cn("flex h-6 w-6 items-center justify-center rounded-full", iconTint(eventType))}>
           <SituationIcon icon={eventDef?.icon} type={eventType} size={13} />
         </span>
-        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Situation</span>
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{sm.title}</span>
         {propagated && <Check size={12} className="text-green-600 dark:text-green-400" />}
       </button>
     );
@@ -100,19 +102,19 @@ export function SituationWindow() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-1.5 dark:border-zinc-800">
         <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-          Situation
+          {sm.title}
         </span>
         <div className="flex items-center gap-0.5">
           <button
             onClick={() => setMinimized(true)}
-            title="Minimise"
+            title={sm.minimise}
             className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
           >
             <Minus size={13} />
           </button>
           <button
             onClick={() => dismissSituation(newestEntry.id)}
-            title="Dismiss"
+            title={sm.dismiss}
             className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
           >
             <X size={13} />
@@ -132,7 +134,7 @@ export function SituationWindow() {
               {combinedLabel}
             </div>
             <div className="text-[10px] uppercase tracking-wide text-zinc-400">
-              {eventEntries.length > 1 ? `${eventEntries.length} Events applied` : "Event applied"}
+              {sm.eventsApplied(eventEntries.length)}
             </div>
           </div>
         </div>
@@ -147,7 +149,7 @@ export function SituationWindow() {
           )}
         >
           {propagated ? <Check size={13} /> : <Circle size={11} />}
-          {propagated ? "Propagation run" : "Propagation not run yet"}
+          {propagated ? sm.propagationRun : sm.propagationNotRun}
         </div>
 
         {/* Save */}
@@ -156,7 +158,7 @@ export function SituationWindow() {
           className="flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-600 px-2 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700"
         >
           <BookMarked size={13} />
-          Save to Scorecard
+          {sm.saveToScorecard}
         </button>
       </div>
     </div>

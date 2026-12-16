@@ -17,6 +17,7 @@ import { useUiStore } from "@/store/ui-store";
 import { expandBoundsForLabels } from "./cascade-node";
 import { brandColor } from "@/lib/brand";
 import { exportBackground, labelScale, withPrintStyle } from "@/lib/canvas-export-style";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,6 +62,7 @@ export function CanvasContextMenu({
   const { getNodes } = useReactFlow();
 
   const pushToast = useUiStore((s) => s.pushToast);
+  const mm = useMessages().canvas.menu;
   const setInspectorOpen = useUiStore((s) => s.setInspectorOpen);
   const printStyle = useUiStore((s) => s.exportPrintStyle);
   const setPrintStyle = useUiStore((s) => s.setExportPrintStyle);
@@ -97,14 +99,14 @@ export function CanvasContextMenu({
     if (!captureFn) return;
     const dataUrl = await captureFn({ print: printStyle });
     if (!dataUrl) {
-      pushToast({ message: "Failed to capture canvas", variant: "error", durationMs: 3000 });
+      pushToast({ message: mm.captureFailed, variant: "error", durationMs: 3000 });
       return;
     }
     const link = document.createElement("a");
     link.download = `${filename}.png`;
     link.href = dataUrl;
     link.click();
-  }, [filename, pushToast, onClose, printStyle]);
+  }, [filename, pushToast, onClose, printStyle, mm]);
 
   const downloadSvg = useCallback(async () => {
     onClose();
@@ -113,7 +115,7 @@ export function CanvasContextMenu({
       const exportOpts = { print: printStyle };
       const nodes = getNodes();
       if (nodes.length === 0) {
-        pushToast({ message: "Nothing to export", variant: "info", durationMs: 2000 });
+        pushToast({ message: mm.nothingToExport, variant: "info", durationMs: 2000 });
         return;
       }
 
@@ -139,7 +141,7 @@ export function CanvasContextMenu({
         containerRef?.current?.querySelector<HTMLElement>(".react-flow__viewport") ??
         document.querySelector<HTMLElement>(".react-flow__viewport");
       if (!viewport) {
-        pushToast({ message: "Nothing to export", variant: "info", durationMs: 2000 });
+        pushToast({ message: mm.nothingToExport, variant: "info", durationMs: 2000 });
         return;
       }
       // Expand the node-box bounds so centered name labels are not clipped;
@@ -172,9 +174,9 @@ export function CanvasContextMenu({
       link.href = dataUrl;
       link.click();
     } catch {
-      pushToast({ message: "SVG export failed — try PNG instead", variant: "error", durationMs: 3000 });
+      pushToast({ message: mm.svgFailed, variant: "error", durationMs: 3000 });
     }
-  }, [getNodes, filename, pushToast, onClose, containerRef, printStyle]);
+  }, [getNodes, filename, pushToast, onClose, containerRef, printStyle, mm]);
 
   // ---------------------------------------------------------------------------
 
@@ -189,33 +191,33 @@ export function CanvasContextMenu({
         className="fixed z-50 min-w-[180px] overflow-hidden rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
         style={{ left: x, top: y }}
       >
-        <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Canvas</p>
+        <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{mm.canvas}</p>
         <MenuItem onClick={selectAllNodes}>
           <BoxSelect size={14} className="shrink-0 text-zinc-500" />
-          Select all nodes
+          {mm.selectAllNodes}
         </MenuItem>
         <MenuItem onClick={selectAllEdges}>
           <Spline size={14} className="shrink-0 text-zinc-500" />
-          Select all edges
+          {mm.selectAllEdges}
         </MenuItem>
         <MenuItem onClick={askLlm}>
           <Bot size={14} className="shrink-0 text-zinc-500" />
-          {selectedCount > 0 ? `Ask an LLM about the ${selectedCount} selected` : "Design with an LLM"}
+          {selectedCount > 0 ? mm.askLlmSelected(selectedCount) : mm.designWithLlm}
         </MenuItem>
         <div className="my-1 border-t border-zinc-100 dark:border-zinc-800" />
-        <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Export</p>
+        <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{mm.export}</p>
         <MenuItem onClick={downloadSvg}>
           <FileCode size={14} className="shrink-0 text-zinc-500" />
-          Download SVG
+          {mm.downloadSvg}
         </MenuItem>
         <MenuItem onClick={downloadPng}>
           <ImageDown size={14} className="shrink-0 text-zinc-500" />
-          Download PNG
+          {mm.downloadPng}
         </MenuItem>
         {/* A toggle: the menu stays open so the download can follow. */}
         <MenuItem onClick={() => setPrintStyle(!printStyle)}>
           <Printer size={14} className="shrink-0 text-zinc-500" />
-          <span className="flex-1">Print style</span>
+          <span className="flex-1">{mm.printStyle}</span>
           {printStyle && <Check size={14} className="shrink-0 text-accent" />}
         </MenuItem>
       </div>

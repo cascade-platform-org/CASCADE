@@ -34,6 +34,7 @@ import { propagateSnapshot } from "@/lib/propagation-call";
 import { passTime, temporalJumpId } from "@/lib/event-application";
 import { deriveSituation, situationSnapshots, situationEventIds } from "@/lib/situation";
 import type { GraphSnapshot, PropagationScorecardEntry } from "@/lib/schemas/network";
+import { useMessages } from "@/lib/i18n";
 
 
 // ---------------------------------------------------------------------------
@@ -65,6 +66,7 @@ export function SaveScorecardDialog({
   const pushToast = useUiStore((s) => s.pushToast);
   // Shared Operativity weighting (same setting the Scorecard panel exposes).
   const oiWeightAttr = useAnalysisStore((s) => s.oiWeightAttr);
+  const sc = useMessages().scorecard;
 
   const n = config.functionality_scale.length;
 
@@ -141,7 +143,7 @@ export function SaveScorecardDialog({
       const result = (await propagateSnapshot(before)).snapshot;
       setAfter(result);
     } catch (err) {
-      setEphemeralError(err instanceof Error ? err.message : "Propagation failed.");
+      setEphemeralError(err instanceof Error ? err.message : sc.propagationFailed);
     } finally {
       setEphemeralPropagating(false);
     }
@@ -207,10 +209,10 @@ export function SaveScorecardDialog({
       };
 
       addScorecardEntry(entry);
-      pushToast({ message: `"${entry.label}" saved to Scorecard.`, variant: "success", durationMs: 3000 });
+      pushToast({ message: sc.savedTo(entry.label), variant: "success", durationMs: 3000 });
       onClose();
     } catch (err) {
-      pushToast({ message: `Failed to save — ${err instanceof Error ? err.message : "unexpected error"}`, variant: "error", durationMs: 4000 });
+      pushToast({ message: sc.saveFailed(err instanceof Error ? err.message : sc.unexpected), variant: "error", durationMs: 4000 });
     } finally {
       setSaving(false);
     }
@@ -230,7 +232,7 @@ export function SaveScorecardDialog({
         <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <div className="flex items-center gap-2">
             <BookMarked size={17} className="text-blue-600" />
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Save to Scorecard</h2>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{sc.saveTitle}</h2>
           </div>
           <button
             onClick={onClose}
@@ -247,7 +249,7 @@ export function SaveScorecardDialog({
             <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800/40 dark:bg-amber-900/20">
               <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <p className="text-sm text-amber-700 dark:text-amber-400">
-                An entry with the same pre-propagation state already exists. Saving again would create a duplicate.
+                {sc.duplicate}
               </p>
             </div>
           )}
@@ -255,7 +257,7 @@ export function SaveScorecardDialog({
           {/* Label */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Label
+              {sc.label}
             </label>
             <input
               autoFocus
@@ -263,37 +265,37 @@ export function SaveScorecardDialog({
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") onClose(); }}
-              placeholder="e.g. Flood scenario — Day 0"
+              placeholder={sc.labelPlaceholder}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
           </div>
 
           {/* Operativity preview */}
           <div>
-            <p className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">Operativity Score preview</p>
+            <p className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{sc.preview}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <ScoreCard label="Before" score={scoreBefore} config={config} />
+              <ScoreCard label={sc.before} score={scoreBefore} config={config} />
               {scoreAfter !== null && (
                 <>
                   <span className="text-zinc-400">→</span>
-                  <ScoreCard label="After Propagation" score={scoreAfter} config={config} />
+                  <ScoreCard label={sc.afterPropagation} score={scoreAfter} config={config} />
                 </>
               )}
               {scoreAfter === null && (
                 <span className="text-xs text-zinc-400 italic">
-                  No Propagation run yet.
+                  {sc.noRunYet}
                 </span>
               )}
               {scoreAfter !== null && Math.abs(scoreAfter - scoreBefore) < 0.01 && (
                 <span className="text-xs text-amber-500 italic">
-                  Propagation made no changes — canvas may already be fully degraded. Try Reset first.
+                  {sc.noChanges}
                 </span>
               )}
               {/* Ephemeral propagation — runs against the engine without modifying the live canvas */}
               <button
                 onClick={handleEphemeralPropagate}
                 disabled={ephemeralPropagating}
-                title="Run a propagation for this Scorecard entry only — does not affect the canvas"
+                title={sc.ephemeralTitle}
                 className={cn(
                   "ml-auto flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                   ephemeralPropagating
@@ -304,7 +306,7 @@ export function SaveScorecardDialog({
                 {ephemeralPropagating
                   ? <Loader2 size={12} className="animate-spin" />
                   : <Play size={12} />}
-                {ephemeralPropagating ? "Running…" : after ? "Re-run Propagation" : "Run Propagation"}
+                {ephemeralPropagating ? sc.running : after ? sc.rerun : sc.runPropagation}
               </button>
             </div>
             {ephemeralError && (
@@ -317,12 +319,11 @@ export function SaveScorecardDialog({
             <div className="flex items-center gap-2 mb-2">
               <Clock size={14} className="text-zinc-400" />
               <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Temporal Jump (optional)
+                {sc.jumpOptional}
               </span>
             </div>
             <p className="mb-2 text-xs text-zinc-400">
-              Preview the state after advancing simulated time. Applies functionality_time countdown math
-              locally — no Propagation is called; cascading effects are not computed.
+              {sc.jumpNote}
             </p>
             <div className="flex items-center gap-2">
               <input
@@ -331,7 +332,7 @@ export function SaveScorecardDialog({
                 step={1}
                 value={temporalHours}
                 onChange={(e) => setTemporalHours(e.target.value)}
-                placeholder="hours"
+                placeholder={sc.hours}
                 className={cn(
                   "w-28 rounded-lg border px-3 py-2 text-sm focus:outline-none dark:bg-zinc-800 dark:text-zinc-100",
                   !temporalValid
@@ -347,7 +348,7 @@ export function SaveScorecardDialog({
               )}
             </div>
             {!temporalValid && (
-              <p className="mt-1 text-xs text-red-500">Must be a whole number greater than 0.</p>
+              <p className="mt-1 text-xs text-red-500">{sc.wholeNumber}</p>
             )}
           </div>
         </div>
@@ -358,7 +359,7 @@ export function SaveScorecardDialog({
             onClick={onClose}
             className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
           >
-            Cancel
+            {sc.cancel}
           </button>
           <button
             onClick={handleSave}
@@ -371,7 +372,7 @@ export function SaveScorecardDialog({
             )}
           >
             <Check size={14} />
-            {saving ? "Saving…" : "Save entry"}
+            {saving ? sc.saving : sc.saveEntry}
           </button>
         </div>
       </div>

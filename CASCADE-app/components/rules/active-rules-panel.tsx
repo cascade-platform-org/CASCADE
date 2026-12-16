@@ -58,6 +58,7 @@ import {
   type RuleSuggestionCtx,
 } from "@/lib/rule-suggestions";
 import type { Node, Edge } from "@/lib/schemas/network";
+import { useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -114,6 +115,7 @@ function RuleTextArea({
 
   const [popupItems, setPopupItems] = useState<string[]>([]);
   const [ctxHint, setCtxHint] = useState<string>("");
+  const r = useMessages().rules;
   const [activeIdx, setActiveIdx] = useState(0);
   const [wordStart, setWordStart] = useState(0);
 
@@ -207,8 +209,8 @@ function RuleTextArea({
         <div className="absolute left-0 top-full z-50 mt-0.5 w-full rounded border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
           {/* Context hint */}
           <div className="border-b border-zinc-100 px-2 py-0.5 text-[10px] text-zinc-400 dark:border-zinc-800">
-            expecting: <span className="font-medium text-zinc-500 dark:text-zinc-300">{ctxHint}</span>
-            <span className="float-right">Tab to complete · ↑↓ to navigate</span>
+            {r.expecting} <span className="font-medium text-zinc-500 dark:text-zinc-300">{ctxHint}</span>
+            <span className="float-right">{r.completeHint}</span>
           </div>
 
           <ul className="max-h-64 overflow-y-auto py-0.5">
@@ -288,6 +290,7 @@ export function ActiveRulesPanel() {
   // auto-detection from rule text will not overwrite the manual choice.
   const [targetManuallySet, setTargetManuallySet] = useState(false);
   const addTextRef = useRef<HTMLTextAreaElement>(null);
+  const r = useMessages().rules;
 
   // ── Canvas scope ──────────────────────────────────────────────────────────
   // Which Canvas's rules this panel is showing. Defaults to the one the user is
@@ -544,8 +547,8 @@ export function ActiveRulesPanel() {
     : null;
   const scopeLabel =
     scope === ALL_CANVASES
-      ? "all canvases"
-      : (allCanvasesMap[scope]?.label ?? "this canvas");
+      ? r.allCanvasesScope
+      : (allCanvasesMap[scope]?.label ?? r.thisCanvas);
 
   // ---------------------------------------------------------------------------
   // Render
@@ -555,7 +558,7 @@ export function ActiveRulesPanel() {
     <FloatingWindow
       open
       onClose={closeActiveRulesPanel}
-      title="Active Rules"
+      title={r.title}
       icon={<ScrollText size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />}
       flyToOnClose={RULES_ANCHOR_ID}
       storageKey="cascade.rules.window"
@@ -569,7 +572,7 @@ export function ActiveRulesPanel() {
           <select
             value={scope}
             onChange={(e) => setScopeCanvasId(e.target.value)}
-            title="Which canvas's rules to show"
+            title={r.scopeTitle}
             className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs font-medium text-zinc-700 focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           >
             {canvasOrder.map((id) => {
@@ -581,19 +584,19 @@ export function ActiveRulesPanel() {
                 </option>
               );
             })}
-            <option value={ALL_CANVASES}>All canvases</option>
+            <option value={ALL_CANVASES}>{r.allCanvases}</option>
           </select>
           <span className="text-xs text-zinc-400">
-            {ruleEntries.length} rule{ruleEntries.length !== 1 ? "s" : ""}
+            {r.count(ruleEntries.length)}
           </span>
           <button
             id={RULES_MANUAL_ANCHOR_ID}
             onClick={toggleRulesManualPanel}
             className="flex items-center gap-1.5 rounded-md border border-zinc-200 px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-800 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            title="Open the rule-writing manual"
+            title={r.manualTitle}
           >
             <BookOpen size={14} />
-            Manual
+            {r.manual}
           </button>
         </>
       }
@@ -603,7 +606,7 @@ export function ActiveRulesPanel() {
         <div className="flex-1 overflow-y-auto p-3">
           {ruleEntries.length === 0 && !addingRule ? (
             <p className="py-6 text-center text-xs text-zinc-400 italic">
-              No rules defined on any element in {scopeLabel}.
+              {r.none(scopeLabel)}
             </p>
           ) : (
             <div className="space-y-2">
@@ -620,7 +623,7 @@ export function ActiveRulesPanel() {
                     {/* Enable / disable toggle */}
                     <button
                       onClick={() => toggleRule(entry)}
-                      title={disabled ? "Enable rule" : "Disable rule"}
+                      title={disabled ? r.enable : r.disable}
                       className={cn(
                         "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
                         disabled
@@ -645,7 +648,7 @@ export function ActiveRulesPanel() {
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex items-center gap-1.5">
                         <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                          {entry.elementType}
+                          {r.kind[entry.elementType]}
                         </span>
                         <span className="truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">
                           {entry.elementLabel}
@@ -679,20 +682,20 @@ export function ActiveRulesPanel() {
                               onClick={() => commitEdit(entry)}
                               className="text-xs font-medium text-blue-600 hover:text-blue-800"
                             >
-                              Save
+                              {r.save}
                             </button>
                             <button
                               onClick={() => setEditingKey(null)}
                               className="text-xs text-zinc-400 hover:text-zinc-600"
                             >
-                              Cancel
+                              {r.cancel}
                             </button>
                           </div>
                         </div>
                       ) : (
                         <code
                           onClick={() => startEdit(entry)}
-                          title="Click to edit"
+                          title={r.clickToEdit}
                           className={cn(
                             "block cursor-text whitespace-pre-wrap break-all font-mono text-xs text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200",
                             disabled && "opacity-40",
@@ -700,7 +703,7 @@ export function ActiveRulesPanel() {
                         >
                           {ruleBody(entry.rule) || (
                             <span className="italic text-zinc-300">
-                              empty rule
+                              {r.empty}
                             </span>
                           )}
                         </code>
@@ -714,11 +717,11 @@ export function ActiveRulesPanel() {
                           onClick={() => showInInspector(entry)}
                           className="text-xs text-blue-500 hover:text-blue-700"
                         >
-                          Show ↗
+                          {r.show}
                         </button>
                         <button
                           onClick={() => deleteRule(entry)}
-                          title="Delete rule"
+                          title={r.delete}
                           className="text-zinc-300 hover:text-red-500"
                         >
                           <Trash2 size={12} />
@@ -739,7 +742,7 @@ export function ActiveRulesPanel() {
               {/* Target element — auto-detected or manually overridden */}
               <div className="flex items-center gap-2">
                 <span className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
-                  Target:
+                  {r.target}
                 </span>
 
                 {targetOption && targetSource !== "manual" ? (
@@ -760,9 +763,9 @@ export function ActiveRulesPanel() {
                           : "bg-blue-200 dark:bg-blue-800",
                       )}
                     >
-                      {targetSource === "rule" ? "from rule" : "selected"}
+                      {targetSource === "rule" ? r.fromRule : r.selected}
                     </span>
-                    {targetOption.kind === "node" ? "node" : "edge"}&nbsp;·&nbsp;
+                    {r.kind[targetOption.kind]}&nbsp;·&nbsp;
                     <span className="font-semibold">{targetOption.label}</span>
                     <button
                       onClick={() => {
@@ -770,7 +773,7 @@ export function ActiveRulesPanel() {
                         setTargetId("");
                       }}
                       className="ml-1 opacity-60 hover:opacity-100"
-                      title="Override target manually"
+                      title={r.overrideTitle}
                     >
                       ×
                     </button>
@@ -785,7 +788,7 @@ export function ActiveRulesPanel() {
                     }}
                     className="flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                   >
-                    <option value="">— pick a node or edge —</option>
+                    <option value="">{r.pick}</option>
                     {scope === ALL_CANVASES
                       ? canvasOrder.map((cid) => {
                           const canvas = allCanvasesMap[cid];
@@ -820,7 +823,7 @@ export function ActiveRulesPanel() {
                         })
                       : <>
                           {nodes.length > 0 && (
-                            <optgroup label="Nodes">
+                            <optgroup label={r.nodes}>
                               {(nodes as Node[]).map((n) => (
                                 <option key={n.id} value={n.id}>
                                   {n.label ?? n.id}
@@ -829,7 +832,7 @@ export function ActiveRulesPanel() {
                             </optgroup>
                           )}
                           {edges.length > 0 && (
-                            <optgroup label="Edges">
+                            <optgroup label={r.edges}>
                               {(edges as Edge[]).map((e) => (
                                 <option key={e.id} value={e.id}>
                                   {(nodes as Node[]).find((n) => n.id === e.source)?.label ?? e.source}{" "}
@@ -857,28 +860,28 @@ export function ActiveRulesPanel() {
                     saveNewRule();
                   }
                 }}
-                placeholder="e.g. if pump is critical then tank is critical"
+                placeholder={r.placeholder}
                 getSuggestions={getSuggestions}
                 className="w-full resize-none rounded border border-zinc-200 px-2 py-1.5 font-mono text-xs focus:border-blue-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
 
               <div className="flex items-center justify-between">
                 <p className="text-[11px] text-zinc-400">
-                  Tab · ↑↓ to navigate suggestions · Shift+Enter for new line
+                  {r.addHint}
                 </p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setAddingRule(false)}
                     className="text-xs text-zinc-400 hover:text-zinc-600"
                   >
-                    Cancel
+                    {r.cancel}
                   </button>
                   <button
                     onClick={saveNewRule}
                     disabled={!newRuleText.trim() || !targetId}
                     className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40"
                   >
-                    Add rule
+                    {r.add}
                   </button>
                 </div>
               </div>
@@ -890,7 +893,7 @@ export function ActiveRulesPanel() {
               className="flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 disabled:opacity-40 dark:text-blue-400"
             >
               <Plus size={13} />
-              Add rule
+              {r.add}
             </button>
           )}
         </div>

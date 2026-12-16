@@ -423,9 +423,8 @@ lost — so several weightings can be tried on one expensive run.
 
 Scores are painted onto the elements as soon as the metric finishes. The canvas
 legend swaps its Functionality scale for the metric's own key, because the
-colours no longer mean Functionality. The overlay stays until **Clear heatmap**
-or a Reset; closing the Analysis window leaves it alone, and the Analyse button
-carries a dot while a heatmap is live.
+colours no longer mean Functionality. **Clear heatmap**, a Reset, or closing the
+Analysis window brings back the usual Functionality colours.
 
 After a Shapley run, **Export Shapley values (JSON)** saves one φ̂ per element
 plus the seed the run used, so the same estimate can be replayed later.
@@ -451,9 +450,12 @@ cloud saves, and deleting a cloud save does not touch the computer.
 **Auto-save** (Cloud tab) keeps one spare copy that updates as you work. It never
 replaces one of the 10 cloud saves. Switching it off deletes it.
 
+The **AI** menu in the Topbar holds the three windows that work with an LLM or
+an agent: **LLM Design** (§7.1), **Expectations** (§7.2) and **Agent** (§7.3).
+
 ### 7.1 LLM Design
 
-**LLM Design** in the Topbar, beside Help, shows everything the project and its configuration
+**AI → LLM Design** in the Topbar shows everything the project and its configuration
 save as a tree, each part as JSON you can edit by hand or with an LLM:
 
 - **Project** — Project info, Canvases, Nodes and Edges (each grouped by the
@@ -512,7 +514,7 @@ checked.
 
 ### 7.2 Expectations
 
-**Expectations** in the Topbar holds what you know your system does, in your own
+**AI → Expectations** in the Topbar holds what you know your system does, in your own
 words, each with a check the app runs against the model: *"if the grid fails,
 the hospital runs 8 hours on its generators, then stops"*, *"the June payout is
 about half the January balance"*. A model that passes the Expectations you
@@ -539,7 +541,7 @@ Results last for the session and are not saved with the project.
 
 An agent (Claude Code, Claude Desktop, an LLM running on your machine or on a
 server you trust) can work in your open project with you: interview you, write
-your Expectations, build the model, run it and explain what it finds. **Agent**
+your Expectations, build the model, run it and explain what it finds. **AI → Agent**
 in the Topbar is where you stay in charge of it.
 
 - **Your project is yours.** The agent reads the model and runs scenarios,
@@ -816,3 +818,6 @@ Single letters, no modifier.
 | `E` | Add edge                                    |
 | `H` | Pan (drag the canvas)                       |
 | `F` | Fit the whole network on screen             |
+
+**IT · EN**, at the right of the Topbar, switches the interface between Italian
+and English. The model, its rules and the files it saves stay as written.

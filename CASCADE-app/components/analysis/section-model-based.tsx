@@ -40,6 +40,7 @@ import {
 import { scoresToResult } from "@/lib/topological-analysis";
 import type { GraphSnapshot } from "@/lib/schemas/network";
 import { cn } from "@/lib/utils";
+import { getMessages, useMessages } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Adapters between the estimators and the app
@@ -50,20 +51,8 @@ import { cn } from "@/lib/utils";
 // ---------------------------------------------------------------------------
 
 /** The two model-based Analysis Metrics, named once for the selector and the legend. */
-const MODEL_METRICS = [
-  {
-    id: "vitality" as const,
-    label: "Vitality Centrality",
-    description:
-      "Drop in Operativity Score when each element fails (driven to the worst level). Requires one engine call per element.",
-  },
-  {
-    id: "shapley" as const,
-    label: "Shapley Values",
-    description:
-      "Fair attribution of network value. Monte Carlo approximation — many engine calls.",
-  },
-];
+/** Name and description come from the messages (`analysis.vitality`, `analysis.shapley`). */
+const MODEL_METRICS = ["vitality", "shapley"] as const;
 
 /**
  * Adapter: score a Scenario with `failed` Elements driven to Functionality 1.
@@ -117,11 +106,8 @@ async function saveWorstCoalitions(
   baseline: GraphSnapshot,
   ctx: PropagationContext,
 ) {
-  const labels: Record<number, string> = {
-    1: "Neuralgic single",
-    2: "Neuralgic pair",
-    3: "Neuralgic triplet",
-  };
+  // Scorecard entry labels are saved data: they take the language the run was in.
+  const labels = getMessages().analysis.neuralgic;
 
   for (const size of [1, 2, 3]) {
     const worst = worstCoalitions[size];
@@ -164,10 +150,11 @@ function WorstCoalitionsPanel({
   // endpoint is outside the scope but still has to be named.
   const allNodes = useCanvasStore((s) => s.nodes);
   const naming = { nodes: allNodes, edges };
+  const an = useMessages().analysis;
   const rows = [
-    { label: "Worst single", entry: worst.single },
-    { label: "Worst pair",   entry: worst.pair },
-    { label: "Worst triplet", entry: worst.triple },
+    { label: an.worst.single, entry: worst.single },
+    { label: an.worst.pair,   entry: worst.pair },
+    { label: an.worst.triple, entry: worst.triple },
   ].filter((r) => r.entry !== null) as { label: string; entry: { ids: string[]; loss: number } }[];
 
   if (rows.length === 0) return null;
@@ -175,7 +162,7 @@ function WorstCoalitionsPanel({
   return (
     <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
       <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-        Neuralgic Coalitions
+        {an.neuralgicCoalitions}
       </p>
       {rows.map(({ label, entry }) => (
         <div key={label} className="space-y-0.5">
@@ -184,7 +171,7 @@ function WorstCoalitionsPanel({
             {entry.ids.map((id) => elementLabel(naming, id, " → ")).join(", ")}
           </p>
           <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-            OI loss: {(entry.loss * 100).toFixed(1)}%
+            {an.oiLoss((entry.loss * 100).toFixed(1))}
           </p>
         </div>
       ))}
@@ -211,6 +198,8 @@ export function SectionModelBased() {
   const blocked = usePropagationGate();
   const pushToast = useUiStore((s) => s.pushToast);
   const n = useConfigStore(selectN);
+  const msgs = useMessages();
+  const an = msgs.analysis;
 
   const cancelRef = useRef(false);
   const [wallSecs, setWallSecs] = useState<number | null>(null);
@@ -413,7 +402,7 @@ export function SectionModelBased() {
       setProgress(null);
       setWallSecs(null);
       pushToast({
-        message: err instanceof Error ? err.message : "Analysis failed.",
+        message: err instanceof Error ? err.message : an.analysisFailed,
         variant: "error",
       });
     }
@@ -515,7 +504,7 @@ export function SectionModelBased() {
       {/* OI weight selector. Changing it re-scores the standing result from the
           run's cached outcomes — no engine calls, so the result stays put. */}
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="shrink-0 text-zinc-500">OI node weight</span>
+        <span className="shrink-0 text-zinc-500">{an.oiNodeWeight}</span>
         <div className="flex items-center gap-1.5">
           {reweighting && <RefreshCw size={11} className="animate-spin text-blue-500" />}
           <select
@@ -524,8 +513,8 @@ export function SectionModelBased() {
             disabled={isRunning}
             title={
               reweightBasis
-                ? "Re-scores the result already computed — no new engine calls"
-                : "Weighting used for the Operativity Index"
+                ? an.rescoreTitle
+                : an.weightingTitle
             }
             className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-xs text-zinc-700 focus:outline-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
           >
@@ -538,7 +527,7 @@ export function SectionModelBased() {
 
       {/* Metric selector */}
       <div className="space-y-1">
-        {MODEL_METRICS.map((m) => (
+        {MODEL_METRICS.map((id) => ({ id, ...an[id] })).map((m) => (
           <button
             key={m.id}
             onClick={() => { setActiveMetric(m.id); setResult(null); setExportDoc(null); }}
@@ -562,11 +551,11 @@ export function SectionModelBased() {
       {/* Shapley params */}
       {activeMetric === "shapley" && (
         <div className="space-y-2 rounded-lg border border-zinc-100 p-3 dark:border-zinc-800">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Parameters</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{an.parameters}</p>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-              <span>Permutations (M)</span>
+              <span>{an.permutations}</span>
               <input
                 type="number" min={10} max={100000} step={10}
                 value={shapleyParams.samples}
@@ -575,15 +564,13 @@ export function SectionModelBased() {
               />
             </div>
             <p className="text-[10px] leading-snug text-zinc-400">
-              Random failure orders to draw. Each one fails the first k_max elements in
-              turn and credits each with the Operativity it destroyed on entry. More
-              permutations = less noise, proportionally more engine calls.
+              {an.permutationsHint}
               {(() => {
                 const el = getElements();
                 const nEl = Object.keys(el.nodes).length + (shapleyParams.nodesOnly ? 0 : Object.keys(el.edges).length);
                 const maxT = maxUsefulSamples(nEl, shapleyParams.kMax);
                 return maxT <= 1e6
-                  ? <> Past ≈{maxT.toLocaleString()} nearly every draw repeats a coalition already evaluated.</>
+                  ? <>{an.pastRepeats(maxT.toLocaleString())}</>
                   : null;
               })()}
             </p>
@@ -591,7 +578,7 @@ export function SectionModelBased() {
 
           <div className="space-y-1">
             <label className="flex items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-              <span>Coalition size (k_max)</span>
+              <span>{an.coalitionSize}</span>
               <input
                 type="number" min={1} max={20}
                 value={shapleyParams.kMax}
@@ -600,16 +587,13 @@ export function SectionModelBased() {
               />
             </label>
             <p className="text-[10px] leading-snug text-zinc-400">
-              How many simultaneous failures each permutation explores. Truncation is
-              what makes the analysis affordable, and it lowers every value: an element
-              is credited only when it falls within the first k_max, so scores rank
-              elements against each other rather than measuring their full share.
+              {an.coalitionSizeHint}
             </p>
           </div>
 
           <div className="space-y-1">
             <label className="flex items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-              <span>Max time (s)</span>
+              <span>{an.maxTime}</span>
               <input
                 type="number" min={5} max={600}
                 value={shapleyParams.maxTimeSecs}
@@ -618,17 +602,16 @@ export function SectionModelBased() {
               />
             </label>
             <p className="text-[10px] leading-snug text-zinc-400">
-              Wall-clock budget. The run stops between permutations and reports what it
-              has, averaged over the permutations actually drawn.
+              {an.maxTimeHint}
             </p>
           </div>
           <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             <input type="checkbox" checked={shapleyParams.nodesOnly} onChange={(e) => setShapleyParams({ nodesOnly: e.target.checked })} />
-            Nodes only (faster)
+            {an.nodesOnly}
           </label>
           <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             <input type="checkbox" checked={shapleyParams.saveWorstToScorecard} onChange={(e) => setShapleyParams({ saveWorstToScorecard: e.target.checked })} />
-            Save worst single / pair / triplet to scorecard
+            {an.saveWorst}
           </label>
         </div>
       )}
@@ -636,12 +619,12 @@ export function SectionModelBased() {
       {/* Cost warning */}
       {blocked && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-700 dark:border-amber-900 dark:bg-amber-900/20 dark:text-amber-400">
-          Model-based analysis requires the propagation engine. {blocked}
+          {an.needsEngine} {blocked}
         </div>
       )}
       {!blocked && !isRunning && (
         <p className="text-[10px] text-zinc-400">
-          Will make ~{totalCalls} engine calls.
+          {an.engineCalls(totalCalls)}
         </p>
       )}
 
@@ -653,17 +636,17 @@ export function SectionModelBased() {
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
           <Zap size={13} />
-          Compute {activeMetric === "vitality" ? "Vitality" : "Shapley Values"}
+          {an.compute(an[activeMetric === "vitality" ? "vitality" : "shapley"].label)}
         </button>
       ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="flex items-center gap-1">
               <RefreshCw size={11} className="animate-spin" />
-              {progress.completed}/{progress.total} calls
+              {an.callsProgress(progress.completed, progress.total)}
             </span>
             {wallSecs != null && estRemaining != null && (
-              <span>~{estRemaining}s remaining</span>
+              <span>{an.remaining(estRemaining)}</span>
             )}
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
@@ -678,7 +661,7 @@ export function SectionModelBased() {
             onClick={() => { cancelRef.current = true; }}
             className="flex w-full items-center justify-center gap-1 rounded-lg border border-red-200 py-1 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400"
           >
-            <X size={11} /> Cancel
+            <X size={11} /> {an.cancel}
           </button>
         </div>
       )}
@@ -686,7 +669,7 @@ export function SectionModelBased() {
       {result && (
         <div className="space-y-4">
           <HeatmapControls
-            title={MODEL_METRICS.find((m) => m.id === result.metric)?.label ?? result.metric}
+            title={result.metric === "vitality" || result.metric === "shapley" ? an[result.metric].label : result.metric}
             result={result}
           />
           <ResultsList result={result} />
@@ -700,7 +683,7 @@ export function SectionModelBased() {
           className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
           <Download size={13} />
-          Export Shapley values (JSON)
+          {an.exportShapley}
         </button>
       )}
 

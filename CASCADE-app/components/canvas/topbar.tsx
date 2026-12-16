@@ -9,14 +9,14 @@ import { useCanvasStore, selectOrderedCanvases } from "@/store/canvas-store";
 import { useNetworkStore } from "@/store/network-store";
 import { useConfigStore } from "@/store/config-store";
 import { HELP_ANCHOR_ID, SCORECARD_ANCHOR_ID } from "@/lib/ui-anchors";
-import { ModelTextControl } from "@/components/model-text/model-text-window";
-import { ExpectationsControl } from "@/components/expectations/expectations-window";
-import { AgentControl } from "@/components/agent/agent-window";
+import { AiMenu } from "@/components/canvas/ai-menu";
 import { useUiStore } from "@/store/ui-store";
 import { nanoid } from "nanoid";
 import type { Canvas } from "@/lib/schemas/network";
 import { CANVAS_PALETTE } from "@/lib/colors";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/ui/language-switch";
 
 // ---------------------------------------------------------------------------
 // Canvas colors for + Canvas popover
@@ -26,12 +26,13 @@ import { brandColor } from "@/lib/brand";
 // Topbar
 // ---------------------------------------------------------------------------
 
-/** The Topbar's text buttons that open a window (LLM Design, Agent, Expectations). */
+/** The Topbar's "AI" menu button (LLM Design, Agent, Expectations). */
 const TEXT_BUTTON =
   "flex items-center gap-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200";
 
 export function Topbar() {
   const hasUnsavedChanges = useUiStore((s) => s.hasUnsavedChanges);
+  const m = useMessages();
 
   return (
     <header className="flex h-11 shrink-0 items-center border-b border-zinc-200 bg-white px-3 dark:border-zinc-800 dark:bg-zinc-900">
@@ -65,7 +66,7 @@ export function Topbar() {
         {/* "Help" + HelpCircle, distinct from the Active Rules panel's
             BookOpen "Manual" button, which opens the rule-grammar window. */}
         <TopbarIconButton
-          label="Help"
+          label={m.topbar.help}
           dataTour="help"
           id={HELP_ANCHOR_ID}
           onClick={() => useUiStore.getState().toggleUserManualPanel()}
@@ -73,17 +74,11 @@ export function Topbar() {
           <HelpCircle size={15} />
         </TopbarIconButton>
 
-        {/* LLM Design: everything the project saves, edited as JSON with an LLM (ADR-0022) */}
-        <ModelTextControl buttonClassName={TEXT_BUTTON} />
-
-        {/* Agent: Proposals to review, the Agent Bridge and the Agent Kit (ADR-0024) */}
-        <AgentControl buttonClassName={TEXT_BUTTON} />
-
-        {/* Expectations: what the person knows, checked against the model (ADR-0023) */}
-        <ExpectationsControl buttonClassName={TEXT_BUTTON} />
+        {/* AI: LLM Design (ADR-0022), Agent (ADR-0024) and Expectations (ADR-0023), one menu */}
+        <AiMenu buttonClassName={TEXT_BUTTON} />
 
         <TopbarIconButton
-          label="Config"
+          label={m.topbar.config}
           dataTour="config"
           onClick={() => useUiStore.getState().openConfigModal()}
         >
@@ -91,7 +86,7 @@ export function Topbar() {
         </TopbarIconButton>
 
         <TopbarIconButton
-          label="Scorecard"
+          label={m.topbar.scorecard}
           dataTour="scorecard"
           id={SCORECARD_ANCHOR_ID}
           onClick={() => useUiStore.getState().toggleScorecardPanel()}
@@ -100,7 +95,7 @@ export function Topbar() {
         </TopbarIconButton>
 
         <TopbarIconButton
-          label="Repair"
+          label={m.topbar.repair}
           dataTour="repair"
           onClick={() => useUiStore.getState().toggleInterventionPanel()}
         >
@@ -108,7 +103,7 @@ export function Topbar() {
         </TopbarIconButton>
 
         <TopbarIconButton
-          label="File"
+          label={m.topbar.file}
           dataTour="file"
           onClick={() => useUiStore.getState().toggleFileIoPanel()}
         >
@@ -119,6 +114,8 @@ export function Topbar() {
             )}
           </div>
         </TopbarIconButton>
+
+        <LanguageSwitch className="mx-1" />
 
         <UserButton />
       </div>
@@ -136,6 +133,7 @@ function ProjectNameEditor() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const m = useMessages();
 
   function startEdit() {
     setDraft(projectName);
@@ -146,7 +144,7 @@ function ProjectNameEditor() {
   function commit() {
     setEditing(false);
     const trimmed = draft.trim();
-    setProjectMeta({ name: trimmed || "Untitled Project" });
+    setProjectMeta({ name: trimmed || m.common.untitledProject });
   }
 
   if (editing) {
@@ -169,7 +167,7 @@ function ProjectNameEditor() {
   return (
     <button
       onClick={startEdit}
-      title={`${projectName} — click to rename`}
+      title={m.topbar.clickToRename(projectName)}
       className="flex min-w-0 max-w-[11rem] shrink items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
     >
       {/* A long name is cut short so the Canvas tabs keep their room; the title shows it whole. */}
@@ -189,6 +187,7 @@ function GlobalViewTab() {
   const globalViewLayout = useUiStore((s) => s.globalViewLayout);
   const setGlobalViewLayout = useUiStore((s) => s.setGlobalViewLayout);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const m = useMessages();
 
   function activate() {
     setGlobalViewActive(true);
@@ -212,7 +211,7 @@ function GlobalViewTab() {
         data-tour="global-view"
         onClick={activate}
         onContextMenu={handleContextMenu}
-        title="Global view — all canvases together (right-click for options)"
+        title={m.topbar.allTabTitle}
         className={cn(
           "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm select-none transition-colors",
           globalViewActive
@@ -221,7 +220,7 @@ function GlobalViewTab() {
         )}
       >
         <Layers size={13} />
-        <span>All</span>
+        <span>{m.topbar.allTab}</span>
       </button>
 
       {contextMenu && (
@@ -232,19 +231,19 @@ function GlobalViewTab() {
             style={{ top: contextMenu.y, left: contextMenu.x }}
           >
             <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-              View mode
+              {m.topbar.viewMode}
             </p>
             <MenuItem
               onClick={() => { setGlobalViewLayout("merged"); closeMenu(); }}
               className={globalViewLayout === "merged" ? "font-semibold text-blue-600 dark:text-blue-400" : ""}
             >
-              Merged (default)
+              {m.topbar.merged}
             </MenuItem>
             <MenuItem
               onClick={() => { setGlobalViewLayout("grouped"); closeMenu(); }}
               className={globalViewLayout === "grouped" ? "font-semibold text-blue-600 dark:text-blue-400" : ""}
             >
-              Grouped (read-only)
+              {m.topbar.grouped}
             </MenuItem>
 
           </div>
@@ -434,10 +433,7 @@ function CanvasTab({ canvas, active, onActivate, onDragStart, onDrop }: CanvasTa
  * hue change in globals.css moves them with everything else. Positions, not
  * colour names: "Yellow" stops being true the moment the palette shifts.
  */
-const CONTEXT_COLORS = CANVAS_PALETTE.map((value, i) => ({
-  label: `Colour ${i + 1}`,
-  value,
-}));
+const CONTEXT_COLORS = CANVAS_PALETTE.map((value, i) => ({ n: i + 1, value }));
 
 interface CanvasContextMenuProps {
   x: number;
@@ -458,6 +454,7 @@ function CanvasContextMenu({
 }: CanvasContextMenuProps) {
   const [colorOpen, setColorOpen] = useState(false);
   const [gtOpen, setGtOpen] = useState(false);
+  const m = useMessages();
 
   return (
     <>
@@ -468,12 +465,12 @@ function CanvasContextMenu({
         className="fixed z-50 min-w-[160px] rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
         style={{ top: y, left: x }}
       >
-        <MenuItem onClick={onRename}>Rename</MenuItem>
+        <MenuItem onClick={onRename}>{m.common.rename}</MenuItem>
 
         {/* Change color submenu */}
         <div className="relative">
           <MenuItem onClick={() => { setColorOpen((v) => !v); setGtOpen(false); }}>
-            <span>Change color</span>
+            <span>{m.topbar.changeColour}</span>
             <ChevronDown size={12} className={cn("ml-auto transition-transform", colorOpen && "rotate-180")} />
           </MenuItem>
           {colorOpen && (
@@ -482,7 +479,7 @@ function CanvasContextMenu({
                 {CONTEXT_COLORS.map((c) => (
                   <button
                     key={c.value}
-                    title={c.label}
+                    title={m.topbar.colourN(c.n)}
                     onClick={() => onChangeColor(c.value)}
                     className="h-5 w-5 rounded-full border-2 border-transparent hover:border-zinc-400"
                     style={{ backgroundColor: c.value }}
@@ -497,7 +494,7 @@ function CanvasContextMenu({
         {graphTypes.length > 0 && (
           <div className="relative">
             <MenuItem onClick={() => { setGtOpen((v) => !v); setColorOpen(false); }}>
-              <span>Change graph type</span>
+              <span>{m.topbar.changeGraphType}</span>
               <ChevronDown size={12} className={cn("ml-auto transition-transform", gtOpen && "rotate-180")} />
             </MenuItem>
             {gtOpen && (
@@ -523,7 +520,7 @@ function CanvasContextMenu({
           disabled={!canDelete}
           className={cn(!canDelete && "cursor-not-allowed opacity-40", "text-red-600 dark:text-red-400")}
         >
-          Delete canvas
+          {m.topbar.deleteCanvas}
         </MenuItem>
       </div>
     </>
@@ -568,6 +565,7 @@ function AddCanvasButton() {
   const setActiveCanvas = useCanvasStore((s) => s.setActiveCanvas);
   const graphTypes = useConfigStore((s) => s.config.graph_types);
   const labelRef = useRef<HTMLInputElement>(null);
+  const m = useMessages();
 
   function reset() {
     setLabel("");
@@ -612,12 +610,12 @@ function AddCanvasButton() {
     <>
       <button
         onClick={handleOpen}
-        title="Add canvas"
+        title={m.topbar.addCanvas}
         data-tour="add-canvas"
         className="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
       >
         <Plus size={14} />
-        <span>Canvas</span>
+        <span>{m.topbar.canvasButton}</span>
       </button>
 
       {/* Full-screen modal — same pattern as ConfigModal */}
@@ -629,7 +627,7 @@ function AddCanvasButton() {
           <div className="my-auto w-[400px] max-w-full rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">New Canvas</h2>
+              <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{m.topbar.newCanvas}</h2>
               <button
                 onClick={handleClose}
                 className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
@@ -643,7 +641,7 @@ function AddCanvasButton() {
               {/* Name */}
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Name
+                  {m.common.name}
                 </label>
                 <input
                   ref={labelRef}
@@ -654,7 +652,7 @@ function AddCanvasButton() {
                     if (e.key === "Enter") handleAdd();
                     if (e.key === "Escape") handleClose();
                   }}
-                  placeholder="e.g. Water Distribution"
+                  placeholder={m.topbar.canvasNamePlaceholder}
                   className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                 />
               </div>
@@ -662,7 +660,7 @@ function AddCanvasButton() {
               {/* Color */}
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Color
+                  {m.common.colour}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {CANVAS_PALETTE.map((c) => (
@@ -685,7 +683,7 @@ function AddCanvasButton() {
               {graphTypes.length > 0 && (
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                    Graph type
+                    {m.topbar.graphType}
                   </label>
                   <select
                     value={graphType || graphTypes[0]?.name}
@@ -717,7 +715,7 @@ function AddCanvasButton() {
                     )}
                   />
                 </div>
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">Georeferenced</span>
+                <span className="text-sm text-zinc-600 dark:text-zinc-400">{m.topbar.georeferenced}</span>
               </label>
             </div>
 
@@ -727,7 +725,7 @@ function AddCanvasButton() {
                 onClick={handleClose}
                 className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
               >
-                Cancel
+                {m.common.cancel}
               </button>
               <button
                 onClick={handleAdd}
@@ -739,7 +737,7 @@ function AddCanvasButton() {
                     : "cursor-not-allowed bg-zinc-300 dark:bg-zinc-700",
                 )}
               >
-                Create Canvas
+                {m.topbar.createCanvas}
               </button>
             </div>
           </div>

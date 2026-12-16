@@ -10,6 +10,7 @@ import type { Canvas, Edge, Node } from "@/lib/schemas/network";
 import { elementLabel } from "@/lib/coalition";
 import { inCategory } from "@/lib/stock-checks";
 import type { ElementFilter } from "@/lib/schemas/attribute-operation";
+import { getMessages } from "@/lib/i18n";
 
 export interface FilterableModel {
   nodes: Record<string, Node>;
@@ -66,16 +67,17 @@ export function matchElements(filter: ElementFilter, model: FilterableModel): st
 
 /** Conditions that cannot apply to the filter's kind — reported, never silently ignored. */
 export function filterMisuse(filter: ElementFilter): string[] {
-  return filter.kind === "edge" && filter.node_type !== undefined ? ["node_type applies to nodes only"] : [];
+  return filter.kind === "edge" && filter.node_type !== undefined ? [getMessages().temporal.filter.nodeTypeOnNodes] : [];
 }
 
 /** A filter's conditions in words, shared by the profile grid's row label and the filter explanation. */
 export function filterConditions(filter: ElementFilter, canvases: FilterableModel["canvases"]): string[] {
+  const t = getMessages().temporal.filter;
   return [
-    filter.node_type && `of type ${filter.node_type}`,
-    filter.category && (filter.kind === "node" ? `in Category ${filter.category}` : `carrying ${filter.category}`),
-    filter.canvas && `on canvas ${canvases[filter.canvas]?.label ?? filter.canvas}`,
-    filter.label_contains && `whose label contains “${filter.label_contains}”`,
+    filter.node_type && t.ofType(filter.node_type),
+    filter.category && (filter.kind === "node" ? t.inCategory(filter.category) : t.carrying(filter.category)),
+    filter.canvas && t.onCanvas(canvases[filter.canvas]?.label ?? filter.canvas),
+    filter.label_contains && t.labelHas(filter.label_contains),
   ].filter((c): c is string => Boolean(c));
 }
 

@@ -283,7 +283,14 @@ export const useAnalysisStore = create<AnalysisStore>()(
     },
 
     closeAnalysisPage() {
-      set((s) => { s.analysisPageOpen = false; });
+      // The Heatmap is a reading of the open Analysis: closing the window brings
+      // back the usual Functionality colouring, so no key is left without its legend.
+      set((s) => {
+        s.analysisPageOpen = false;
+        s.heatmapColors = {};
+        s.heatmapLegend = null;
+        s.heatmapActive = false;
+      });
     },
 
     setActiveSection(section) {

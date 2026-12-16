@@ -25,6 +25,7 @@ import { useCanvasStore } from "@/store/canvas-store";
 import { useMapViewportSync } from "@/hooks/useMapViewportSync";
 import type { GeoAnchor } from "@/lib/schemas/network";
 import { brandColor } from "@/lib/brand";
+import { useMessages } from "@/lib/i18n";
 
 // maplibre-gl 6 loads its tile-decoding work into a Web Worker, and under
 // Next.js the worker file has to be served as a plain same-origin asset:
@@ -219,6 +220,7 @@ export function GeoMapBackground({ canvasId }: GeoMapBackgroundProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef       = useRef<maplibregl.Map | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const g = useMessages().common.geo;
 
   const [debugMode] = useState(
     () =>
@@ -415,10 +417,10 @@ export function GeoMapBackground({ canvasId }: GeoMapBackgroundProps) {
             <div className="flex items-center gap-3">
               <div className="flex-1">
                 <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-                  Navigate to your network area
+                  {g.navigate}
                 </p>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Graph preview shown · Pan &amp; zoom to position it · Set anchor to confirm
+                  {g.navigateHint}
                 </p>
               </div>
               <select
@@ -435,7 +437,7 @@ export function GeoMapBackground({ canvasId }: GeoMapBackgroundProps) {
                 disabled={!mapReady}
                 className="shrink-0 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                Set anchor
+                {g.setAnchor}
               </button>
             </div>
             {canvasOrder.length > 1 && (
@@ -446,7 +448,7 @@ export function GeoMapBackground({ canvasId }: GeoMapBackgroundProps) {
                   onChange={(e) => setApplyToAll(e.target.checked)}
                   className="h-3.5 w-3.5 rounded accent-blue-600"
                 />
-                Apply this anchor to all canvases ({canvasOrder.length})
+                {g.applyAll(canvasOrder.length)}
               </label>
             )}
           </div>
@@ -493,10 +495,10 @@ export function GeoMapBackground({ canvasId }: GeoMapBackgroundProps) {
       >
         <button
           onClick={handleResetAnchor}
-          title="Reset geo anchor — re-enter setup mode"
+          title={g.resetTitle}
           className="rounded bg-white/90 px-2.5 py-1 text-xs text-zinc-600 shadow hover:bg-white dark:bg-zinc-800/90 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          Reset anchor
+          {g.resetAnchor}
         </button>
       </div>
 
