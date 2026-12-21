@@ -44,6 +44,9 @@ const PING_PAD = 3;
 // get clipped — the single source of truth for that expansion is
 // expandBoundsForLabels below, used by every canvas export path.
 const LABEL_MAX_WIDTH = 200;
+const LABEL_HALO = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]
+  .map(([x, y]) => `${x}px ${y}px 2px ${brandColor("neutral", 50)}`)
+  .join(", ");
 
 // `scale` is the factor the export draws names at (lib/canvas-export-style.ts).
 export function expandBoundsForLabels<T extends { x: number; y: number; width: number; height: number }>(
@@ -431,7 +434,10 @@ function CascadeNodeBase({ data, Shape, selected }: { data: NodeData; Shape: Sha
           textAlign: "center",
           // A print-style export enlarges names through this variable (lib/canvas-export-style.ts).
           fontSize: `calc(13px * var(${LABEL_SCALE_VAR}, 1))`,
-          color: brandColor("neutral", 600),
+          color: brandColor("neutral", 950),
+          fontWeight: 550,
+          // Light halo: dark text stays legible over an edge or a dark map tile behind it.
+          textShadow: LABEL_HALO,
           whiteSpace: "nowrap",
           overflow: "hidden",
           textOverflow: "ellipsis",
