@@ -27,10 +27,9 @@ for new in names.values():
         im = Image.open(OUT / new); im.load(); im.save(OUT / new, optimize=True)
 for f in ("elsarticle.cls", "elsarticle-num.bst", "cas-refs.bib"):
     shutil.copy(SRC / f, OUT / f)
-# arXiv-only additions: status note on the title, and the two companion preprints
+# arXiv-only addition: status note on the title (the companion CNA papers are cited in the body)
 tex = tex.replace(r"Essential Services}", r"Essential Services\tnoteref{tstatus}}", 1)
 tex = tex.replace(r"\author[uniud]{Cristian Curaba", r"\tnotetext[tstatus]{Preprint. Under review at the International Journal of Disaster Risk Reduction.}" + "\n" + r"\author[uniud]{Cristian Curaba", 1)
-tex = tex.replace(r"\section*{Declaration of generative AI", r"\section*{Companion preprints}" + "\nTwo companion preprints build on CASCADE: the vitality measure for interdependent networks of networks \\cite{curaba2026seriesparalleldependencylinks} and the flow-allocation module validated against hydraulic simulation \\cite{curaba2026composableknowledgedrivendisservicepropagation}.\n\n" + r"\section*{Declaration of generative AI", 1)
 (OUT / f"{MAIN}.tex").write_text(tex)
 run = lambda *c: subprocess.run(c, cwd=OUT, capture_output=True, text=True)
 run("pdflatex", "-interaction=nonstopmode", f"{MAIN}.tex"); run("bibtex", MAIN)

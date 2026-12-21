@@ -1,9 +1,8 @@
 # From the papers to the code
 
 If you arrived here from one of the CASCADE papers, this page maps what you read
-to what runs. The LaTeX sources under [`docs/paper/`](paper/) are preprints —
-pre-refereeing versions of manuscripts under review; the peer-reviewed versions
-of record live with their publishers.
+to what runs. The LaTeX sources under [`docs/paper/`](paper/) are author
+versions; the versions of record live with their publishers.
 
 ---
 
@@ -24,6 +23,11 @@ scripts the paper sections below point to.
 ---
 
 ## Composable, Knowledge-Driven Disservice Propagation for Complex Interdependent Services with a Flow-Allocation Module Validated Against Hydraulic Simulation
+
+Published in *Complex Networks & Their Applications XV*, Studies in Computational
+Intelligence 1325, Springer, 2026:
+[doi:10.1007/978-3-032-48574-8_29](https://doi.org/10.1007/978-3-032-48574-8_29).
+Preprint: [arXiv:2610.26417](https://arxiv.org/abs/2610.26417).
 
 A category-typed propagation architecture in which quantity-aware and purely logical
 interdependencies share one discrete functionality scale and converge through a single
@@ -79,6 +83,11 @@ anonymized label.
 ---
 
 ## Series and Parallel Dependency Links: Vitality for Interdependent Networks of Networks
+
+Published in *Complex Networks & Their Applications XV*, Studies in Computational
+Intelligence 1324, Springer, 2026:
+[doi:10.1007/978-3-032-48577-9_43](https://doi.org/10.1007/978-3-032-48577-9_43).
+Preprint: [arXiv:2610.21843](https://arxiv.org/abs/2610.21843).
 
 Existing network-of-networks models give every dependency link the same reading:
 either failure travels along all of them, or a node survives while any one supplier
@@ -209,8 +218,7 @@ SCENARIOS_STATES=/tmp/ijdrr-states SCENARIOS_OUT=/tmp/ijdrr-scenarios.json npm r
 node scripts/ijdrr-figures.mjs
 ```
 
-It gives identical results against the v1.0.0 engine. The parameter table of
-Appendix B is generated from `Palmanova_Complete.json`.
+It gives identical results against the v1.0.0 engine.
 
 The propagation engine behind every scenario is the same one measured by the first
 two papers: [`CASCADE-backend/engine/`](../CASCADE-backend/engine/), contract in

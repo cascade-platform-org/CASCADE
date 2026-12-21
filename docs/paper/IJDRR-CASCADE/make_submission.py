@@ -36,8 +36,14 @@ for old, new in names.items():
     shutil.copy(SRC / old, OUT / new)
     tex = tex.replace(old, new)
 # double-anonymized review: the authors' own paper is cited as Anonymous and omitted from the list
-tex = tex.replace(r"\cite{Grimaz2021}", "[Anonymous, 2021]")
-ANON_REF = "\\medskip\\noindent[Anonymous 2021] Details omitted for double-anonymized reviewing.\n"
+ANON = {"Grimaz2021": "Anonymous, 2021",
+        "curaba2026seriesparalleldependencylinks": "Anonymous, 2026a",
+        "curaba2026composableknowledgedrivendisservicepropagation": "Anonymous, 2026b"}
+for key, label in ANON.items():
+    tex = tex.replace(rf"\cite{{{key}}}", f"[{label}]").replace(rf"~[{label}]", f" [{label}]")
+assert not any(k in tex for k in ANON), "an anonymised key is still cited (inside a multi-key \\cite?)"
+ANON_REF = "".join(f"\\medskip\\noindent[{label}] Details omitted for double-anonymized reviewing.\n"
+                   for label in ANON.values())
 # PNG text chunks and EXIF can carry tool or author metadata; rewrite them without
 from PIL import Image
 for new in names.values():
