@@ -7,7 +7,9 @@ Proposal phase runs two sub-steps per round (ADR-0005):
   1. Universal Requisite pass — logical aggregation over every incoming edge for
      every node, regardless of category type (best_of within source-category group,
      worst_of across groups). Absent profile → dependency_level = N (full dependency).
-  2. SourceToDemands flow pass — priority min-cost max-flow for demanding nodes.
+  2. SourceToDemands flow pass — priority-aware max-flow allocation for demanding
+     nodes (engine/flow.py; default: strict priority tiers, max-min fair share
+     within a tier).
      Both passes merge per category via worst_of before the guard phase.
 
 Pipeline per round (ADR-0003 → propose → guard → commit):
